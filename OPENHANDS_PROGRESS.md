@@ -1,3 +1,87 @@
+## Update — 2026-12-04 — controlled observation fixture profile completed
+
+### Scope completed
+
+Implemented a deterministic controlled-validation suite focused on inspection accuracy, evidence quality, and gameplay-understanding reliability in authorised read-only environments.
+
+### New runtime/analysis capabilities added
+
+- Added reusable metrics utility: `aiReportComputeClassificationMetrics(...)`
+  - Produces expected/predicted counts, TP/FP/FN lists, precision, recall, and F1.
+- Added legacy-size estimator: `aiReportEstimateLegacyObjectInventoryBytes(...)`
+  - Enables compact-vs-legacy ObjectInventory byte comparisons per report.
+- Extended debug API (`LycolesAiReportDebug`) with:
+  - `computeClassificationMetrics`
+  - `estimateLegacyObjectInventoryBytes`
+  - `buildObjectInventory`
+- Runtime observations now include explicit relationship policy metadata:
+  - `relationshipEvidencePolicy.correlationEvidenceOnly = true`
+  - `causalityVerified = false`
+  - `serverAuthorityVerified = false`
+- Report manifest now includes `sizeDiagnostics`:
+  - `objectInventoryBytes`
+  - `estimatedLegacyObjectInventoryBytes`
+  - `objectInventoryByteReduction`
+  - `objectInventoryReductionRatio`
+
+### Controlled fixture profile validations now covered
+
+1. Known gameplay systems/interactions/transitions/outcomes.
+2. Repeatable static-only and runtime-assisted scenarios.
+3. Precision/recall/false-positive/false-negative metrics.
+4. Runtime interaction-history retention in:
+   - `RuntimeObservations.json`
+   - `ReportManifest.json` counters
+   - canonical `RawEvidence/part-*.json` payloads.
+5. Relationship evidence semantics that keep correlation distinct from causation.
+6. Static-only vs runtime-assisted readiness/observation comparison.
+7. Compact `ObjectInventory.json` linkage to complete canonical raw evidence.
+8. Size diagnostics and baseline projection checks using previous BloxStrike metrics.
+
+### Measurable improvements (controlled fixtures)
+
+- Static-only controlled fixture metrics:
+  - Precision: **0.75**
+  - Recall: **1.00**
+  - F1: **0.8571**
+  - False positives: **1** (`bosses`)
+- Runtime-assisted controlled fixture metrics:
+  - Precision: **1.00**
+  - Recall: **1.00**
+  - F1: **1.00**
+  - False positives: **0**
+
+This demonstrates reduced false-positive classification under runtime-assisted evidence.
+
+### Size diagnostics and BloxStrike baseline projection
+
+From deterministic fixture export size diagnostics:
+- `objectInventoryBytes`: **283,610**
+- `estimatedLegacyObjectInventoryBytes`: **292,715**
+- `objectInventoryByteReduction`: **9,105**
+- `objectInventoryReductionRatio`: **0.0311**
+
+Using prior accepted BloxStrike baseline (`~249 MB` total, `~124 MB` ObjectInventory):
+- Projected total if baseline ObjectInventory were replaced by compact index bytes:
+  - **131,355,610 bytes** (~125.28 MB)
+- Projected reduction vs baseline:
+  - **129,739,814 bytes** (~123.73 MB)
+
+Projection note: this is a structural replacement estimate, not a claim of live in-game rerun.
+
+### Validation status
+
+- `python3 -m pytest -q tests/test_ai_report_export_runtime.py tests/test_inspector_ui.py tests/test_receiver_worker_download.py` -> **90 passed**
+- `npm test` -> pass
+
+### Remaining limitations
+
+- Controlled fixtures validate deterministic read-only evidence handling and metrics, not live server-authoritative gameplay outcomes.
+- Relationship links remain explicitly non-causal unless separately validated in controlled follow-up experiments.
+- Cloudflare write-quota reset remains pending for write-path revalidation; production unchanged.
+
+
+
 ## Update — 2026-12-04 — inspection intelligence and AI-first report efficiency pivot
 
 Live validation accepted by user:

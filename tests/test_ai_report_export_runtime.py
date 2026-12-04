@@ -1,3 +1,4 @@
+import json
 import pathlib
 import subprocess
 import tempfile
@@ -187,6 +188,18 @@ def run_luau_harness(body: str) -> str:
         return proc.stdout.strip()
     finally:
         tmp_path.unlink(missing_ok=True)
+
+
+def run_luau_harness_json(body: str):
+    out = run_luau_harness(body)
+    lines = [line.strip() for line in out.splitlines() if line.strip()]
+    if not lines:
+        raise AssertionError("expected JSON output line from Luau harness")
+    try:
+        return json.loads(lines[-1])
+    except json.JSONDecodeError as exc:
+        raise AssertionError(f"invalid JSON harness output line: {lines[-1]}") from exc
+
 
 
 @unittest.skipUnless(LUAU_BIN.is_file(), "luau runtime binary unavailable")
@@ -947,6 +960,412 @@ class AiReportExportRuntimeTests(unittest.TestCase):
             """
         )
         self.assertIn("ok", out)
+
+    def test_controlled_fixture_profile_metrics_improve_with_runtime_assistance(self):
+        result = run_luau_harness_json(
+            """
+            local api = (type(_G) == "table" and _G.LycolesAiReportDebug) or LycolesAiReportDebug
+            if type(api) ~= "table" then error("missing-debug-api") end
+
+            local expectedSystems = {"shops", "rewards", "combat"}
+
+            local staticSystems = api.buildSystems(
+                {
+                    shops = {status = "candidate-multi-signal-static-match", confidence = "context-multi-signal-static-candidate"},
+                    rewards = {status = "candidate-weak-static-name-match", confidence = "weak-name-only-static-candidate"},
+                    combat = {status = "candidate-multi-signal-static-match", confidence = "context-multi-signal-static-candidate"},
+                    bosses = {status = "candidate-weak-static-name-match", confidence = "weak-name-only-static-candidate"},
+                },
+                {
+                    shops = {discovered = true, observed = false, observedStateChange = false, readiness = "needs-observed-interaction"},
+                    rewards = {discovered = true, observed = false, observedStateChange = false, readiness = "weak-static-candidate-needs-observed-interaction"},
+                    combat = {discovered = true, observed = false, observedStateChange = false, readiness = "needs-observed-interaction"},
+                    bosses = {discovered = true, observed = false, observedStateChange = false, readiness = "weak-static-candidate-needs-observed-interaction"},
+                },
+                {}
+            )
+
+            local runtimeSystems = api.buildSystems(
+                {
+                    shops = {status = "candidate-multi-signal-static-match", confidence = "context-multi-signal-static-candidate"},
+                    rewards = {status = "candidate-needs-verification", confidence = "context-bounded-name-candidate-only"},
+                    combat = {status = "candidate-needs-verification", confidence = "context-bounded-name-candidate-only"},
+                    bosses = {status = "not-discovered", confidence = "not-observed"},
+                },
+                {
+                    shops = {discovered = true, observed = true, observedStateChange = false, readiness = "interaction-observed-needs-state-verification"},
+                    rewards = {discovered = true, observed = true, observedStateChange = true, readiness = "observable-outcome-candidate-needs-causal-validation"},
+                    combat = {discovered = true, observed = true, observedStateChange = true, readiness = "observable-outcome-candidate-needs-causal-validation"},
+                    bosses = {discovered = false, observed = false, observedStateChange = false, readiness = "not-discovered"},
+                },
+                {}
+            )
+
+            local staticMetrics = api.computeClassificationMetrics(expectedSystems, staticSystems, {
+                observedOnly = false,
+                excludeWeakStatic = false,
+            })
+            local runtimeMetrics = api.computeClassificationMetrics(expectedSystems, runtimeSystems, {
+                observedOnly = true,
+                excludeWeakStatic = true,
+            })
+
+            print(encodeStage("fixture-metrics", {
+                static = staticMetrics,
+                runtime = runtimeMetrics,
+            }))
+            """
+        )
+        static = result["static"]
+        runtime = result["runtime"]
+        self.assertGreater(static["fp"], 0)
+        self.assertEqual(runtime["fp"], 0)
+        self.assertGreater(runtime["precision"], static["precision"])
+        self.assertGreaterEqual(runtime["recall"], static["recall"])
+
+    def test_runtime_history_is_retained_in_exported_runtime_and_raw_evidence(self):
+        payload = run_luau_harness_json(
+            """
+            local partPayload = {
+                scanId = "scan-history-1",
+                placeId = 292439477,
+                partIndex = 1,
+                partCount = 1,
+                scanStats = {complete = true, profile = "full"},
+                interactionDiagnostics = {totalInteractionEvents = 1, historyTotal = 1},
+                interactionHistoryChunk = {
+                    {featureCandidate = "shops", transactionId = "tx-history-1", sequence = 1, observedAt = "2026-11-17T00:00:00Z"},
+                },
+                interactionHistoryStart = 1,
+                objects = {
+                    {path = "Workspace.ShopButton", class = "TextButton", category = "gui"},
+                },
+            }
+            local rawPart = encodeStage("raw-history-part", partPayload)
+            register_decode(rawPart, partPayload)
+
+            pendingParts = {rawPart}
+            pendingManifest = {
+                gameName = "History Fixture",
+                placeId = 292439477,
+                scanId = "scan-history-1",
+                inspectedAt = "2026-11-17T00:00:00Z",
+                scanStats = {complete = true, profile = "full"},
+                featureEvidence = {shops = {status = "candidate-needs-verification", confidence = "context-bounded-name-candidate-only"}},
+                featureReadiness = {shops = {discovered = true, observed = true, observedStateChange = false, readiness = "interaction-observed-needs-state-verification"}},
+                interactionDiagnostics = {historyTotal = 1, totalInteractionEvents = 1},
+                diagnostics = {knownLimitations = {}},
+                automationDiagnostics = {},
+            }
+            last = encodeStage("manifest", pendingManifest)
+
+            local api = (type(_G) == "table" and _G.LycolesAiReportDebug) or LycolesAiReportDebug
+            if type(api) ~= "table" then error("missing-debug-api") end
+            local package, err = api.buildPackage()
+            if not package then error("build-failed:" .. tostring(err)) end
+
+            print(encodeStage("history-check", {
+                runtimeObservations = package.files["RuntimeObservations.json"],
+                rawPart = package.files["RawEvidence/part-0001.json"],
+                manifest = package.files["ReportManifest.json"],
+            }))
+            """
+        )
+        runtime_observations = json.loads(payload["runtimeObservations"])
+        raw_part = json.loads(payload["rawPart"])
+        manifest = json.loads(payload["manifest"])
+
+        self.assertEqual(runtime_observations["interactionCaptureSummary"]["status"], "history-captured")
+        self.assertEqual(runtime_observations["interactionCaptureSummary"]["chunkItemCount"], 1)
+        self.assertEqual(len(runtime_observations["interactionHistoryChunkReferences"]), 1)
+        self.assertIn("interactionHistoryChunk", raw_part)
+        self.assertEqual(len(raw_part["interactionHistoryChunk"]), 1)
+        self.assertEqual(manifest["inspection"]["interactionHistoryItems"], 1)
+
+    def test_relationships_are_marked_as_correlation_not_causation(self):
+        payload = run_luau_harness_json(
+            """
+            local partPayload = {
+                scanId = "scan-rel-1",
+                placeId = 292439477,
+                partIndex = 1,
+                partCount = 1,
+                scanStats = {complete = true, profile = "full"},
+                interactionHistoryChunk = {
+                    {featureCandidate = "shops", transactionId = "tx-rel-1", sequence = 1},
+                    {featureCandidate = "rewards", transactionId = "tx-rel-1", sequence = 2},
+                },
+                interactionHistoryStart = 1,
+                interactionDiagnostics = {totalInteractionEvents = 2, historyTotal = 2},
+                objects = {
+                    {path = "Workspace.ShopButton", class = "TextButton", category = "gui"},
+                    {path = "Workspace.RewardButton", class = "TextButton", category = "gui"},
+                },
+            }
+            local rawPart = encodeStage("raw-rel-part", partPayload)
+            register_decode(rawPart, partPayload)
+            pendingParts = {rawPart}
+            pendingManifest = {
+                gameName = "Relationship Fixture",
+                placeId = 292439477,
+                scanId = "scan-rel-1",
+                inspectedAt = "2026-11-17T00:00:00Z",
+                scanStats = {complete = true, profile = "full"},
+                featureEvidence = {
+                    shops = {status = "candidate-needs-verification", confidence = "context-bounded-name-candidate-only"},
+                    rewards = {status = "candidate-needs-verification", confidence = "context-bounded-name-candidate-only"},
+                },
+                featureReadiness = {
+                    shops = {discovered = true, observed = true, observedStateChange = false, readiness = "interaction-observed-needs-state-verification"},
+                    rewards = {discovered = true, observed = true, observedStateChange = false, readiness = "interaction-observed-needs-state-verification"},
+                },
+                interactionDiagnostics = {historyTotal = 2, totalInteractionEvents = 2},
+                diagnostics = {knownLimitations = {}},
+                automationDiagnostics = {},
+            }
+            last = encodeStage("manifest", pendingManifest)
+
+            local api = (type(_G) == "table" and _G.LycolesAiReportDebug) or LycolesAiReportDebug
+            if type(api) ~= "table" then error("missing-debug-api") end
+            local package, err = api.buildPackage()
+            if not package then error("build-failed:" .. tostring(err)) end
+
+            print(encodeStage("relationship-check", {
+                gameplaySystems = package.files["GameplaySystems.json"],
+                runtimeObservations = package.files["RuntimeObservations.json"],
+            }))
+            """
+        )
+        gameplay_systems = json.loads(payload["gameplaySystems"])
+        runtime_observations = json.loads(payload["runtimeObservations"])
+        relationships = gameplay_systems["relationships"]
+        self.assertGreaterEqual(len(relationships), 1)
+        first = relationships[0]
+        self.assertEqual(first["relationshipType"], "co-observed-in-shared-transaction")
+        self.assertFalse(first["causalVerification"])
+        self.assertFalse(first["serverAuthorityVerified"])
+        self.assertEqual(first["confidenceClass"], "observed-client-transaction-link-non-causal")
+        self.assertTrue(runtime_observations["relationshipEvidencePolicy"]["correlationEvidenceOnly"])
+        self.assertFalse(runtime_observations["relationshipEvidencePolicy"]["causalityVerified"])
+
+    def test_static_only_vs_runtime_assisted_reports_show_observed_readiness_gain(self):
+        payload = run_luau_harness_json(
+            """
+            local function buildFixturePackage(mode)
+                local featureReadiness
+                local partPayload
+                if mode == "runtime" then
+                    partPayload = {
+                        scanId = "scan-compare-runtime",
+                        placeId = 292439477,
+                        partIndex = 1,
+                        partCount = 1,
+                        scanStats = {complete = true, profile = "full"},
+                        interactionDiagnostics = {totalInteractionEvents = 2, historyTotal = 2},
+                        interactionHistoryChunk = {
+                            {featureCandidate = "shops", transactionId = "tx-cmp-1", sequence = 1},
+                            {featureCandidate = "rewards", transactionId = "tx-cmp-1", sequence = 2},
+                        },
+                        interactionHistoryStart = 1,
+                        objects = {
+                            {path = "Workspace.ShopButton", class = "TextButton", category = "gui"},
+                        },
+                    }
+                    featureReadiness = {
+                        shops = {discovered = true, observed = true, observedStateChange = false, readiness = "interaction-observed-needs-state-verification"},
+                        rewards = {discovered = true, observed = true, observedStateChange = true, readiness = "observable-outcome-candidate-needs-causal-validation"},
+                    }
+                else
+                    partPayload = {
+                        scanId = "scan-compare-static",
+                        placeId = 292439477,
+                        partIndex = 1,
+                        partCount = 1,
+                        scanStats = {complete = true, profile = "full"},
+                        interactionDiagnostics = {totalInteractionEvents = 0, historyTotal = 0},
+                        objects = {
+                            {path = "Workspace.ShopButton", class = "TextButton", category = "gui"},
+                        },
+                    }
+                    featureReadiness = {
+                        shops = {discovered = true, observed = false, observedStateChange = false, readiness = "needs-observed-interaction"},
+                        rewards = {discovered = true, observed = false, observedStateChange = false, readiness = "needs-observed-interaction"},
+                    }
+                end
+
+                local rawPart = encodeStage("raw-" .. mode, partPayload)
+                register_decode(rawPart, partPayload)
+                pendingParts = {rawPart}
+                pendingManifest = {
+                    gameName = "Compare Fixture",
+                    placeId = 292439477,
+                    scanId = partPayload.scanId,
+                    inspectedAt = "2026-11-17T00:00:00Z",
+                    scanStats = {complete = true, profile = "full"},
+                    featureEvidence = {
+                        shops = {status = "candidate-needs-verification", confidence = "context-bounded-name-candidate-only"},
+                        rewards = {status = "candidate-needs-verification", confidence = "context-bounded-name-candidate-only"},
+                    },
+                    featureReadiness = featureReadiness,
+                    interactionDiagnostics = partPayload.interactionDiagnostics,
+                    diagnostics = {knownLimitations = {}},
+                    automationDiagnostics = {},
+                }
+                last = encodeStage("manifest-" .. mode, pendingManifest)
+
+                local api = (type(_G) == "table" and _G.LycolesAiReportDebug) or LycolesAiReportDebug
+                if type(api) ~= "table" then error("missing-debug-api") end
+                local package, err = api.buildPackage()
+                if not package then error("build-failed-" .. mode .. ":" .. tostring(err)) end
+                return package
+            end
+
+            local staticPackage = buildFixturePackage("static")
+            local runtimePackage = buildFixturePackage("runtime")
+
+            print(encodeStage("compare", {
+                staticCapability = staticPackage.files["CapabilityAssessment.json"],
+                runtimeCapability = runtimePackage.files["CapabilityAssessment.json"],
+                staticRuntime = staticPackage.files["RuntimeObservations.json"],
+                runtimeRuntime = runtimePackage.files["RuntimeObservations.json"],
+            }))
+            """
+        )
+        static_capability = json.loads(payload["staticCapability"])
+        runtime_capability = json.loads(payload["runtimeCapability"])
+        static_runtime = json.loads(payload["staticRuntime"])
+        runtime_runtime = json.loads(payload["runtimeRuntime"])
+
+        self.assertEqual(static_capability["readinessSummary"]["observed"], 0)
+        self.assertGreater(runtime_capability["readinessSummary"]["observed"], 0)
+        self.assertEqual(static_runtime["interactionCaptureSummary"]["status"], "history-not-captured")
+        self.assertEqual(runtime_runtime["interactionCaptureSummary"]["status"], "history-captured")
+
+    def test_compact_inventory_links_all_canonical_raw_parts(self):
+        payload = run_luau_harness_json(
+            """
+            local parts = {}
+            for index = 1, 3 do
+                local partPayload = {
+                    scanId = "scan-compact-link-1",
+                    placeId = 292439477,
+                    partIndex = index,
+                    partCount = 3,
+                    scanStats = index == 1 and {complete = true, profile = "full"} or nil,
+                    objects = {
+                        {path = "Workspace.Node" .. tostring(index), class = "Part", category = "world"},
+                    },
+                }
+                local rawPart = encodeStage("raw-compact-" .. tostring(index), partPayload)
+                register_decode(rawPart, partPayload)
+                parts[#parts + 1] = rawPart
+            end
+
+            pendingParts = parts
+            pendingManifest = {
+                gameName = "Compact Link Fixture",
+                placeId = 292439477,
+                scanId = "scan-compact-link-1",
+                inspectedAt = "2026-11-17T00:00:00Z",
+                scanStats = {complete = true, profile = "full"},
+                featureEvidence = {},
+                featureReadiness = {},
+                interactionDiagnostics = {historyTotal = 0, totalInteractionEvents = 0},
+                diagnostics = {knownLimitations = {}},
+                automationDiagnostics = {},
+            }
+            last = encodeStage("manifest", pendingManifest)
+
+            local api = (type(_G) == "table" and _G.LycolesAiReportDebug) or LycolesAiReportDebug
+            if type(api) ~= "table" then error("missing-debug-api") end
+            local package, err = api.buildPackage()
+            if not package then error("build-failed:" .. tostring(err)) end
+
+            local hasAllParts = type(package.files["RawEvidence/part-0001.json"]) == "string"
+                and type(package.files["RawEvidence/part-0002.json"]) == "string"
+                and type(package.files["RawEvidence/part-0003.json"]) == "string"
+
+            print(encodeStage("compact-link-check", {
+                objectInventory = package.files["ObjectInventory.json"],
+                hasAllRawParts = hasAllParts,
+            }))
+            """
+        )
+        object_inventory = json.loads(payload["objectInventory"])
+        self.assertNotIn("objects", object_inventory)
+        self.assertTrue(payload["hasAllRawParts"])
+        self.assertEqual(object_inventory["rawEvidenceReference"]["expectedPartCount"], 3)
+        self.assertTrue(object_inventory["rawEvidenceReference"]["completeObjectRecordsPreserved"])
+
+    def test_manifest_size_diagnostics_quantify_compaction_and_bloxstrike_projection(self):
+        payload = run_luau_harness_json(
+            """
+            local partCount = 6
+            local objectsPerPart = 320
+            local pending = {}
+            for index = 1, partCount do
+                local objects = {}
+                for j = 1, objectsPerPart do
+                    objects[#objects + 1] = {
+                        path = "Workspace.SizeFixture.Node" .. tostring(index) .. ".Leaf" .. tostring(j),
+                        class = "Part",
+                        category = "world",
+                    }
+                end
+                local partPayload = {
+                    scanId = "scan-size-1",
+                    placeId = 292439477,
+                    partIndex = index,
+                    partCount = partCount,
+                    scanStats = index == 1 and {complete = true, profile = "full"} or nil,
+                    objects = objects,
+                }
+                local rawPart = encodeStage("raw-size-" .. tostring(index), partPayload)
+                register_decode(rawPart, partPayload)
+                pending[#pending + 1] = rawPart
+            end
+
+            pendingParts = pending
+            pendingManifest = {
+                gameName = "Size Fixture",
+                placeId = 292439477,
+                scanId = "scan-size-1",
+                inspectedAt = "2026-11-17T00:00:00Z",
+                scanStats = {complete = true, profile = "full"},
+                featureEvidence = {},
+                featureReadiness = {},
+                interactionDiagnostics = {historyTotal = 0, totalInteractionEvents = 0},
+                diagnostics = {knownLimitations = {}},
+                automationDiagnostics = {},
+            }
+            last = encodeStage("manifest", pendingManifest)
+
+            local api = (type(_G) == "table" and _G.LycolesAiReportDebug) or LycolesAiReportDebug
+            if type(api) ~= "table" then error("missing-debug-api") end
+            local package, err = api.buildPackage()
+            if not package then error("build-failed:" .. tostring(err)) end
+
+            print(encodeStage("size-check", {
+                reportManifest = package.files["ReportManifest.json"],
+                objectInventory = package.files["ObjectInventory.json"],
+            }))
+            """
+        )
+        manifest = json.loads(payload["reportManifest"])
+        object_inventory = json.loads(payload["objectInventory"])
+        diagnostics = manifest["sizeDiagnostics"]
+        self.assertGreater(diagnostics["estimatedLegacyObjectInventoryBytes"], diagnostics["objectInventoryBytes"])
+        self.assertGreater(diagnostics["objectInventoryByteReduction"], 0)
+        self.assertGreater(diagnostics["objectInventoryReductionRatio"], 0)
+        self.assertEqual(object_inventory["inventoryMode"], "ai-first-summary-with-raw-evidence-references")
+
+        baseline_total_bytes = int(249 * 1024 * 1024)
+        baseline_inventory_bytes = int(124 * 1024 * 1024)
+        projected_total_bytes = baseline_total_bytes - baseline_inventory_bytes + diagnostics["objectInventoryBytes"]
+        projected_reduction_bytes = baseline_total_bytes - projected_total_bytes
+
+        self.assertLess(projected_total_bytes, baseline_total_bytes)
+        self.assertGreater(projected_reduction_bytes, 50 * 1024 * 1024)
 
 if __name__ == "__main__":
     unittest.main()

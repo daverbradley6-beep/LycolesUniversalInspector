@@ -274,6 +274,10 @@ Target experiences are third-party games that the user does not own and cannot o
 - `RuntimeObservations.json` now includes `interactionCaptureSummary` diagnostics; when history chunks are zero, report a concrete likely cause (`no-supported-runtime-interactions-observed` vs `interaction-events-summary-present-but-no-history-chunks`) instead of implying successful runtime capture.
 - Cross-system relationships must be evidence-backed from shared runtime transaction IDs (`co-observed-in-shared-transaction`) rather than synthetic pairwise co-observed expansion.
 
+- Controlled observation fixture validation now relies on `tests/test_ai_report_export_runtime.py` scenarios that compare static-only vs runtime-assisted evidence quality; keep these deterministic and read-only (no paid APIs, no production dependency).
+- `aiReportComputeClassificationMetrics` is the canonical helper for controlled precision/recall/FP/FN measurement from system tables; prefer it over ad-hoc metric logic in future fixture expansions.
+- `ReportManifest.json` now includes `sizeDiagnostics` (`objectInventoryBytes`, `estimatedLegacyObjectInventoryBytes`, `objectInventoryByteReduction`, `objectInventoryReductionRatio`) and should be preserved for report-efficiency tracking.
+
 
 
 

@@ -12841,6 +12841,122 @@ function aiReportBuildObjectInventory(objects, decoded)
     }
 end
 
+function aiReportComputeClassificationMetrics(expectedSystems, systems, options)
+    if type(options) ~= "table" then options = {} end
+
+    local expectedSet = {}
+    if type(expectedSystems) == "table" then
+        if #expectedSystems > 0 then
+            for _, value in ipairs(expectedSystems) do
+                if type(value) == "string" and value ~= "" then expectedSet[value] = true end
+            end
+        else
+            for key, value in pairs(expectedSystems) do
+                if value == true and type(key) == "string" and key ~= "" then
+                    expectedSet[key] = true
+                end
+            end
+        end
+    end
+
+    local predictedSet = {}
+    local observedOnly = options.observedOnly == true
+    local excludeWeakStatic = options.excludeWeakStatic == true
+
+    if type(systems) == "table" then
+        for _, system in ipairs(systems) do
+            if type(system) == "table" then
+                local systemId = system.systemId
+                if type(systemId) == "string" and systemId ~= "" then
+                    local include = false
+                    if observedOnly then
+                        include = system.observed == true or system.observedStateChange == true
+                    else
+                        include = system.discovered == true or tostring(system.status or "") ~= "not-discovered"
+                    end
+                    if include and excludeWeakStatic and system.evidenceTier == "weak-static-candidate" then
+                        include = false
+                    end
+                    if include then predictedSet[systemId] = true end
+                end
+            end
+        end
+    end
+
+    local truePositives = {}
+    local falsePositives = {}
+    local falseNegatives = {}
+
+    for systemId, _ in pairs(predictedSet) do
+        if expectedSet[systemId] == true then
+            truePositives[#truePositives + 1] = systemId
+        else
+            falsePositives[#falsePositives + 1] = systemId
+        end
+    end
+
+    for systemId, _ in pairs(expectedSet) do
+        if predictedSet[systemId] ~= true then
+            falseNegatives[#falseNegatives + 1] = systemId
+        end
+    end
+
+    table.sort(truePositives)
+    table.sort(falsePositives)
+    table.sort(falseNegatives)
+
+    local expectedCount = 0
+    for _, present in pairs(expectedSet) do
+        if present == true then expectedCount = expectedCount + 1 end
+    end
+    local predictedCount = 0
+    for _, present in pairs(predictedSet) do
+        if present == true then predictedCount = predictedCount + 1 end
+    end
+
+    local tp = #truePositives
+    local fp = #falsePositives
+    local fn = #falseNegatives
+
+    local precision = (tp + fp) > 0 and tp / (tp + fp) or 0
+    local recall = (tp + fn) > 0 and tp / (tp + fn) or 0
+    local f1 = (precision + recall) > 0 and (2 * precision * recall) / (precision + recall) or 0
+
+    return {
+        expectedCount = expectedCount,
+        predictedCount = predictedCount,
+        truePositives = truePositives,
+        falsePositives = falsePositives,
+        falseNegatives = falseNegatives,
+        tp = tp,
+        fp = fp,
+        fn = fn,
+        precision = precision,
+        recall = recall,
+        f1 = f1,
+    }
+end
+
+function aiReportEstimateLegacyObjectInventoryBytes(objectInventory, objects)
+    if type(objectInventory) ~= "table" then return 0 end
+    if type(objects) ~= "table" then objects = {} end
+    local legacyInventory = {
+        schemaVersion = "30.6.ai-report.object-inventory.1",
+        generatedAt = objectInventory.generatedAt,
+        objectCount = objectInventory.objectCount,
+        classCounts = objectInventory.classCounts,
+        categoryCounts = objectInventory.categoryCounts,
+        rootCounts = objectInventory.rootCounts,
+        hierarchyEdgesSample = objectInventory.hierarchyEdgesSample,
+        hierarchyEdgesSampleTruncated = objectInventory.hierarchyEdgesSampleTruncated,
+        objects = objects,
+    }
+    local encoded = encodeStage("ai-report-object-inventory-legacy-estimate", legacyInventory)
+    if type(encoded) ~= "string" then return 0 end
+    return #encoded
+end
+
+
 function aiReportFileEntries(files)
     local entries = {}
     local total = 0
@@ -12914,6 +13030,16 @@ function aiReportBuildPackage()
     )
 
     local objectInventory = aiReportBuildObjectInventory(decoded.objects, decoded)
+    local objectInventoryJson = encodeStage("ai-report-object-inventory", objectInventory)
+    local objectInventoryBytes = #objectInventoryJson
+    local estimatedLegacyObjectInventoryBytes = aiReportEstimateLegacyObjectInventoryBytes(
+        objectInventory,
+        decoded.objects
+    )
+    local objectInventoryByteReduction = math.max(0, estimatedLegacyObjectInventoryBytes - objectInventoryBytes)
+    local objectInventoryReductionRatio = estimatedLegacyObjectInventoryBytes > 0
+        and (objectInventoryByteReduction / estimatedLegacyObjectInventoryBytes)
+        or 0
 
     local diagnosticsSummary = type(decoded.interactionDiagnosticsSummary) == "table" and decoded.interactionDiagnosticsSummary or {}
     local reportedInteractionEvents = tonumber(diagnosticsSummary.totalInteractionEvents) or 0
@@ -12954,6 +13080,12 @@ function aiReportBuildPackage()
         interactionFeatureSummary = decoded.interactionFeatureCounts,
         interactionTransactionCount = decoded.interactionTransactionCount,
         explicitRelationshipCandidates = decoded.explicitSystemRelationships,
+        relationshipEvidencePolicy = {
+            correlationEvidenceOnly = true,
+            causalityVerified = false,
+            serverAuthorityVerified = false,
+            note = "Shared transaction evidence indicates correlation windows only; causation requires controlled follow-up validation.",
+        },
         interactionHistoryChunkReferences = decoded.interactionHistoryChunks,
         interactionDiagnosticsChunkReferences = decoded.interactionDiagnosticsChunks,
         note = "Full interaction history and diagnostics chunks are preserved in RawEvidence numbered parts; this file provides compact evidence indexing.",
@@ -13062,6 +13194,9 @@ function aiReportBuildPackage()
         "- Multipart parts: " .. tostring(#pendingParts),
         "- Total object records: " .. tostring(#decoded.objects),
         "- Duplicate object identities detected: " .. tostring(decoded.duplicateObjectIdentities),
+        "- ObjectInventory bytes (compact): " .. tostring(objectInventoryBytes),
+        "- ObjectInventory bytes (legacy estimate): " .. tostring(estimatedLegacyObjectInventoryBytes),
+        "- ObjectInventory reduction estimate: " .. tostring(math.floor(objectInventoryReductionRatio * 10000 + 0.5) / 100) .. "%",
         "- Runtime interaction history chunks: " .. tostring(#decoded.interactionHistoryChunks),
         "- Runtime interaction history items: " .. tostring(decoded.interactionHistoryItemCount or 0),
         "- Runtime diagnostics chunks: " .. tostring(#decoded.interactionDiagnosticsChunks),
@@ -13108,7 +13243,7 @@ function aiReportBuildPackage()
     files["AI_Instructions.md"] = instructionsMd
     files["GameOverview.md"] = overviewMd
     files["GameplaySystems.json"] = encodeStage("ai-report-gameplay-systems", gameplaySystems)
-    files["ObjectInventory.json"] = encodeStage("ai-report-object-inventory", objectInventory)
+    files["ObjectInventory.json"] = objectInventoryJson
     files["RuntimeObservations.json"] = encodeStage("ai-report-runtime-observations", runtimeObservations)
     files["CapabilityAssessment.json"] = encodeStage("ai-report-capability-assessment", capabilityAssessment)
     files["InspectionLimitations.md"] = limitationsMd
@@ -13146,6 +13281,12 @@ function aiReportBuildPackage()
             sourceMode = "local-multipart",
             sourcePartCount = #pendingParts,
             sourceTotalPartBytes = decoded.totalPartBytes,
+        },
+        sizeDiagnostics = {
+            objectInventoryBytes = objectInventoryBytes,
+            estimatedLegacyObjectInventoryBytes = estimatedLegacyObjectInventoryBytes,
+            objectInventoryByteReduction = objectInventoryByteReduction,
+            objectInventoryReductionRatio = objectInventoryReductionRatio,
         },
         summaryOmissions = {
             "The prioritised summary omits full raw object duplication and full interaction chunks.",
@@ -13853,6 +13994,9 @@ do
         buildFeatureEvidence = buildFeatureEvidenceFn,
         buildReadiness = buildReadinessFn,
         buildSystems = aiReportBuildSystems,
+        computeClassificationMetrics = aiReportComputeClassificationMetrics,
+        estimateLegacyObjectInventoryBytes = aiReportEstimateLegacyObjectInventoryBytes,
+        buildObjectInventory = aiReportBuildObjectInventory,
     }
     pcall(function()
         LycolesAiReportDebug = debugApi
