@@ -3751,3 +3751,79 @@ Implemented a standalone inspection export path in `LycolesUniversalInspector.lu
 - Live Roblox/Potassium re-validation was **not** executed in this sandbox.
 - User-side live retest is required after loading the new commit and (if browser fallback is needed) deploying updated receiver worker route `/download`.
 
+
+### Compatibility-preserving receiver integration — v2.16 baseline + complete AI report download (2026-12-04)
+
+#### Baseline recovery and verification
+
+- User-supplied deployed worker source (v2.16.0) was ingested and saved unchanged as:
+  - `receiver/cloudflare-worker-v2.16.0.js`
+- Byte-identical verification against provided source: **pass** (`baseline_copy_identical=yes`).
+- Live deployment contract verification against configured receiver:
+  - `GET /mcp` reports `version: 2.16.0`, `toolCount: 14`.
+  - `POST /mcp` `tools/list` matches local v2.16 tool set and order.
+  - `GET /reports/{READ_KEY}` returns legacy report collection shape (`reports`, `nextCursor`, `hasMore`).
+  - KV key architecture preserved in source (`report:`, `scanmeta:`, `scanpart:`).
+
+#### Implementation performed (additive, compatibility-first)
+
+- Active worker upgraded from reduced replacement to v2.16-based implementation in:
+  - `receiver/cloudflare-worker.js`
+- Preserved existing capabilities:
+  - all 14 MCP tools and schemas,
+  - existing ingestion route and ACK behavior,
+  - existing public privacy-filtered endpoints,
+  - existing authenticated raw report retrieval endpoints,
+  - existing migration/audit/admin flows.
+- Added authenticated scan artifact routes (same READ key auth model):
+  - `GET /reports/{READ_KEY}/{SCAN_ID}/metadata`
+  - `GET /reports/{READ_KEY}/{SCAN_ID}/integrity`
+  - `GET /reports/{READ_KEY}/{SCAN_ID}/manifest`
+  - `GET /reports/{READ_KEY}/{SCAN_ID}/part-{index}`
+  - `GET /reports/{READ_KEY}/{SCAN_ID}/download`
+- Added complete AI report artifact reconstruction payload (`30.6.ai-report-browser-download.1`) including:
+  - `AI_Instructions.md`
+  - `GameOverview.md`
+  - `GameplaySystems.json`
+  - `ObjectInventory.json`
+  - `RuntimeObservations.json`
+  - `CapabilityAssessment.json`
+  - `InspectionLimitations.md`
+  - `ReportManifest.json`
+  - `RawEvidence/manifest.json`
+  - `RawEvidence/part-XXXX.json` for all expected parts.
+
+#### Resource-limit and KV-write-rate handling
+
+- No added write amplification in download path (read-only reconstruction).
+- Existing scan metadata write-rate protection retained (metadata written on part 1 only).
+- Added bounded artifact assembly cap:
+  - `MAX_DOWNLOAD_ARTIFACT_BYTES = 32 * 1024 * 1024`
+- Oversized artifact requests now return actionable `413` instead of partial/false success.
+
+#### Regression coverage updates
+
+- Replaced receiver JS integration suite:
+  - `tests/test_receiver.mjs`
+  - Validates:
+    - v2.16 MCP contract (version + 14 tools),
+    - preserved ingest/report/public routes,
+    - new scan metadata/integrity/manifest/part/download routes,
+    - complete required-file artifact contract,
+    - realistic large multipart success case,
+    - oversize artifact rejection case (`413`).
+- Updated worker static compatibility checks:
+  - `tests/test_receiver_worker_download.py`
+  - Validates baseline identity markers, preserved KV architecture, MCP contract markers, and additive download-route contract markers.
+
+#### Validation results
+
+- `node tests/test_receiver.mjs` → **pass**
+- `python3 -m pytest -q tests/test_receiver_worker_download.py` → **5 passed**
+- `npm test` → **pass** (receiver + Luau syntax suites)
+- `python3 -m pytest -q` → **1789 passed, 17 skipped, 79 subtests passed**
+
+#### Deployment status
+
+- No production deployment performed.
+- Candidate is prepared for **isolated staging deployment** first, then post-deploy live scan artifact verification.

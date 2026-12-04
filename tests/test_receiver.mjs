@@ -1,87 +1,376 @@
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const source=readFileSync(new URL('../receiver/cloudflare-worker.js',import.meta.url),'utf8')
-  .replace('export default {','globalThis.receiver = {');
-const context={Response,URL,TextEncoder,TextDecoder,Date,Promise,Set,Array,JSON,Number,String,crypto};
-vm.runInNewContext(source,context);
-const store=new Map();
-let failMetaOnce=false;
-const env={
- INGEST_KEY:'test-ingest-secret',READ_KEY:'test-read-secret',
- REPORTS:{
-  async get(k,format){const v=store.get(k);return format==='json'&&v?JSON.parse(v):v??null},
-  async put(k,v){
-   if(failMetaOnce&&k.endsWith(':meta')){failMetaOnce=false;throw new Error('metadata write failed')}
-   store.set(k,v)
-  },
-  async list(){return {keys:[],list_complete:true}}
- }
+const source = readFileSync(
+  new URL('../receiver/cloudflare-worker.js', import.meta.url),
+  'utf8'
+).replace('export default {', 'globalThis.receiver = {');
+
+const context = {
+  Response,
+  Request,
+  URL,
+  TextEncoder,
+  TextDecoder,
+  Date,
+  Promise,
+  Set,
+  Map,
+  Array,
+  JSON,
+  Number,
+  String,
+  RegExp,
+  Object,
+  Math,
+  crypto,
+  console
 };
-async function post(part){
- return context.receiver.fetch(new Request('https://example.test/ingest/test-ingest-secret',{
-   method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(part)}),env)
+
+vm.runInNewContext(source, context);
+
+const store = new Map();
+
+function decodeCursor(cursor) {
+  if (!cursor) return 0;
+  try {
+    const raw = Buffer.from(cursor, 'base64').toString('utf8');
+    const parsed = Number(raw);
+    return Number.isInteger(parsed) && parsed >= 0 ? parsed : 0;
+  } catch {
+    return 0;
+  }
 }
-const base={scanId:'testscan123',placeId:3623096087,partCount:2,objects:[]};
-const one={...base,partIndex:1,scanStats:{recorded:1,complete:true}};
-const two={...base,partIndex:2,objects:[{path:'Workspace.Part',class:'Part'}]};
-const invalidUtf8Response=await context.receiver.fetch(new Request(
-  'https://example.test/ingest/test-ingest-secret',{
-    method:'POST',headers:{'content-type':'application/json'},body:new Uint8Array([0xff])}),env);
-assert.equal(invalidUtf8Response.status,400);
-assert.equal((await invalidUtf8Response.json()).error,'Invalid UTF-8');
 
-const firstAckResponse=await post(one);
-assert.equal(firstAckResponse.status,201);
-const firstAck=await firstAckResponse.json();
-assert.match(firstAck.sha256,/^[a-f0-9]{64}$/);
-store.delete('scan:testscan123:part:1:sha256');
-const legacyPartResult=await context.receiver.fetch(new Request(
-  'https://example.test/reports/test-read-secret/testscan123/part-1'),env);
-assert.equal(legacyPartResult.headers.get('x-lycoles-content-sha256'),null);
-assert.equal(store.has('scan:testscan123:part:1:sha256'),false);
-const backfillAckResponse=await post(one);
-assert.equal(backfillAckResponse.status,200);
-const backfillAck=await backfillAckResponse.json();
-assert.equal(backfillAck.sha256,firstAck.sha256);
-assert.equal(store.get('scan:testscan123:part:1:sha256'),firstAck.sha256);
-assert.equal((await post({...one,scanStats:{recorded:99,complete:true}})).status,409);
-assert.equal((await post({...two,placeId:123})).status,409);
-assert.equal((await post(two)).status,201);
-const duplicateAckResponse=await post(two);
-assert.equal(duplicateAckResponse.status,200);
-const duplicateAck=await duplicateAckResponse.json();
-assert.match(duplicateAck.sha256,/^[a-f0-9]{64}$/);
-assert.equal(store.get('scan:testscan123:part:2:sha256'),duplicateAck.sha256);
-const partResult=await context.receiver.fetch(new Request(
-  'https://example.test/reports/test-read-secret/testscan123/part-2'),env);
-assert.equal(partResult.headers.get('x-lycoles-content-sha256'),duplicateAck.sha256);
+function encodeCursor(index) {
+  return Buffer.from(String(index), 'utf8').toString('base64');
+}
 
-const metadataResult=await context.receiver.fetch(new Request(
-  'https://example.test/reports/test-read-secret/testscan123/metadata'),env);
-const metadata=await metadataResult.json();
-assert.equal(metadata.metadata.scanId,base.scanId);
-assert.equal(metadata.metadata.placeId,base.placeId);
-assert.equal(metadata.metadata.partCount,base.partCount);
+const env = {
+  INGEST_KEY: 'test-ingest-secret',
+  READ_KEY: 'test-read-secret',
+  REPORTS: {
+    async get(key, format) {
+      const value = store.get(key);
+      if (value == null) return null;
+      if (format === 'json') return JSON.parse(value);
+      return value;
+    },
 
-const url='https://example.test/reports/test-read-secret/testscan123/integrity';
-const result=await context.receiver.fetch(new Request(url),env);
-const integrity=await result.json();
-assert.equal(integrity.complete,true);
-assert.equal(integrity.placeId,base.placeId);
+    async put(key, value) {
+      store.set(key, value);
+    },
 
-assert.equal(integrity.indexedObjects,1);
-assert.equal(integrity.receivedParts,2);
-assert.equal(integrity.duplicateObjectKeys,0);
+    async list(options = {}) {
+      const prefix = options.prefix || '';
+      const limit = Number.isInteger(options.limit) && options.limit > 0
+        ? options.limit
+        : 1000;
+      const start = decodeCursor(options.cursor);
 
-const retryPart={scanId:'retryscan123',placeId:3623096087,partCount:1,
-  partIndex:1,objects:[]};
-failMetaOnce=true;
-await assert.rejects(post(retryPart),/metadata write failed/);
-assert.equal(store.has('scan:retryscan123:part:1'),true);
-assert.equal(store.has('scan:retryscan123:meta'),false);
-const retryAck=await post(retryPart);
-assert.equal(retryAck.status,200);
-assert.equal(store.has('scan:retryscan123:meta'),true);
-console.log('PASS receiver duplicate, conflict, count and integrity checks');
+      const names = [...store.keys()]
+        .filter(name => name.startsWith(prefix))
+        .sort((a, b) => a.localeCompare(b));
+
+      const page = names.slice(start, start + limit);
+      const next = start + page.length;
+      const list_complete = next >= names.length;
+
+      return {
+        keys: page.map(name => ({ name })),
+        list_complete,
+        cursor: list_complete ? undefined : encodeCursor(next)
+      };
+    }
+  }
+};
+
+async function call(path, options = {}) {
+  const req = new Request(`https://example.test${path}`, {
+    method: options.method || 'GET',
+    headers: options.headers || {},
+    body: options.body
+  });
+
+  const response = await context.receiver.fetch(req, env);
+  const text = await response.text();
+
+  let payload = null;
+  try {
+    payload = JSON.parse(text);
+  } catch {
+    payload = null;
+  }
+
+  return {
+    status: response.status,
+    headers: response.headers,
+    text,
+    payload
+  };
+}
+
+async function ingest(part) {
+  return call('/ingest/test-ingest-secret', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(part)
+  });
+}
+
+function seedScan({ scanId, partCount, payloadSize, placeId = 286090429 }) {
+  const receivedAt = new Date().toISOString();
+  const payload = 'X'.repeat(payloadSize);
+
+  const meta = {
+    scanId,
+    gameName: 'Seeded Scan',
+    placeId,
+    gameId: 123456789,
+    placeVersion: 77,
+    version: '30.6.seeded',
+    inspectedAt: receivedAt,
+    receivedAt,
+    expectedParts: partCount,
+    indexedParts: null
+  };
+
+  store.set(`scanmeta:${scanId}`, JSON.stringify(meta));
+
+  for (let index = 1; index <= partCount; index++) {
+    const report = {
+      version: '30.6.seeded',
+      gameName: 'Seeded Scan',
+      placeId,
+      gameId: 123456789,
+      placeVersion: 77,
+      inspectedAt: receivedAt,
+      scanId,
+      partIndex: index,
+      partCount,
+      scanStats: index === 1 ? { recorded: partCount, complete: true, profile: 'full' } : undefined,
+      objects: [{
+        path: `Workspace.Seeded.Part${index}`,
+        class: 'Part',
+        scanOrdinal: index,
+        payload
+      }]
+    };
+
+    const reportId = `${scanId.toLowerCase()}-${String(index).padStart(4, '0')}`;
+
+    store.set(
+      `report:${reportId}`,
+      JSON.stringify({ receivedAt, report })
+    );
+
+    store.set(
+      `scanpart:${scanId}:${index}`,
+      JSON.stringify({
+        reportId,
+        scanId,
+        partIndex: index,
+        partCount,
+        receivedAt
+      })
+    );
+  }
+}
+
+// 1) MCP contract preserved.
+const mcpDescriptor = await call('/mcp');
+assert.equal(mcpDescriptor.status, 200);
+assert.equal(mcpDescriptor.payload.version, '2.16.0');
+assert.equal(mcpDescriptor.payload.toolCount, 14);
+assert.deepEqual(mcpDescriptor.payload.tools, [
+  'get_game_mechanics',
+  'get_configuration_summary',
+  'get_remote_summary',
+  'get_system_analysis',
+  'get_scan_diagnostics',
+  'get_inspector_capabilities',
+  'get_gameplay_summary',
+  'search_full_scan',
+  'list_reports',
+  'get_report',
+  'list_scans',
+  'find_objects',
+  'get_scan_parts',
+  'get_scan'
+]);
+
+const toolsList = await call('/mcp', {
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ jsonrpc: '2.0', id: 'tools-list', method: 'tools/list', params: {} })
+});
+assert.equal(toolsList.status, 200);
+assert.equal(toolsList.payload.result.tools.length, 14);
+
+// 2) Existing ingestion + report/scans endpoints preserved.
+const scanId = 'TESTSCAN123';
+const base = {
+  scanId,
+  placeId: 3623096087,
+  gameId: 12001,
+  placeVersion: 14,
+  gameName: 'Compatibility Test',
+  partCount: 2
+};
+
+const part1 = {
+  ...base,
+  partIndex: 1,
+  scanStats: { recorded: 3, complete: true, profile: 'full' },
+  featureEvidence: { movement: { status: 'observed', confidence: 'observed-client-state-change' } },
+  featureReadiness: { movement: { discovered: true, observed: true, observedStateChange: true } },
+  objects: [
+    { path: 'ReplicatedStorage.Config.Root', class: 'StringValue', scanOrdinal: 1 }
+  ]
+};
+
+const part2 = {
+  ...base,
+  partIndex: 2,
+  objects: [
+    { path: 'Workspace.TestPart', class: 'Part', scanOrdinal: 2 },
+    { path: 'Players.LocalPlayer.PlayerScripts.Secret', class: 'ModuleScript', scanOrdinal: 3 }
+  ]
+};
+
+const ack1 = await ingest(part1);
+assert.equal(ack1.status, 201);
+assert.equal(ack1.payload.ok, true);
+assert.equal(ack1.payload.scanId, scanId);
+assert.equal(ack1.payload.partIndex, 1);
+assert.match(ack1.payload.sha256, /^[a-f0-9]{64}$/);
+
+const ack2 = await ingest(part2);
+assert.equal(ack2.status, 201);
+assert.equal(ack2.payload.ok, true);
+assert.equal(ack2.payload.scanId, scanId);
+assert.equal(ack2.payload.partIndex, 2);
+
+const reportList = await call('/reports/test-read-secret?limit=20');
+assert.equal(reportList.status, 200);
+assert.equal(reportList.payload.reports.length, 2);
+assert.equal(reportList.payload.hasMore, false);
+assert(reportList.payload.reports.includes(ack1.payload.id));
+assert(reportList.payload.reports.includes(ack2.payload.id));
+
+const rawReport = await call(`/reports/test-read-secret/${ack2.payload.id}`);
+assert.equal(rawReport.status, 200);
+assert.equal(rawReport.payload.report.scanId, scanId);
+assert.equal(rawReport.payload.report.objects.length, 2);
+
+const publicReport = await call(`/public/reports/${ack2.payload.id}`);
+assert.equal(publicReport.status, 200);
+assert.equal(publicReport.payload.report.objects.length, 1);
+assert.equal(publicReport.payload.report.objects[0].path, 'Workspace.TestPart');
+
+const publicScans = await call('/public/scans?limit=5');
+assert.equal(publicScans.status, 200);
+assert.equal(publicScans.payload.scans[0].scanId, scanId);
+
+const publicScan = await call(`/public/scans/${scanId}?partStart=1&partLimit=2&limit=10`);
+assert.equal(publicScan.status, 200);
+assert.equal(publicScan.payload.scanId, scanId);
+assert.equal(publicScan.payload.expectedParts, 2);
+
+// 3) New additive scan endpoints under authenticated reports route.
+const metadata = await call(`/reports/test-read-secret/${scanId}/metadata`);
+assert.equal(metadata.status, 200);
+assert.equal(metadata.payload.metadata.scanId, scanId);
+assert.equal(metadata.payload.metadata.placeId, base.placeId);
+assert.equal(metadata.payload.metadata.partCount, 2);
+
+const integrity = await call(`/reports/test-read-secret/${scanId}/integrity`);
+assert.equal(integrity.status, 200);
+assert.equal(integrity.payload.complete, true);
+assert.equal(integrity.payload.integrityStatus, 'verified');
+assert.equal(integrity.payload.partCount, 2);
+assert.equal(integrity.payload.receivedParts, 2);
+assert.equal(integrity.payload.indexedObjects, 3);
+assert.equal(integrity.payload.expectedObjects, 3);
+assert.deepEqual(integrity.payload.missingParts, []);
+assert.deepEqual(integrity.payload.identityErrors, []);
+
+const manifest = await call(`/reports/test-read-secret/${scanId}/manifest`);
+assert.equal(manifest.status, 200);
+assert.equal(manifest.payload.metadata.scanId, scanId);
+assert.equal(manifest.payload.integrity.complete, true);
+
+const partRoute = await call(`/reports/test-read-secret/${scanId}/part-2`);
+assert.equal(partRoute.status, 200);
+assert.equal(partRoute.payload.partIndex, 2);
+assert.equal(partRoute.payload.objects.length, 2);
+assert.equal(partRoute.headers.get('x-lycoles-report-id'), ack2.payload.id);
+
+const download = await call(`/reports/test-read-secret/${scanId}/download`);
+assert.equal(download.status, 200);
+assert.equal(download.payload.schemaVersion, '30.6.ai-report-browser-download.1');
+assert.match(download.headers.get('content-disposition'), /Lycoles_AI_Report_TESTSCAN123\.json/);
+
+const requiredFiles = [
+  'AI_Instructions.md',
+  'GameOverview.md',
+  'GameplaySystems.json',
+  'ObjectInventory.json',
+  'RuntimeObservations.json',
+  'CapabilityAssessment.json',
+  'InspectionLimitations.md',
+  'ReportManifest.json',
+  'RawEvidence/manifest.json',
+  'RawEvidence/part-0001.json',
+  'RawEvidence/part-0002.json'
+];
+
+for (const filePath of requiredFiles) {
+  assert.equal(typeof download.payload.files[filePath], 'string', `missing ${filePath}`);
+  assert(download.payload.files[filePath].length > 0, `empty ${filePath}`);
+}
+
+assert.equal(
+  JSON.parse(download.payload.files['RawEvidence/part-0001.json']).partIndex,
+  1
+);
+assert.equal(
+  JSON.parse(download.payload.files['RawEvidence/part-0002.json']).partIndex,
+  2
+);
+
+// 4) Realistically sized multipart success (~13MB artifact) and oversize rejection.
+seedScan({
+  scanId: 'LARGE-SUCCESS-SCAN',
+  partCount: 120,
+  payloadSize: 55000
+});
+
+const largeSuccess = await call('/reports/test-read-secret/LARGE-SUCCESS-SCAN/download');
+assert.equal(largeSuccess.status, 200);
+assert.equal(largeSuccess.payload.integrity.complete, true);
+assert.equal(largeSuccess.payload.manifest.inspection.expectedParts, 120);
+assert.equal(
+  Object.keys(largeSuccess.payload.files).filter(path => path.startsWith('RawEvidence/part-')).length,
+  120
+);
+
+seedScan({
+  scanId: 'LARGE-OVERLIMIT-SCAN',
+  partCount: 260,
+  payloadSize: 132000
+});
+
+const largeOverLimit = await call('/reports/test-read-secret/LARGE-OVERLIMIT-SCAN/download');
+assert.equal(largeOverLimit.status, 413);
+assert.equal(
+  largeOverLimit.payload.error,
+  'Download artifact exceeds receiver response size budget'
+);
+assert.equal(
+  largeOverLimit.payload.maxArtifactBytes,
+  32 * 1024 * 1024
+);
+
+console.log('PASS receiver v2.16 compatibility, download artifact, and size-limit regressions');

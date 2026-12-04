@@ -1203,3 +1203,18 @@ Do not stop merely because one implementation commit is complete; finish its tes
   - include large-part-count (1200+) complete artifact validation,
   - keep static regression checks asserting partial observation copy path is not conflated with full AI report export.
 
+
+## Session notes — 2026-12-04 receiver compatibility baseline recovery
+
+- Canonical deployed worker baseline source is now preserved as `receiver/cloudflare-worker-v2.16.0.js` (byte-identical copy of provided deployed source).
+- Active candidate `receiver/cloudflare-worker.js` is v2.16-compatible (preserves MCP/public/auth/migration behavior) with additive scan artifact endpoints:
+  - `/reports/{READ_KEY}/{SCAN_ID}/metadata`
+  - `/reports/{READ_KEY}/{SCAN_ID}/integrity`
+  - `/reports/{READ_KEY}/{SCAN_ID}/manifest`
+  - `/reports/{READ_KEY}/{SCAN_ID}/part-{index}`
+  - `/reports/{READ_KEY}/{SCAN_ID}/download`
+- Complete AI report download payload contract uses `schemaVersion: 30.6.ai-report-browser-download.1` and enforces a bounded artifact budget (`MAX_DOWNLOAD_ARTIFACT_BYTES = 32MB`) with explicit `413` when exceeded.
+- Receiver verification commands:
+  - `node tests/test_receiver.mjs`
+  - `python3 -m pytest -q tests/test_receiver_worker_download.py`
+  - `python3 -m pytest -q`
