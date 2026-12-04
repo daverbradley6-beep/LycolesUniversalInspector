@@ -1218,3 +1218,16 @@ Do not stop merely because one implementation commit is complete; finish its tes
   - `node tests/test_receiver.mjs`
   - `python3 -m pytest -q tests/test_receiver_worker_download.py`
   - `python3 -m pytest -q`
+
+## Session notes — 2026-12-04 large-report launcher fallback and token security
+
+- Browser-download flow now supports tokenized launcher mode for complete reports that exceed single-response budget.
+- New receiver routes:
+  - `GET /reports/{READ_KEY}/{SCAN_ID}/download?launcher=1`
+  - `GET /public/ai-report-download/{TOKEN}`
+  - `GET /public/ai-report-download/{TOKEN}/manifest`
+  - `GET /public/ai-report-download/{TOKEN}/chunk/{INDEX}`
+- `GET /reports/{READ_KEY}/{SCAN_ID}/download` auto-falls back to launcher payload (`30.6.ai-report-browser-download-launcher.1`) when full artifact is too large.
+- Launcher URLs intentionally avoid exposing persistent `READ_KEY`; access is via short-lived token ticket in KV (`downloadticket:*`, TTL 30 minutes).
+- Lua client now prefers launcher validation path (`?launcher=1`) and accepts both full-artifact and launcher-manifest contracts.
+- For large scans, launcher scaffold intentionally avoids full multipart re-scan in one request to reduce KV/CPU pressure; chunk endpoints perform per-part validation during retrieval.

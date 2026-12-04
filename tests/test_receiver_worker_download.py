@@ -55,6 +55,7 @@ class ReceiverWorkerDownloadTests(unittest.TestCase):
         self.assertIn('action === "download"', WORKER)
         self.assertIn('action.match(/^part-(\\d+)$/)', WORKER)
         self.assertIn('buildDownloadArtifact(', WORKER)
+        self.assertIn('createDownloadLauncher(', WORKER)
         self.assertIn('"attachment; filename=\\"Lycoles_AI_Report_" +', WORKER)
 
     def test_download_payload_contract_fields_present(self):
@@ -72,6 +73,17 @@ class ReceiverWorkerDownloadTests(unittest.TestCase):
         self.assertIn('"RawEvidence/manifest.json"', WORKER)
         self.assertIn('"Download artifact exceeds receiver response size budget"', WORKER)
 
+
+
+    def test_tokenized_launcher_security_routes_present(self):
+        self.assertIn('const DOWNLOAD_TICKET_TTL = 60 * 30;', WORKER)
+        self.assertIn('const DOWNLOAD_CHUNK_PARTS = 25;', WORKER)
+        self.assertIn('function downloadTicketKey(token)', WORKER)
+        self.assertIn('return "downloadticket:" + token;', WORKER)
+        self.assertIn('/public/ai-report-download/', WORKER)
+        self.assertIn('"30.6.ai-report-browser-download-launcher.1"', WORKER)
+        self.assertIn('"30.6.ai-report-browser-download-chunk.1"', WORKER)
+        self.assertIn('"30.6.ai-report-browser-download-launcher-manifest.1"', WORKER)
 
 if __name__ == "__main__":
     unittest.main()

@@ -418,5 +418,115 @@ class AiReportExportRuntimeTests(unittest.TestCase):
         self.assertIn("https://receiver.example/reports/READ_KEY_123/scan-large-download/download", out)
 
 
+
+    def test_create_download_link_accepts_tokenized_launcher_payload(self):
+        out = run_luau_harness(
+            """
+            endpoint = "https://receiver.example/ingest/READ_KEY_123"
+            uploadState.expectedParts = 3
+            uploadState.acknowledgedParts = 3
+
+            local fixedFiles = {
+                ["AI_Instructions.md"] = "ok",
+                ["GameOverview.md"] = "ok",
+                ["GameplaySystems.json"] = "{}",
+                ["ObjectInventory.json"] = "{}",
+                ["RuntimeObservations.json"] = "{}",
+                ["CapabilityAssessment.json"] = "{}",
+                ["InspectionLimitations.md"] = "ok",
+                ["ReportManifest.json"] = "{}",
+                ["RawEvidence/manifest.json"] = "{}",
+            }
+
+            register_decode("launcher-doc", {
+                schemaVersion = "30.6.ai-report-browser-download-launcher.1",
+                launcherUrl = "https://receiver.example/public/ai-report-download/abcd1234",
+                manifestUrl = "https://receiver.example/public/ai-report-download/abcd1234/manifest",
+            })
+            register_decode("launcher-manifest", {
+                schemaVersion = "30.6.ai-report-browser-download-launcher-manifest.1",
+                partCount = 3,
+                fixedFiles = fixedFiles,
+                chunks = {
+                    {chunkIndex = 1, partStart = 1, partEnd = 3, url = "https://receiver.example/public/ai-report-download/abcd1234/chunk/1"},
+                },
+            })
+
+            request = function(config)
+                if config.Url:find("/metadata", 1, true) then
+                    return {StatusCode = 200, Body = "metadata-ok"}
+                end
+                if config.Url:find("launcher=1", 1, true) then
+                    return {StatusCode = 200, Body = "launcher-doc"}
+                end
+                if config.Url:find("/public/ai-report-download/abcd1234/manifest", 1, true) then
+                    return {StatusCode = 200, Body = "launcher-manifest"}
+                end
+                return {StatusCode = 404, Body = "not-found"}
+            end
+
+            local api = (type(_G) == "table" and _G.LycolesAiReportDebug) or LycolesAiReportDebug
+            if type(api) ~= "table" then error("missing-debug-api") end
+            local delivery, err = api.createDownloadLink("scan-launcher-1", 3)
+            if not delivery then error("link-failed:" .. tostring(err)) end
+            print(delivery.mode)
+            print(delivery.downloadUrl)
+            """
+        )
+        self.assertIn("secure-browser-download-launcher", out)
+        self.assertIn("https://receiver.example/public/ai-report-download/abcd1234", out)
+        self.assertNotIn("READ_KEY_123", out)
+
+    def test_create_download_link_rejects_invalid_launcher_manifest(self):
+        out = run_luau_harness(
+            """
+            endpoint = "https://receiver.example/ingest/READ_KEY_123"
+            uploadState.expectedParts = 2
+            uploadState.acknowledgedParts = 2
+
+            register_decode("launcher-doc", {
+                schemaVersion = "30.6.ai-report-browser-download-launcher.1",
+                launcherUrl = "https://receiver.example/public/ai-report-download/invalid1",
+                manifestUrl = "https://receiver.example/public/ai-report-download/invalid1/manifest",
+            })
+            register_decode("launcher-manifest-invalid", {
+                schemaVersion = "30.6.ai-report-browser-download-launcher-manifest.1",
+                partCount = 2,
+                fixedFiles = {
+                    ["AI_Instructions.md"] = "ok",
+                    ["GameOverview.md"] = "ok",
+                    ["GameplaySystems.json"] = "{}",
+                    ["ObjectInventory.json"] = "{}",
+                    ["RuntimeObservations.json"] = "{}",
+                    ["CapabilityAssessment.json"] = "{}",
+                    ["InspectionLimitations.md"] = "ok",
+                    ["ReportManifest.json"] = "{}",
+                    ["RawEvidence/manifest.json"] = "{}",
+                },
+                chunks = {},
+            })
+
+            request = function(config)
+                if config.Url:find("/metadata", 1, true) then
+                    return {StatusCode = 200, Body = "metadata-ok"}
+                end
+                if config.Url:find("launcher=1", 1, true) then
+                    return {StatusCode = 200, Body = "launcher-doc"}
+                end
+                if config.Url:find("/public/ai-report-download/invalid1/manifest", 1, true) then
+                    return {StatusCode = 200, Body = "launcher-manifest-invalid"}
+                end
+                return {StatusCode = 404, Body = "not-found"}
+            end
+
+            local api = (type(_G) == "table" and _G.LycolesAiReportDebug) or LycolesAiReportDebug
+            if type(api) ~= "table" then error("missing-debug-api") end
+            local delivery, err = api.createDownloadLink("scan-launcher-2", 2)
+            if delivery ~= nil then error("expected-failure") end
+            print(tostring(err or "none"))
+            """
+        )
+        self.assertIn("receiver-launcher-manifest-invalid:launcher-manifest-missing-chunks", out)
+
 if __name__ == "__main__":
     unittest.main()

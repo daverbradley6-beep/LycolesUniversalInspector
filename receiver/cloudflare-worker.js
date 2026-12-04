@@ -11,6 +11,9 @@ const MAX_PART_BATCH = 5;
 const MAX_OBJECT_RESULTS = 200;
 const MIGRATION_BATCH = 20;
 const MAX_DOWNLOAD_ARTIFACT_BYTES = 32 * 1024 * 1024;
+const DOWNLOAD_TICKET_TTL = 60 * 30;
+const DOWNLOAD_CHUNK_PARTS = 25;
+const MAX_OBJECT_SAMPLE = 400;
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -1031,7 +1034,523 @@ async function buildDownloadArtifact(env, scanId, meta) {
   }
 }
 
+function requiredAiReportFiles() {
+  return [
+    "AI_Instructions.md",
+    "GameOverview.md",
+    "GameplaySystems.json",
+    "ObjectInventory.json",
+    "RuntimeObservations.json",
+    "CapabilityAssessment.json",
+    "InspectionLimitations.md",
+    "ReportManifest.json",
+    "RawEvidence/manifest.json"
+  ];
+}
+
+async function buildDownloadLauncherScaffold(env, scanId, meta) {
+  const metadata = scanMetadataDocument(meta).metadata;
+  const partCount = integer(
+    meta?.expectedParts,
+    0,
+    1,
+    MAX_PARTS
+  );
+
+  if (partCount < 1) {
+    return {
+      status: 409,
+      payload: {
+        error: "Scan metadata missing expected part count"
+      }
+    };
+  }
+
+  const firstPart = await loadPart(
+    env,
+    scanId,
+    1
+  );
+
+  if (!firstPart) {
+    return {
+      status: 409,
+      payload: {
+        error: "Scan parts missing",
+        missingParts: [1]
+      }
+    };
+  }
+
+  const first = firstPart.report || {};
+  const featureEvidence =
+    first.featureEvidence &&
+    typeof first.featureEvidence === "object" &&
+    !Array.isArray(first.featureEvidence)
+      ? first.featureEvidence
+      : {};
+
+  const featureReadiness =
+    first.featureReadiness &&
+    typeof first.featureReadiness === "object" &&
+    !Array.isArray(first.featureReadiness)
+      ? first.featureReadiness
+      : {};
+
+  const systems = summarizeSystems(
+    featureEvidence,
+    featureReadiness
+  );
+
+  const declaredObjectCount =
+    Number.isInteger(first.scanStats?.recorded)
+      ? first.scanStats.recorded
+      : Number.isInteger(first.scanStats?.recordedObjects)
+        ? first.scanStats.recordedObjects
+        : null;
+
+  const integrity = {
+    scanId,
+    partCount,
+    complete: null,
+    integrityStatus: "deferred-to-chunk-validation",
+    note:
+      "Chunk endpoints validate each requested part at download time."
+  };
+
+  const fixedFiles = {
+    "AI_Instructions.md": [
+      "# Lycoles AI Report Instructions",
+      "",
+      "This receiver-generated package was reconstructed from uploaded multipart evidence.",
+      "Do not assume server authority or hidden remotes beyond explicit evidence.",
+      ""
+    ].join("\n"),
+
+    "GameOverview.md": [
+      "# Game Overview",
+      "",
+      "- Place ID: " + String(metadata.placeId ?? first.placeId ?? "unknown"),
+      "- Scan ID: " + String(scanId),
+      "- Multipart parts: " + String(partCount),
+      "- Objects indexed (declared): " + String(declaredObjectCount ?? "unknown"),
+      "- Integrity status: deferred to chunk validation during launcher retrieval",
+      "- Receiver note: this bundle is evidence-backed and excludes server internals",
+      ""
+    ].join("\n"),
+
+    "GameplaySystems.json": JSON.stringify({
+      schemaVersion: "30.6.ai-report.gameplay-systems.1",
+      generatedAt: new Date().toISOString(),
+      systems,
+      featureEvidence,
+      featureReadiness,
+      note: "Detailed system confirmation is deferred to full raw-evidence retrieval."
+    }),
+
+    "ObjectInventory.json": JSON.stringify({
+      schemaVersion: "30.6.ai-report.object-inventory.1",
+      generatedAt: new Date().toISOString(),
+      objectCount: declaredObjectCount,
+      classCounts: {},
+      sampleObjects: [],
+      sampleObjectsTruncated: false,
+      note: "Complete object records remain in RawEvidence/part-*.json"
+    }),
+
+    "RuntimeObservations.json": JSON.stringify({
+      schemaVersion: "30.6.ai-report.runtime-observations.1",
+      generatedAt: new Date().toISOString(),
+      interactionHistoryChunks: null,
+      interactionHistoryEvents: null,
+      interactionDiagnosticsChunks: null,
+      note: "Chunk retrieval reconstructs the complete multipart evidence set."
+    }),
+
+    "CapabilityAssessment.json": JSON.stringify({
+      schemaVersion: "30.6.ai-report.capability-assessment.1",
+      generatedAt: new Date().toISOString(),
+      readinessSummary: {
+        discovered: systems.filter(x => x.readinessRecord?.discovered === true).length,
+        observed: systems.filter(x => x.readinessRecord?.observed === true).length,
+        observedStateChange: systems.filter(x => x.readinessRecord?.observedStateChange === true).length,
+        tested: systems.filter(x => x.readinessRecord?.tested === true).length,
+        implemented: systems.filter(x => x.readinessRecord?.implemented === true).length
+      },
+      note: "Capabilities are evidence-backed client observations only"
+    }),
+
+    "InspectionLimitations.md": [
+      "# Inspection Limitations",
+      "",
+      ...knownLimitationsFor(first).map(item => "- " + item),
+      "- Receiver integrity verifies each chunked part during retrieval.",
+      "- Gameplay implementation validity still requires live Roblox verification."
+    ].join("\n"),
+
+    "RawEvidence/manifest.json": JSON.stringify({
+      metadata,
+      integrity
+    })
+  };
+
+  const fileEntries = Object.keys(fixedFiles)
+    .sort()
+    .map(path => ({
+      path,
+      bytes: utf8Bytes(fixedFiles[path])
+    }));
+
+  for (let index = 1; index <= partCount; index++) {
+    fileEntries.push({
+      path: partPath(index),
+      bytes: null
+    });
+  }
+
+  fileEntries.sort((a, b) =>
+    a.path.localeCompare(b.path)
+  );
+
+  const reportManifest = {
+    schemaVersion: "30.6.ai-report-package.1",
+    generatedAt: new Date().toISOString(),
+    inspectorVersion: first.version || "receiver-reconstruction",
+    game: {
+      gameName: first.gameName || null,
+      placeId: metadata.placeId ?? first.placeId ?? null,
+      scanId,
+      inspectedAt: first.inspectedAt || null
+    },
+    inspection: {
+      expectedParts: partCount,
+      objectCount: declaredObjectCount,
+      interactionHistoryChunks: null,
+      interactionDiagnosticsChunks: null,
+      scanComplete: null,
+      scanProfile: first.scanStats?.profile || null
+    },
+    provenance: {
+      sourceMode: "receiver-multipart-download-launcher",
+      sourcePartCount: partCount
+    },
+    files: fileEntries,
+    totalBytes: null,
+    summaryOmissions: [
+      "Launcher manifest intentionally avoids high-cost full-scan recomputation.",
+      "Complete RawEvidence payload is retrieved through chunk endpoints."
+    ]
+  };
+
+  fixedFiles["ReportManifest.json"] = JSON.stringify(
+    reportManifest
+  );
+
+  return {
+    status: 200,
+    metadata,
+    integrity,
+    partCount,
+    fixedFiles,
+    reportManifest
+  };
+}
+
+function downloadTicketKey(token) {
+  return "downloadticket:" + token;
+}
+
+function validDownloadToken(token) {
+  return (
+    typeof token === "string" &&
+    /^[a-f0-9]{32}$/.test(token)
+  );
+}
+
+async function createDownloadLauncher(env, scanId, meta, origin) {
+  const scaffold = await buildDownloadLauncherScaffold(
+    env,
+    scanId,
+    meta
+  );
+
+  if (scaffold.status !== 200) {
+    return scaffold;
+  }
+
+  const chunkCount = Math.ceil(
+    scaffold.partCount / DOWNLOAD_CHUNK_PARTS
+  );
+
+  const token = crypto.randomUUID().replace(/-/g, "");
+  const generatedAt = new Date().toISOString();
+  const expiresAt = new Date(
+    Date.now() + DOWNLOAD_TICKET_TTL * 1000
+  ).toISOString();
+
+  const chunks = [];
+  for (let index = 1; index <= chunkCount; index++) {
+    const partStart =
+      (index - 1) * DOWNLOAD_CHUNK_PARTS + 1;
+    const partEnd = Math.min(
+      scaffold.partCount,
+      partStart + DOWNLOAD_CHUNK_PARTS - 1
+    );
+
+    chunks.push({
+      chunkIndex: index,
+      partStart,
+      partEnd,
+      url:
+        origin +
+        "/public/ai-report-download/" +
+        token +
+        "/chunk/" +
+        index
+    });
+  }
+
+  const launcherManifest = {
+    schemaVersion: "30.6.ai-report-browser-download-launcher-manifest.1",
+    generatedAt,
+    scanId,
+    placeId: scaffold.metadata.placeId ?? null,
+    partCount: scaffold.partCount,
+    chunkPartCount: DOWNLOAD_CHUNK_PARTS,
+    chunkCount,
+    requiredFiles: requiredAiReportFiles(),
+    fixedFiles: scaffold.fixedFiles,
+    manifest: scaffold.reportManifest,
+    integrity: scaffold.integrity,
+    chunks
+  };
+
+  await env.REPORTS.put(
+    downloadTicketKey(token),
+    JSON.stringify({
+      scanId,
+      expiresAt,
+      manifest: launcherManifest
+    }),
+    {
+      expirationTtl: DOWNLOAD_TICKET_TTL
+    }
+  );
+
+  return {
+    status: 200,
+    payload: {
+      schemaVersion: "30.6.ai-report-browser-download-launcher.1",
+      generatedAt,
+      scanId,
+      placeId: scaffold.metadata.placeId ?? null,
+      expiresAt,
+      launcherUrl:
+        origin +
+        "/public/ai-report-download/" +
+        token,
+      manifestUrl:
+        origin +
+        "/public/ai-report-download/" +
+        token +
+        "/manifest",
+      chunkCount,
+      detail:
+        "Open launcherUrl to download complete AI report without exposing persistent receiver credentials."
+    }
+  };
+}
+
+async function loadDownloadTicket(env, token) {
+  if (!validDownloadToken(token)) {
+    return null;
+  }
+
+  const ticket = await env.REPORTS.get(
+    downloadTicketKey(token),
+    "json"
+  );
+
+  if (!ticket || typeof ticket !== "object") {
+    return null;
+  }
+
+  if (
+    typeof ticket.expiresAt === "string" &&
+    Date.parse(ticket.expiresAt) <= Date.now()
+  ) {
+    return null;
+  }
+
+  return ticket;
+}
+
+function buildDownloadLauncherHtml(manifestUrl) {
+  const encodedManifestUrl = JSON.stringify(
+    manifestUrl
+  );
+
+  return `<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Lycoles AI Report Download</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <h1>Preparing complete AI report download...</h1>
+  <p id="status">Starting launcher...</p>
+  <script>
+    (async () => {
+      const status = document.getElementById("status");
+      const manifestRes = await fetch(${encodedManifestUrl}, { cache: "no-store" });
+      if (!manifestRes.ok) {
+        throw new Error("manifest-http-" + manifestRes.status);
+      }
+
+      const manifest = await manifestRes.json();
+      const files = Object.assign({}, manifest.fixedFiles || {});
+      const chunks = Array.isArray(manifest.chunks) ? manifest.chunks : [];
+
+      for (let index = 0; index < chunks.length; index++) {
+        const chunk = chunks[index];
+        status.textContent = "Downloading chunk " + (index + 1) + " of " + chunks.length + "...";
+
+        const chunkRes = await fetch(chunk.url, { cache: "no-store" });
+        if (!chunkRes.ok) {
+          throw new Error("chunk-http-" + chunkRes.status + "-" + (index + 1));
+        }
+
+        const chunkPayload = await chunkRes.json();
+        if (!chunkPayload || typeof chunkPayload.files !== "object") {
+          throw new Error("chunk-invalid-" + (index + 1));
+        }
+
+        Object.assign(files, chunkPayload.files);
+      }
+
+      const payload = {
+        schemaVersion: "30.6.ai-report-browser-download.1",
+        generatedAt: new Date().toISOString(),
+        scanId: manifest.scanId,
+        placeId: manifest.placeId,
+        manifest: manifest.manifest,
+        files,
+        integrity: manifest.integrity
+      };
+
+      const body = JSON.stringify(payload);
+      const blob = new Blob([body], { type: "application/json" });
+      const href = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = href;
+      anchor.download = "Lycoles_AI_Report_" + String(manifest.scanId || "scan") + ".json";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(href);
+
+      status.textContent = "Complete AI report downloaded.";
+    })().catch((error) => {
+      const status = document.getElementById("status");
+      status.textContent = "Download failed: " + String(error && error.message ? error.message : error);
+    });
+  </script>
+</body>
+</html>`;
+}
+
+async function buildDownloadChunkPayload(env, ticket, chunkIndex) {
+  const manifest = ticket?.manifest;
+
+  if (!manifest || typeof manifest !== "object") {
+    return {
+      status: 404,
+      payload: {
+        error: "Not found"
+      }
+    };
+  }
+
+  const partCount = integer(
+    manifest.partCount,
+    0,
+    0,
+    MAX_PARTS
+  );
+
+  const chunkCount = integer(
+    manifest.chunkCount,
+    0,
+    0,
+    MAX_PARTS
+  );
+
+  if (
+    !Number.isInteger(chunkIndex) ||
+    chunkIndex < 1 ||
+    chunkIndex > chunkCount
+  ) {
+    return {
+      status: 400,
+      payload: {
+        error: "Invalid chunk index"
+      }
+    };
+  }
+
+  const partStart =
+    (chunkIndex - 1) * DOWNLOAD_CHUNK_PARTS + 1;
+  const partEnd = Math.min(
+    partCount,
+    partStart + DOWNLOAD_CHUNK_PARTS - 1
+  );
+
+  const scanId = manifest.scanId;
+  const files = {};
+
+  for (let i = partStart; i <= partEnd; i++) {
+    const part = await loadPart(
+      env,
+      scanId,
+      i
+    );
+
+    if (!part || part.partIndex !== i) {
+      return {
+        status: 409,
+        payload: {
+          error: "Scan parts missing",
+          missingParts: [i]
+        }
+      };
+    }
+
+    files[partPath(i)] = JSON.stringify(
+      part.report || {}
+    );
+  }
+
+  return {
+    status: 200,
+    payload: {
+      schemaVersion: "30.6.ai-report-browser-download-chunk.1",
+      generatedAt: new Date().toISOString(),
+      scanId,
+      chunkIndex,
+      chunkCount,
+      partStart,
+      partEnd,
+      files
+    }
+  };
+}
+
 async function listReports(env, options = {}) {
+
   const limit = integer(
     options.limit,
     100,
@@ -3658,6 +4177,73 @@ return json({
       // Part 10 continues here.
 
       // -------------------------------------
+      // Public tokenized AI report download
+      // -------------------------------------
+
+      if (
+        request.method === "GET" &&
+        parts[0] === "public" &&
+        parts[1] === "ai-report-download" &&
+        parts.length >= 3
+      ) {
+        const token = parts[2];
+        const ticket = await loadDownloadTicket(
+          env,
+          token
+        );
+
+        if (!ticket) {
+          return json({
+            error: "Not found"
+          }, 404);
+        }
+
+        if (parts.length === 3) {
+          const manifestUrl =
+            url.origin +
+            "/public/ai-report-download/" +
+            token +
+            "/manifest";
+
+          return new Response(
+            buildDownloadLauncherHtml(manifestUrl),
+            {
+              status: 200,
+              headers: {
+                "Content-Type": "text/html; charset=utf-8",
+                "Cache-Control": "no-store"
+              }
+            }
+          );
+        }
+
+        if (
+          parts.length === 4 &&
+          parts[3] === "manifest"
+        ) {
+          return json(ticket.manifest);
+        }
+
+        if (
+          parts.length === 5 &&
+          parts[3] === "chunk"
+        ) {
+          const chunkIndex = Number(parts[4]);
+          const chunkPayload =
+            await buildDownloadChunkPayload(
+              env,
+              ticket,
+              chunkIndex
+            );
+
+          return json(
+            chunkPayload.payload,
+            chunkPayload.status
+          );
+        }
+      }
+
+      // -------------------------------------
       // Public privacy-filtered report routes
       // -------------------------------------
 
@@ -3825,12 +4411,47 @@ return json({
           }
 
           if (action === "download") {
+            const launcherMode =
+              url.searchParams.get("launcher") === "1";
+
+            if (launcherMode) {
+              const launcher =
+                await createDownloadLauncher(
+                  env,
+                  scanId,
+                  meta,
+                  url.origin
+                );
+
+              return json(
+                launcher.payload,
+                launcher.status
+              );
+            }
+
             const built =
               await buildDownloadArtifact(
                 env,
                 scanId,
                 meta
               );
+
+            if (built.status === 413) {
+              const launcher =
+                await createDownloadLauncher(
+                  env,
+                  scanId,
+                  meta,
+                  url.origin
+                );
+
+              if (launcher.status === 200) {
+                return json(
+                  launcher.payload,
+                  200
+                );
+              }
+            }
 
             if (built.status !== 200) {
               return json(

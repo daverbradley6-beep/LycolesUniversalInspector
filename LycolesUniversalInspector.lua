@@ -12928,6 +12928,37 @@ function aiReportValidateDownloadedArtifact(document, expectedParts)
     return true, nil
 end
 
+function aiReportValidateLauncherManifest(document, expectedParts)
+    if type(document) ~= "table" then
+        return false, "launcher-manifest-unreadable"
+    end
+    if document.schemaVersion ~= "30.6.ai-report-browser-download-launcher-manifest.1" then
+        return false, "launcher-manifest-schema-mismatch"
+    end
+    if type(document.fixedFiles) ~= "table" then
+        return false, "launcher-manifest-missing-fixed-files"
+    end
+    for _, path in ipairs(aiReportRequiredFiles()) do
+        if type(document.fixedFiles[path]) ~= "string" or document.fixedFiles[path] == "" then
+            return false, "launcher-manifest-missing-required-file:" .. path
+        end
+    end
+    if type(expectedParts) == "number" and expectedParts > 0 and document.partCount ~= expectedParts then
+        return false, "launcher-manifest-part-count-mismatch"
+    end
+    if type(document.chunks) ~= "table" or #document.chunks <= 0 then
+        return false, "launcher-manifest-missing-chunks"
+    end
+    for index, chunk in ipairs(document.chunks) do
+        if type(chunk) ~= "table" or chunk.chunkIndex ~= index
+            or type(chunk.partStart) ~= "number" or type(chunk.partEnd) ~= "number"
+            or type(chunk.url) ~= "string" or chunk.url == "" then
+            return false, "launcher-manifest-invalid-chunk:" .. tostring(index)
+        end
+    end
+    return true, nil
+end
+
 function aiReportVerifyReadableArtifact(path, expectedBytes)
     if type(path) ~= "string" or path == "" then
         return false, "artifact-path-unavailable"
@@ -13068,6 +13099,67 @@ function aiReportCreateDownloadLink(scanId, expectedParts)
         return nil, "receiver-metadata-unavailable-http-" .. tostring(metadataStatus or "request-error")
     end
 
+    local function decodeBodyOrError(response, decodeErrorPrefix)
+        if type(response.Body) ~= "string" or response.Body == "" then
+            return nil, decodeErrorPrefix .. "-empty-body"
+        end
+        local okDecode, decoded = pcall(function()
+            return HttpService:JSONDecode(response.Body)
+        end)
+        if not okDecode or type(decoded) ~= "table" then
+            return nil, decodeErrorPrefix .. "-invalid-json"
+        end
+        return decoded, nil
+    end
+
+    local launcherUrl = links.downloadUrl .. "?launcher=1"
+    local okLauncher, launcherResponse = pcall(requestFn, {
+        Url = launcherUrl,
+        Method = "GET",
+        Headers = { ["Content-Type"] = "application/json" },
+    })
+    local launcherStatus = okLauncher and launcherResponse and tonumber(launcherResponse.StatusCode) or nil
+
+    if launcherStatus == 200 then
+        local launcherDoc, launcherDecodeErr = decodeBodyOrError(launcherResponse, "receiver-launcher")
+        if not launcherDoc then
+            return nil, launcherDecodeErr
+        end
+        if launcherDoc.schemaVersion == "30.6.ai-report-browser-download-launcher.1"
+            and type(launcherDoc.manifestUrl) == "string" and launcherDoc.manifestUrl ~= ""
+            and type(launcherDoc.launcherUrl) == "string" and launcherDoc.launcherUrl ~= "" then
+            local okManifest, manifestResponse = pcall(requestFn, {
+                Url = launcherDoc.manifestUrl,
+                Method = "GET",
+                Headers = { ["Content-Type"] = "application/json" },
+            })
+            local manifestStatus = okManifest and manifestResponse and tonumber(manifestResponse.StatusCode) or nil
+            if manifestStatus ~= 200 then
+                return nil, "receiver-launcher-manifest-unavailable-http-" .. tostring(manifestStatus or "request-error")
+            end
+            local manifestDoc, manifestDecodeErr = decodeBodyOrError(manifestResponse, "receiver-launcher-manifest")
+            if not manifestDoc then
+                return nil, manifestDecodeErr
+            end
+            local validManifest, manifestError = aiReportValidateLauncherManifest(manifestDoc, expectedParts)
+            if not validManifest then
+                return nil, "receiver-launcher-manifest-invalid:" .. tostring(manifestError)
+            end
+            return {
+                mode = "secure-browser-download-launcher",
+                path = launcherDoc.launcherUrl,
+                bytes = #launcherResponse.Body,
+                fileCount = (type(manifestDoc.fixedFiles) == "table" and #aiReportRequiredFiles() or 0)
+                    + (type(manifestDoc.partCount) == "number" and manifestDoc.partCount or 0),
+                downloadUrl = launcherDoc.launcherUrl,
+                integrityUrl = links.integrityUrl,
+                manifestUrl = launcherDoc.manifestUrl,
+                firstPartUrl = links.firstPartUrl,
+                detail = "Browser launcher URL ready: " .. launcherDoc.launcherUrl,
+            }, nil
+        end
+    end
+
     local okDownload, response = pcall(requestFn, {
         Url = links.downloadUrl,
         Method = "GET",
@@ -13077,15 +13169,44 @@ function aiReportCreateDownloadLink(scanId, expectedParts)
     if statusCode ~= 200 then
         return nil, "receiver-download-unavailable-http-" .. tostring(statusCode or "request-error")
     end
-    if type(response.Body) ~= "string" or response.Body == "" then
-        return nil, "receiver-download-empty-body"
+
+    local artifact, decodeErr = decodeBodyOrError(response, "receiver-download")
+    if not artifact then
+        return nil, decodeErr
     end
 
-    local okDecode, artifact = pcall(function()
-        return HttpService:JSONDecode(response.Body)
-    end)
-    if not okDecode then
-        return nil, "receiver-download-invalid-json"
+    if artifact.schemaVersion == "30.6.ai-report-browser-download-launcher.1"
+        and type(artifact.manifestUrl) == "string" and artifact.manifestUrl ~= ""
+        and type(artifact.launcherUrl) == "string" and artifact.launcherUrl ~= "" then
+        local okManifest, manifestResponse = pcall(requestFn, {
+            Url = artifact.manifestUrl,
+            Method = "GET",
+            Headers = { ["Content-Type"] = "application/json" },
+        })
+        local manifestStatus = okManifest and manifestResponse and tonumber(manifestResponse.StatusCode) or nil
+        if manifestStatus ~= 200 then
+            return nil, "receiver-launcher-manifest-unavailable-http-" .. tostring(manifestStatus or "request-error")
+        end
+        local manifestDoc, manifestDecodeErr = decodeBodyOrError(manifestResponse, "receiver-launcher-manifest")
+        if not manifestDoc then
+            return nil, manifestDecodeErr
+        end
+        local validManifest, manifestError = aiReportValidateLauncherManifest(manifestDoc, expectedParts)
+        if not validManifest then
+            return nil, "receiver-launcher-manifest-invalid:" .. tostring(manifestError)
+        end
+        return {
+            mode = "secure-browser-download-launcher",
+            path = artifact.launcherUrl,
+            bytes = #response.Body,
+            fileCount = (type(manifestDoc.fixedFiles) == "table" and #aiReportRequiredFiles() or 0)
+                + (type(manifestDoc.partCount) == "number" and manifestDoc.partCount or 0),
+            downloadUrl = artifact.launcherUrl,
+            integrityUrl = links.integrityUrl,
+            manifestUrl = artifact.manifestUrl,
+            firstPartUrl = links.firstPartUrl,
+            detail = "Browser launcher URL ready: " .. artifact.launcherUrl,
+        }, nil
     end
 
     local validArtifact, artifactError = aiReportValidateDownloadedArtifact(artifact, expectedParts)

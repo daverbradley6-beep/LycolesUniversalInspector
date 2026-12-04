@@ -87,7 +87,11 @@ const env = {
 };
 
 async function call(path, options = {}) {
-  const req = new Request(`https://example.test${path}`, {
+  const target = /^https?:\/\//.test(path)
+    ? path
+    : `https://example.test${path}`;
+
+  const req = new Request(target, {
     method: options.method || 'GET',
     headers: options.headers || {},
     body: options.body
@@ -340,7 +344,46 @@ assert.equal(
   2
 );
 
-// 4) Realistically sized multipart success (~13MB artifact) and oversize rejection.
+// 4) Tokenized launcher route should avoid exposing persistent read key.
+const launcherSmall = await call(`/reports/test-read-secret/${scanId}/download?launcher=1`);
+assert.equal(launcherSmall.status, 200);
+assert.equal(launcherSmall.payload.schemaVersion, '30.6.ai-report-browser-download-launcher.1');
+assert.equal(launcherSmall.payload.scanId, scanId);
+assert(!launcherSmall.payload.launcherUrl.includes('test-read-secret'));
+assert(!launcherSmall.payload.manifestUrl.includes('test-read-secret'));
+
+const launcherSmallManifest = await call(launcherSmall.payload.manifestUrl);
+
+const launcherHtml = await call(launcherSmall.payload.launcherUrl);
+assert.equal(launcherHtml.status, 200);
+assert.equal(launcherHtml.payload, null);
+assert.equal(launcherHtml.text.includes('Preparing complete AI report download'), true);
+assert.equal(launcherHtml.text.includes('test-read-secret'), false);
+
+assert.equal(launcherSmallManifest.status, 200);
+assert.equal(
+  launcherSmallManifest.payload.schemaVersion,
+  '30.6.ai-report-browser-download-launcher-manifest.1'
+);
+assert.equal(launcherSmallManifest.payload.partCount, 2);
+assert.equal(launcherSmallManifest.payload.chunks.length, 1);
+
+const launcherSmallChunk = await call(launcherSmallManifest.payload.chunks[0].url);
+assert.equal(launcherSmallChunk.status, 200);
+assert.equal(
+  launcherSmallChunk.payload.schemaVersion,
+  '30.6.ai-report-browser-download-chunk.1'
+);
+assert.equal(
+  Object.keys(launcherSmallChunk.payload.files).length,
+  2
+);
+
+
+const invalidLauncherToken = await call('/public/ai-report-download/not-a-valid-token/manifest');
+assert.equal(invalidLauncherToken.status, 404);
+
+// 5) Realistically sized multipart success (~13MB artifact).
 seedScan({
   scanId: 'LARGE-SUCCESS-SCAN',
   partCount: 120,
@@ -356,6 +399,7 @@ assert.equal(
   120
 );
 
+// 6) Over-limit payload should still provide complete-export launcher fallback.
 seedScan({
   scanId: 'LARGE-OVERLIMIT-SCAN',
   partCount: 260,
@@ -363,14 +407,28 @@ seedScan({
 });
 
 const largeOverLimit = await call('/reports/test-read-secret/LARGE-OVERLIMIT-SCAN/download');
-assert.equal(largeOverLimit.status, 413);
+assert.equal(largeOverLimit.status, 200);
 assert.equal(
-  largeOverLimit.payload.error,
-  'Download artifact exceeds receiver response size budget'
+  largeOverLimit.payload.schemaVersion,
+  '30.6.ai-report-browser-download-launcher.1'
 );
+assert(!largeOverLimit.payload.launcherUrl.includes('test-read-secret'));
+
+const largeOverLimitManifest = await call(largeOverLimit.payload.manifestUrl);
+assert.equal(largeOverLimitManifest.status, 200);
+assert.equal(largeOverLimitManifest.payload.partCount, 260);
+assert(largeOverLimitManifest.payload.chunkCount > 1);
 assert.equal(
-  largeOverLimit.payload.maxArtifactBytes,
-  32 * 1024 * 1024
+  largeOverLimitManifest.payload.requiredFiles.includes('ReportManifest.json'),
+  true
 );
 
-console.log('PASS receiver v2.16 compatibility, download artifact, and size-limit regressions');
+const firstLargeChunk = await call(largeOverLimitManifest.payload.chunks[0].url);
+assert.equal(firstLargeChunk.status, 200);
+assert.equal(firstLargeChunk.payload.partStart, 1);
+assert.equal(
+  Object.keys(firstLargeChunk.payload.files).length,
+  25
+);
+
+console.log('PASS receiver v2.16 compatibility, download artifact, launcher fallback, and size-limit regressions');

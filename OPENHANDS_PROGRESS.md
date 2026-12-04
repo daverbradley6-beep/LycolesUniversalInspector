@@ -3827,3 +3827,118 @@ Implemented a standalone inspection export path in `LycolesUniversalInspector.lu
 
 - No production deployment performed.
 - Candidate is prepared for **isolated staging deployment** first, then post-deploy live scan artifact verification.
+
+### Large-report delivery hardening and staging-readiness analysis (2026-12-04)
+
+#### Concerns addressed
+
+1. **32 MiB limit vs realistic ~1,200-part / ~130k-object scans**
+2. **Duplication/encoding/memory/KV-limit effects**
+3. **Complete export path when single response is too large**
+4. **Raw-evidence protection and credential exposure**
+5. **Inspector client compatibility with updated receiver formats**
+6. **Exact staging configuration and least-privilege permissions**
+
+#### Implementation updates
+
+- Added secure launcher/chunk fallback in receiver while preserving v2.16 contracts:
+  - `GET /reports/{READ_KEY}/{SCAN_ID}/download?launcher=1`
+  - `GET /public/ai-report-download/{TOKEN}` (launcher HTML)
+  - `GET /public/ai-report-download/{TOKEN}/manifest`
+  - `GET /public/ai-report-download/{TOKEN}/chunk/{INDEX}`
+- `GET /reports/{READ_KEY}/{SCAN_ID}/download` now auto-falls back to launcher payload when full single-body artifact exceeds response budget.
+- Added short-lived tokenized download tickets in KV:
+  - key prefix: `downloadticket:`
+  - token format: 32-char lowercase hex
+  - TTL: `DOWNLOAD_TICKET_TTL = 1800s`
+- Added chunk size guard:
+  - `DOWNLOAD_CHUNK_PARTS = 25`
+- Launcher manifest generation optimized for KV/read-pressure safety:
+  - metadata-first scaffold (no full 1200-part recomputation in a single request),
+  - detailed raw evidence retrieval deferred to chunk endpoints,
+  - chunk endpoints validate each requested part during retrieval.
+
+#### Inspector client compatibility updates
+
+- `LycolesUniversalInspector.lua` now attempts launcher mode first (`?launcher=1`) when validating browser download path.
+- Added launcher manifest validator:
+  - `aiReportValidateLauncherManifest(...)`
+- `aiReportCreateDownloadLink(...)` now accepts:
+  - full artifact (`30.6.ai-report-browser-download.1`), or
+  - launcher payload (`30.6.ai-report-browser-download-launcher.1`) + validated launcher manifest.
+- Existing metadata/download validation and fallback behavior preserved for older receiver deployments.
+
+#### Realistic scale investigation results
+
+Synthetic 1,200-part / 130,000-object simulations were run against the current worker logic with three object-path profiles:
+
+- compact paths (~40 chars): raw parts ~11.08 MiB, escaped raw strings ~12.35 MiB
+- moderate paths (~90 chars): raw parts ~17.28 MiB, escaped raw strings ~18.55 MiB
+- heavy paths (~160 chars): raw parts ~25.95 MiB, escaped raw strings ~27.22 MiB
+
+For all three profiles:
+
+- `GET /reports/{READ_KEY}/{SCAN_ID}/download` resolved to launcher payload (`30.6.ai-report-browser-download-launcher.1`) rather than failing.
+- Launcher manifest reported `chunkCount=48` with `chunkPartCount=25`.
+- Complete report retrieval remains possible through launcher-driven chunk assembly without rescanning.
+
+#### Duplication / overhead / memory / KV considerations
+
+- Single-file full artifact path still includes duplicated information (derived summary + raw evidence) and JSON-string escaping overhead; this is the reason large scans can exceed practical single-response budgets.
+- Launcher fallback avoids constructing a giant monolithic response for large scans.
+- Chunk retrieval bounds per-request memory and payload size by limiting each chunk to 25 parts.
+- Launcher scaffold creation avoids full multipart re-scan to reduce per-request KV reads and CPU risk; chunk endpoints perform concrete per-part existence checks.
+
+#### Raw evidence protection
+
+- Public launcher URLs are tokenized and short-lived; persistent `READ_KEY` is not exposed in launcher URLs returned to the inspector.
+- Added regression checks for invalid token rejection (`404`) and launcher HTML absence of `READ_KEY` leakage.
+
+#### Tests added/updated
+
+- `tests/test_receiver.mjs`
+  - launcher schema and public token routes,
+  - launcher HTML route checks,
+  - invalid token rejection,
+  - over-limit auto-fallback to launcher,
+  - chunk retrieval checks.
+- `tests/test_ai_report_export_runtime.py`
+  - launcher payload acceptance in Lua client,
+  - invalid launcher manifest rejection path.
+- `tests/test_receiver_worker_download.py`
+  - static contract checks for launcher constants/routes/schemas.
+
+#### Validation results
+
+- `node tests/test_receiver.mjs` → pass
+- `python3 -m pytest -q tests/test_receiver_worker_download.py tests/test_ai_report_export_runtime.py` → **14 passed**
+- `npm test` → pass
+- `python3 -m pytest -q` → **1792 passed, 17 skipped, 79 subtests passed**
+
+#### Staging configuration (exact)
+
+Worker runtime (staging):
+
+- Worker script: `receiver/cloudflare-worker.js` (this branch commit)
+- KV binding name: `REPORTS`
+- KV namespace: **staging-dedicated namespace** (do not reuse production namespace)
+- Required secrets:
+  - `INGEST_KEY` (staging-only)
+  - `READ_KEY` (staging-only)
+
+Recommended staging routes:
+
+- `https://<staging-worker>.workers.dev` (default, preferred)
+- Optional custom route only if required for client policy parity.
+
+Minimum Cloudflare permissions for deployment token (least privilege):
+
+- **Workers Scripts: Edit** (account scope limited to target account)
+- **Workers KV Storage: Edit** (staging namespace)
+- **Workers KV Storage: Read** (staging namespace)
+- Optional only if using custom route:
+  - **Workers Routes: Edit** (specific zone)
+- Optional for diagnostics:
+  - **Workers Tail/Logs: Read**
+
+No Anthropic/paid API keys are required for this staging step.
