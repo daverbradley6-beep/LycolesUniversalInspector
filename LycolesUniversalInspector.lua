@@ -12472,10 +12472,12 @@ function aiReportDecodePendingParts()
         interactionHistoryChunks = {},
         interactionDiagnosticsChunks = {},
         interactionHistoryItemCount = 0,
+        interactionHistoryRecords = {},
         interactionFeatureCounts = {},
         interactionTransactionCount = 0,
         explicitSystemRelationships = {},
         interactionDiagnosticsSummary = nil,
+        interactionDiagnosticsCollectionTotals = {},
     }
 
     local objectIdentitySeen = {}
@@ -12534,6 +12536,39 @@ function aiReportDecodePendingParts()
             if callbacksFired then
                 diagnosticsSummary.callbacksFired = math.max(diagnosticsSummary.callbacksFired or 0, callbacksFired)
             end
+
+            local targetedTimelineEvents = numberOrNil(summary.targetedCaptureTimelineEventsTotal)
+            if targetedTimelineEvents then
+                diagnosticsSummary.targetedCaptureTimelineEventsTotal = math.max(
+                    diagnosticsSummary.targetedCaptureTimelineEventsTotal or 0,
+                    targetedTimelineEvents
+                )
+            end
+
+            if type(summary.workflowStats) == "table" then
+                local recordedWorkflowEvents = numberOrNil(summary.workflowStats.recordedEvents)
+                if recordedWorkflowEvents then
+                    diagnosticsSummary.workflowRecordedEvents = math.max(
+                        diagnosticsSummary.workflowRecordedEvents or 0,
+                        recordedWorkflowEvents
+                    )
+                end
+            end
+
+            if type(summary.chunkedInteractionDiagnosticCollections) == "table" then
+                for _, key in ipairs(summary.chunkedInteractionDiagnosticCollections) do
+                    if type(key) == "string" and key ~= "" then
+                        local totalKey = key .. "Total"
+                        local countValue = numberOrNil(summary[totalKey])
+                        if countValue then
+                            decoded.interactionDiagnosticsCollectionTotals[key] = math.max(
+                                decoded.interactionDiagnosticsCollectionTotals[key] or 0,
+                                countValue
+                            )
+                        end
+                    end
+                end
+            end
             decoded.interactionDiagnosticsSummary = diagnosticsSummary
         end
 
@@ -12565,6 +12600,8 @@ function aiReportDecodePendingParts()
 
             for _, historyItem in ipairs(payload.interactionHistoryChunk) do
                 if type(historyItem) == "table" then
+                    decoded.interactionHistoryRecords[#decoded.interactionHistoryRecords + 1] = historyItem
+
                     local feature = historyItem.featureCandidate
                     if (type(feature) ~= "string" or feature == "") and type(historyItem.workflow) == "table" then
                         local workflowFeature = historyItem.workflow.featureCandidate
@@ -13036,6 +13073,192 @@ function aiReportCloneExportValue(value, depth)
     return cloned
 end
 
+function aiReportBuildInteractionRecordKey(record)
+    if type(record) ~= "table" then return "invalid-record" end
+    local sequence = tostring(record.sequence or "")
+    local observedAt = tostring(record.observedAt or "")
+    local transactionId = tostring(record.transactionId or "")
+    local pathIdentity = tostring(record.pathIdentity or record.path or "")
+    local actionKind = tostring(record.actionKind or "")
+    local featureCandidate = tostring(record.featureCandidate or "")
+    local controlType = tostring(record.controlType or "")
+    return table.concat({sequence, observedAt, transactionId, pathIdentity, actionKind, featureCandidate, controlType}, "|")
+end
+
+function aiReportMergeRuntimeInteractionRecords(scanRecords, liveRecords)
+    if type(scanRecords) ~= "table" then scanRecords = {} end
+    if type(liveRecords) ~= "table" then liveRecords = {} end
+
+    local merged = {}
+    local indexByKey = {}
+    local duplicateInputsSuppressed = 0
+
+    local function addRecord(sourceLabel, record)
+        if type(record) ~= "table" then return end
+        local key = aiReportBuildInteractionRecordKey(record)
+        local index = indexByKey[key]
+        if index then
+            local existing = merged[index]
+            if sourceLabel == "scan-snapshot" then
+                existing.fromScanSnapshot = true
+            elseif sourceLabel == "live-retained" then
+                existing.fromLiveObserver = true
+            end
+            duplicateInputsSuppressed = duplicateInputsSuppressed + 1
+            return
+        end
+
+        local cloned = aiReportCloneExportValue(record, 0)
+        cloned.runtimeRecordKey = key
+        cloned.fromScanSnapshot = sourceLabel == "scan-snapshot"
+        cloned.fromLiveObserver = sourceLabel == "live-retained"
+        merged[#merged + 1] = cloned
+        indexByKey[key] = #merged
+    end
+
+    for _, record in ipairs(scanRecords) do
+        addRecord("scan-snapshot", record)
+    end
+    for _, record in ipairs(liveRecords) do
+        addRecord("live-retained", record)
+    end
+
+    table.sort(merged, function(left, right)
+        local leftSequence = tonumber(left.sequence) or 0
+        local rightSequence = tonumber(right.sequence) or 0
+        if leftSequence == rightSequence then
+            local leftObserved = tostring(left.observedAt or "")
+            local rightObserved = tostring(right.observedAt or "")
+            if leftObserved == rightObserved then
+                return tostring(left.runtimeRecordKey or "") < tostring(right.runtimeRecordKey or "")
+            end
+            return leftObserved < rightObserved
+        end
+        return leftSequence < rightSequence
+    end)
+
+    local scanSnapshotOnly = 0
+    local liveRetainedOnly = 0
+    local shared = 0
+    for _, record in ipairs(merged) do
+        if record.fromScanSnapshot and record.fromLiveObserver then
+            shared = shared + 1
+        elseif record.fromScanSnapshot then
+            scanSnapshotOnly = scanSnapshotOnly + 1
+        elseif record.fromLiveObserver then
+            liveRetainedOnly = liveRetainedOnly + 1
+        end
+    end
+
+    return merged, {
+        mergedCount = #merged,
+        sharedCount = shared,
+        scanSnapshotOnlyCount = scanSnapshotOnly,
+        liveRetainedOnlyCount = liveRetainedOnly,
+        scanSnapshotInputCount = #scanRecords,
+        liveRetainedInputCount = #liveRecords,
+        duplicateInputsSuppressed = duplicateInputsSuppressed,
+    }
+end
+
+function aiReportCollectLiveInteractionHistoryRecords()
+    local records = {}
+    if type(interactionHistory) ~= "table" then return records end
+    for _, item in ipairs(interactionHistory) do
+        records[#records + 1] = aiReportCloneExportValue(item, 0)
+    end
+    return records
+end
+
+function aiReportCollectLiveRuntimeSampleCollections(targetedCapture)
+    local collections = {}
+    local statuses = {}
+
+    local function exportCollection(name, source)
+        if type(source) == "table" then
+            local exported = {}
+            for _, item in ipairs(source) do
+                exported[#exported + 1] = aiReportCloneExportValue(item, 0)
+            end
+            collections[name] = exported
+            statuses[name] = {
+                available = true,
+                retainedCount = #source,
+                exportedCount = #exported,
+                truncated = false,
+                unavailableReason = nil,
+            }
+        else
+            collections[name] = {}
+            statuses[name] = {
+                available = false,
+                retainedCount = 0,
+                exportedCount = 0,
+                truncated = false,
+                unavailableReason = "not-retained-in-session",
+            }
+        end
+    end
+
+    exportCollection("cursorObservationHistory", cursorObservationHistory)
+    exportCollection("clickTargetObservations", clickTargetObservations)
+    exportCollection("clickOutcomeRelationships", clickOutcomeRelationships)
+    exportCollection("inputGestureObservations", inputGestureObservations)
+    exportCollection("characterOrientationSamples", characterOrientationSamples)
+    exportCollection("cameraOrientationSamples", cameraOrientationSamples)
+    exportCollection("playerPositionHistory", playerPositionHistory)
+    exportCollection("eventPositionSnapshots", eventPositionSnapshots)
+    exportCollection("spatialLocationHistory", spatialLocationHistory)
+
+    local timeline = nil
+    if type(targetedCapture) == "table" and type(targetedCapture.timelineEvents) == "table" then
+        timeline = targetedCapture.timelineEvents
+    end
+    exportCollection("targetedCaptureTimelineEvents", timeline)
+
+    return collections, statuses
+end
+
+function aiReportRuntimeFreshnessSignature()
+    local callbacks = 0
+    local inputCallbacks = 0
+    local historyCount = 0
+    local interactionEvents = 0
+    local movementEvents = 0
+    local stateSnapshotCalls = 0
+
+    if type(observerStats) == "table" then
+        callbacks = tonumber(observerStats.callbacksFired) or 0
+        inputCallbacks = tonumber(observerStats.inputInteractionCallbacksFired) or 0
+        movementEvents = tonumber(observerStats.movementEventsObserved) or 0
+        stateSnapshotCalls = tonumber(observerStats.stateSnapshotCalls) or 0
+    end
+    if type(interactionHistory) == "table" then
+        historyCount = #interactionHistory
+    end
+    if type(interactionEventCount) == "number" then
+        interactionEvents = math.max(0, math.floor(interactionEventCount))
+    end
+
+    local targetedTicks = 0
+    if type(WORKFLOW_HELPERS) == "table" and type(WORKFLOW_HELPERS.getTargetedCaptureSnapshot) == "function" then
+        local okSnapshot, targetedSnapshot = pcall(WORKFLOW_HELPERS.getTargetedCaptureSnapshot, false)
+        if okSnapshot and type(targetedSnapshot) == "table" and type(targetedSnapshot.summary) == "table" then
+            targetedTicks = tonumber(targetedSnapshot.summary.ticks) or 0
+        end
+    end
+
+    return table.concat({
+        tostring(callbacks),
+        tostring(inputCallbacks),
+        tostring(historyCount),
+        tostring(interactionEvents),
+        tostring(movementEvents),
+        tostring(stateSnapshotCalls),
+        tostring(targetedTicks),
+    }, ":")
+end
+
 function aiReportCollectLiveObserverSnapshot()
     local snapshot = {
         capturedAt = os.date("!%Y-%m-%dT%H:%M:%SZ"),
@@ -13080,8 +13303,6 @@ function aiReportCollectLiveObserverSnapshot()
 
     return snapshot
 end
-
-
 
 function aiReportFileEntries(files)
     local entries = {}
@@ -13132,6 +13353,7 @@ function aiReportRequiredFiles()
         "InspectionLimitations.md",
         "ReportManifest.json",
         "RawEvidence/manifest.json",
+        "RawEvidence/runtime-observations-canonical.json",
     }
 end
 
@@ -13140,6 +13362,15 @@ function aiReportBuildPackage()
     local okInspection, inspectionError = validateInspectionForAiReportExport()
     if not okInspection then
         return nil, inspectionError
+    end
+
+    if type(WORKFLOW_HELPERS) == "table" then
+        if type(WORKFLOW_HELPERS.flushInputObservationQueueForExport) == "function" then
+            pcall(WORKFLOW_HELPERS.flushInputObservationQueueForExport)
+        end
+        if type(WORKFLOW_HELPERS.captureTargetedObservationTick) == "function" then
+            pcall(WORKFLOW_HELPERS.captureTargetedObservationTick, "ai-report-export")
+        end
     end
 
     local decoded, decodeError = aiReportDecodePendingParts()
@@ -13205,7 +13436,7 @@ function aiReportBuildPackage()
             sampleItemCount = type(liveObserverSnapshot.interactionHistorySample) == "table"
                 and #liveObserverSnapshot.interactionHistorySample or 0,
             sample = liveObserverSnapshot.interactionHistorySample,
-            note = "Supplement captures runtime interactions observed after the latest completed scan snapshot; canonical raw numbered scan parts remain unchanged.",
+            note = "Supplement captures runtime interactions observed after the latest completed scan snapshot; canonical runtime records are preserved in RawEvidence/runtime-observations-canonical.json while numbered scan parts remain scan-snapshot derived.",
         }
     end
 
@@ -13256,6 +13487,43 @@ function aiReportBuildPackage()
         end
     end
 
+
+    local targetedCaptureExport = nil
+    if type(WORKFLOW_HELPERS) == "table" and type(WORKFLOW_HELPERS.targetedCaptureForExport) == "function" then
+        local okTargeted, payload = pcall(WORKFLOW_HELPERS.targetedCaptureForExport, {
+            kind = "ai-report-export",
+            scanId = tostring(pendingManifest.scanId or decoded.scanId or "unknown"),
+        })
+        if okTargeted and type(payload) == "table" then
+            targetedCaptureExport = payload
+        end
+    end
+
+    local liveRetainedHistoryRecords = aiReportCollectLiveInteractionHistoryRecords()
+    local mergedRuntimeHistoryRecords, mergedRuntimeHistoryStats = aiReportMergeRuntimeInteractionRecords(
+        decoded.interactionHistoryRecords,
+        liveRetainedHistoryRecords
+    )
+    local runtimeSampleCollections, runtimeSampleCollectionStatuses = aiReportCollectLiveRuntimeSampleCollections(targetedCaptureExport)
+
+    local passiveSampleTotals = {}
+    local passiveSampleUnavailable = {}
+    local passiveSampleTruncated = {}
+    local passiveSampleExportedTotal = 0
+    for _, key in ipairs(aiReportSortedKeys(runtimeSampleCollectionStatuses)) do
+        local status = runtimeSampleCollectionStatuses[key]
+        local exportedCount = (type(status) == "table" and tonumber(status.exportedCount)) or 0
+        passiveSampleTotals[key] = exportedCount
+        passiveSampleExportedTotal = passiveSampleExportedTotal + exportedCount
+
+        if type(status) == "table" and status.available ~= true then
+            passiveSampleUnavailable[#passiveSampleUnavailable + 1] = key .. ":" .. tostring(status.unavailableReason or "unavailable")
+        end
+        if type(status) == "table" and status.truncated == true then
+            passiveSampleTruncated[#passiveSampleTruncated + 1] = key
+        end
+    end
+
     local runtimeObservations = {
         schemaVersion = "30.6.ai-report.runtime-observations.2",
         generatedAt = os.date("!%Y-%m-%dT%H:%M:%SZ"),
@@ -13289,6 +13557,15 @@ function aiReportBuildPackage()
             snapshotStaleAtExport = snapshotStaleAtExport,
         },
         interactionHistoryLiveSupplement = interactionHistoryLiveSupplement,
+        canonicalRuntimeInteractionSummary = mergedRuntimeHistoryStats,
+        passiveRuntimeSampleSummary = {
+            exportedTotal = passiveSampleExportedTotal,
+            collectionTotals = passiveSampleTotals,
+            unavailableCollections = passiveSampleUnavailable,
+            truncatedCollections = passiveSampleTruncated,
+            activeTargetedCapture = type(targetedCaptureExport) == "table" and targetedCaptureExport.active == true,
+        },
+        passiveRuntimeSampleCollectionStatus = runtimeSampleCollectionStatuses,
         relationshipEvidencePolicy = {
             correlationEvidenceOnly = true,
             causalityVerified = false,
@@ -13297,7 +13574,7 @@ function aiReportBuildPackage()
         },
         interactionHistoryChunkReferences = decoded.interactionHistoryChunks,
         interactionDiagnosticsChunkReferences = decoded.interactionDiagnosticsChunks,
-        note = "Full interaction history and diagnostics chunks are preserved in RawEvidence numbered parts; this file provides compact evidence indexing.",
+        note = "Scan-snapshot interaction history and diagnostics chunks are preserved in RawEvidence numbered parts; retained export-time runtime records are preserved in RawEvidence/runtime-observations-canonical.json.",
     }
 
     local readinessSummary = {
@@ -13368,6 +13645,7 @@ function aiReportBuildPackage()
         "- `GameplaySystems.json`: system-level evidence and readiness records.",
         "- `ObjectInventory.json`: compact AI-first inventory index with representative samples and raw-evidence references.",
         "- `RuntimeObservations.json`: runtime observation summaries, capture diagnostics, and chunk references.",
+        "- `RawEvidence/runtime-observations-canonical.json`: export-time canonical runtime record set (merged interaction history + passive sample collections + availability disclosures).",
         "- `CapabilityAssessment.json`: confidence classifications and capability status.",
         "- `InspectionLimitations.md`: explicit evidence limits and unsupported assumptions.",
         "- `ReportManifest.json`: package metadata, completeness markers, and file index.",
@@ -13411,6 +13689,12 @@ function aiReportBuildPackage()
         "- Runtime interaction history chunks: " .. tostring(#decoded.interactionHistoryChunks),
         "- Runtime interaction history items (snapshot/live): " .. tostring(decoded.interactionHistoryItemCount or 0)
             .. "/" .. tostring(liveHistoryTotal),
+        "- Canonical merged runtime interactions: " .. tostring(mergedRuntimeHistoryStats.mergedCount)
+            .. " (scan=" .. tostring(mergedRuntimeHistoryStats.scanSnapshotInputCount)
+            .. ", live=" .. tostring(mergedRuntimeHistoryStats.liveRetainedInputCount)
+            .. ", shared=" .. tostring(mergedRuntimeHistoryStats.sharedCount) .. ")",
+        "- Passive runtime samples exported: " .. tostring(passiveSampleExportedTotal),
+        "- Passive runtime collections unavailable: " .. tostring(#passiveSampleUnavailable),
         "- Runtime diagnostics chunks: " .. tostring(#decoded.interactionDiagnosticsChunks),
         "- Snapshot stale at export: " .. tostring(snapshotStaleAtExport),
         "- Explicit system relationship candidates: " .. tostring(#decoded.explicitSystemRelationships),
@@ -13422,6 +13706,7 @@ function aiReportBuildPackage()
         "- Canonical full object/runtime evidence: `RawEvidence/part-*.json`.",
         "- Compact object index and prioritisation: `ObjectInventory.json`.",
         "- Runtime observations and chunk references: `RuntimeObservations.json`.",
+        "- Canonical export-time runtime records: `RawEvidence/runtime-observations-canonical.json`.",
         "- Capability and confidence status: `CapabilityAssessment.json`.",
         "- Complete transport/provenance context: `ReportManifest.json`.",
     }, "\n")
@@ -13452,12 +13737,78 @@ function aiReportBuildPackage()
             or "no-explicit-cross-system-relationship-evidence",
     }
 
+
+    local runtimeCanonicalEvidence = {
+        schemaVersion = "30.6.ai-report.runtime-canonical.1",
+        generatedAt = os.date("!%Y-%m-%dT%H:%M:%SZ"),
+        exportMode = "consistent-export-time-snapshot",
+        observerLifecycleState = observerLifecycleState,
+        scanSnapshot = {
+            scanId = decoded.scanId,
+            partCount = #pendingParts,
+            interactionHistoryChunkCount = historyChunkCount,
+            interactionHistoryItemCount = historyItemCount,
+            interactionDiagnosticsChunkCount = #decoded.interactionDiagnosticsChunks,
+            reportedInteractionEvents = reportedInteractionEvents,
+            reportedCallbacksFired = reportedCallbacksFired,
+            collectionTotals = decoded.interactionDiagnosticsCollectionTotals,
+        },
+        liveObserverSnapshot = {
+            capturedAt = liveObserverSnapshot.capturedAt,
+            interactionEventCount = liveInteractionEvents,
+            interactionHistoryCount = liveHistoryTotal,
+            callbacksFired = liveCallbacksFired,
+            inputInteractionCallbacksFired = liveObserverSnapshot.inputInteractionCallbacksFired,
+            objectInteractionCallbacksFired = liveObserverSnapshot.objectInteractionCallbacksFired,
+            movementEventsObserved = liveObserverSnapshot.movementEventsObserved,
+            stateSnapshotCalls = liveObserverSnapshot.stateSnapshotCalls,
+            inputBindingReady = liveObserverSnapshot.inputBindingReady,
+            sweepCompleted = liveObserverSnapshot.sweepCompleted,
+        },
+        interactionRecords = {
+            merged = mergedRuntimeHistoryRecords,
+            summary = mergedRuntimeHistoryStats,
+            sourceSemantics = {
+                fromScanSnapshot = "Record was present in canonical scan snapshot interaction chunks.",
+                fromLiveObserver = "Record was retained by live observer state at export time.",
+                shared = "Record appeared in both scan snapshot chunks and live observer retention.",
+            },
+            distinction = {
+                genuineObservedInteractions = "Merged interaction records come from supported callback/input capture pathways.",
+                passiveSamplesSeparated = true,
+            },
+        },
+        passiveRuntimeSamples = {
+            collections = runtimeSampleCollections,
+            collectionStatus = runtimeSampleCollectionStatuses,
+            collectionTotals = passiveSampleTotals,
+            exportedTotal = passiveSampleExportedTotal,
+            unavailableCollections = passiveSampleUnavailable,
+            truncatedCollections = passiveSampleTruncated,
+            targetedCaptureSnapshot = targetedCaptureExport,
+            distinction = {
+                passiveSampleDefinition = "Passive samples are timeline/state/spatial/context captures and are not equivalent to observed gameplay interaction callbacks.",
+                genuineInteractionRecordsStoredSeparately = true,
+            },
+        },
+        freshness = {
+            snapshotStaleAtExport = snapshotStaleAtExport,
+            liveHistorySupplementApplied = liveHistorySupplementApplied,
+        },
+        unsupportedOrUnavailable = {
+            unavailableCollections = passiveSampleUnavailable,
+            truncatedCollections = passiveSampleTruncated,
+            note = "Unavailable or truncated collections are explicitly listed; missing data should not be inferred.",
+        },
+    }
+
     local files = {}
     files["AI_Instructions.md"] = instructionsMd
     files["GameOverview.md"] = overviewMd
     files["GameplaySystems.json"] = encodeStage("ai-report-gameplay-systems", gameplaySystems)
     files["ObjectInventory.json"] = objectInventoryJson
     files["RuntimeObservations.json"] = encodeStage("ai-report-runtime-observations", runtimeObservations)
+    files["RawEvidence/runtime-observations-canonical.json"] = encodeStage("ai-report-runtime-canonical", runtimeCanonicalEvidence)
     files["CapabilityAssessment.json"] = encodeStage("ai-report-capability-assessment", capabilityAssessment)
     files["InspectionLimitations.md"] = limitationsMd
     files["RawEvidence/manifest.json"] = type(last) == "string" and last
@@ -13485,6 +13836,13 @@ function aiReportBuildPackage()
             interactionHistoryItems = decoded.interactionHistoryItemCount or 0,
             interactionDiagnosticsChunks = #decoded.interactionDiagnosticsChunks,
             explicitSystemRelationshipCandidates = #decoded.explicitSystemRelationships,
+            canonicalRuntimeInteractionRecords = mergedRuntimeHistoryStats.mergedCount,
+            scanSnapshotRuntimeInteractionRecords = mergedRuntimeHistoryStats.scanSnapshotInputCount,
+            liveRetainedRuntimeInteractionRecords = mergedRuntimeHistoryStats.liveRetainedInputCount,
+            sharedRuntimeInteractionRecords = mergedRuntimeHistoryStats.sharedCount,
+            passiveRuntimeSampleExportedTotal = passiveSampleExportedTotal,
+            passiveRuntimeSampleUnavailableCollections = passiveSampleUnavailable,
+            passiveRuntimeSampleTruncatedCollections = passiveSampleTruncated,
             scanComplete = type(pendingManifest.scanStats) == "table" and pendingManifest.scanStats.complete == true,
             scanProfile = type(pendingManifest.scanStats) == "table" and pendingManifest.scanStats.profile or nil,
         },
@@ -13511,11 +13869,15 @@ function aiReportBuildPackage()
             liveObserverCallbacksFired = liveCallbacksFired,
             snapshotStaleAtExport = snapshotStaleAtExport,
             liveHistorySupplementApplied = liveHistorySupplementApplied,
+            canonicalRuntimeMergedInteractionRecords = mergedRuntimeHistoryStats.mergedCount,
+            canonicalRuntimeDuplicateInputsSuppressed = mergedRuntimeHistoryStats.duplicateInputsSuppressed,
+            passiveRuntimeSampleCollectionTotals = passiveSampleTotals,
         },
         summaryOmissions = {
             "The prioritised summary omits full raw object duplication and full interaction chunks.",
-            "Use RawEvidence numbered parts for complete object and interaction detail; ObjectInventory.json is a compact index.",
+            "Use RawEvidence numbered parts for complete scan snapshot detail and RawEvidence/runtime-observations-canonical.json for retained export-time runtime evidence.",
         },
+
         files = fileEntries,
         totalBytes = totalBytes,
     }
@@ -14074,8 +14436,10 @@ exportAiReportPackage = function()
             refreshAiReportControls()
         end
 
+        local runtimeFreshnessSignature = aiReportRuntimeFreshnessSignature()
         local packageSignature = tostring(pendingManifest and pendingManifest.scanId or "")
             .. ":" .. tostring(type(pendingParts) == "table" and #pendingParts or 0)
+            .. ":" .. tostring(runtimeFreshnessSignature)
         local package = nil
 
         status.Text = "Preparing report [build]..."
@@ -14222,6 +14586,7 @@ do
         estimateLegacyObjectInventoryBytes = aiReportEstimateLegacyObjectInventoryBytes,
         buildObjectInventory = aiReportBuildObjectInventory,
         collectLiveObserverSnapshot = aiReportCollectLiveObserverSnapshot,
+        runtimeFreshnessSignature = aiReportRuntimeFreshnessSignature,
     }
     pcall(function()
         LycolesAiReportDebug = debugApi

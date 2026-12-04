@@ -281,6 +281,11 @@ Target experiences are third-party games that the user does not own and cannot o
 - `interactionCaptureSummary.status=history-captured-live-supplement` indicates post-scan live runtime evidence was attached at export time; rerun scan after gameplay to persist equivalent interaction evidence into canonical `RawEvidence/part-*.json` parts.
 - `passive-targeted-capture-without-supported-interaction-callbacks` means targeted capture timeline sampling occurred without supported input/object callbacks; treat as passive diagnostics, not gameplay interaction proof.
 
+- AI report required-file contract now includes `RawEvidence/runtime-observations-canonical.json`; browser-download launcher validation and complete artifact checks must include this file.
+- `aiReportBuildPackage` now builds a consistent export-time runtime snapshot by flushing queued input observations and capturing a targeted observation tick before decoding pending parts.
+- Runtime export caching now keys on `scanId:partCount:runtimeFreshnessSignature`; repeated exports automatically rebuild when retained runtime counters/history change.
+- Canonical runtime record semantics: merge scan-snapshot interaction chunks with live retained interaction history, dedupe by interaction record key, disclose unavailable/truncated passive collections explicitly, and keep passive samples separate from genuine observed interaction records.
+
 
 
 

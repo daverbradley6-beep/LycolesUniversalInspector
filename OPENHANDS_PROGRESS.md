@@ -1,3 +1,55 @@
+## Update — 2026-12-04 — canonical export-time runtime evidence records and consistent snapshot delivery
+
+### Objective addressed
+
+Implemented consistent export-time snapshotting so **DOWNLOAD AI REPORT** reflects retained runtime observations available at export time without requiring a fresh full scan.
+
+### Core implementation
+
+1. **Consistent export-time snapshot creation**
+   - AI report build now flushes pending input-observation queue and triggers a targeted observation tick before package decoding.
+   - Export caching now includes `aiReportRuntimeFreshnessSignature()` so repeated exports rebuild when retained runtime evidence changes.
+
+2. **Dedicated canonical runtime record**
+   - Added required file: `RawEvidence/runtime-observations-canonical.json`.
+   - New canonical record includes:
+     - merged interaction records from scan snapshot chunks + live retained observer history,
+     - source attribution (`fromScanSnapshot`, `fromLiveObserver`, shared overlap),
+     - passive runtime sample collections and statuses,
+     - explicit unsupported/unavailable/truncated disclosures,
+     - freshness metadata and export context.
+
+3. **Accurate counters and references**
+   - `RuntimeObservations.json` now includes canonical merge summary and passive sample diagnostics.
+   - `ReportManifest.json` inspection/freshness counters now include canonical merged interaction counts, duplicate suppression counts, and passive collection totals.
+   - `GameOverview.md` and instructions now reference canonical runtime raw evidence path.
+
+4. **Clear passive-versus-interaction distinction**
+   - Canonical runtime record explicitly separates:
+     - genuine observed interaction records,
+     - passive timeline/spatial/context samples.
+
+### Regression coverage added
+
+Added end-to-end tests for:
+- before/during/after observation merge semantics across scan snapshot + live retention,
+- repeated build/export-time updates reflecting new observations without duplicating prior records,
+- required-file contract updates for launcher/download validation paths.
+
+### Validation
+
+- `python3 -m pytest -q tests/test_ai_report_export_runtime.py` -> **24 passed**
+- `python3 -m pytest -q tests/test_inspector_ui.py tests/test_receiver_worker_download.py` -> **70 passed**
+- `npm test` -> pass
+
+### Remaining limitations
+
+- Numbered `RawEvidence/part-*.json` remains scan-snapshot canonical by design; export-time retained runtime additions are canonicalized in `RawEvidence/runtime-observations-canonical.json`.
+- Evidence remains client-visible and correlation-based unless separately verified; no server-authority/gameplay guarantees are claimed.
+- No production deployment and no paid API usage.
+
+
+
 ## Update — 2026-12-04 — live runtime-observation discrepancy diagnosis and export freshness remediation
 
 ### Live discrepancy analysed

@@ -410,6 +410,7 @@ class AiReportExportRuntimeTests(unittest.TestCase):
                 ["GameplaySystems.json"] = "{}",
                 ["ObjectInventory.json"] = "{}",
                 ["RuntimeObservations.json"] = "{}",
+                ["RawEvidence/runtime-observations-canonical.json"] = "{}",
                 ["CapabilityAssessment.json"] = "{}",
                 ["InspectionLimitations.md"] = "ok",
                 ["ReportManifest.json"] = "{}",
@@ -439,7 +440,7 @@ class AiReportExportRuntimeTests(unittest.TestCase):
             """
         )
         self.assertIn("secure-browser-download", out)
-        self.assertIn("\t1216", out)
+        self.assertIn("\t1217", out)
         self.assertIn("https://receiver.example/reports/READ_KEY_123/scan-large-download/download", out)
 
 
@@ -457,6 +458,7 @@ class AiReportExportRuntimeTests(unittest.TestCase):
                 ["GameplaySystems.json"] = "{}",
                 ["ObjectInventory.json"] = "{}",
                 ["RuntimeObservations.json"] = "{}",
+                ["RawEvidence/runtime-observations-canonical.json"] = "{}",
                 ["CapabilityAssessment.json"] = "{}",
                 ["InspectionLimitations.md"] = "ok",
                 ["ReportManifest.json"] = "{}",
@@ -523,6 +525,7 @@ class AiReportExportRuntimeTests(unittest.TestCase):
                     ["GameplaySystems.json"] = "{}",
                     ["ObjectInventory.json"] = "{}",
                     ["RuntimeObservations.json"] = "{}",
+                    ["RawEvidence/runtime-observations-canonical.json"] = "{}",
                     ["CapabilityAssessment.json"] = "{}",
                     ["InspectionLimitations.md"] = "ok",
                     ["ReportManifest.json"] = "{}",
@@ -1515,6 +1518,243 @@ class AiReportExportRuntimeTests(unittest.TestCase):
             "passive-targeted-capture-without-supported-interaction-callbacks",
         )
         self.assertEqual(runtime_observations["observerLifecycleState"], "active")
+
+
+    def test_runtime_canonical_records_merge_before_during_after_observations(self):
+        payload = run_luau_harness_json(
+            """
+            register_decode("scan-part", {
+                scanId = "scan-runtime-merge-1",
+                placeId = 292439477,
+                partIndex = 1,
+                partCount = 1,
+                scanStats = {complete = true, profile = "full"},
+                interactionDiagnostics = {
+                    totalInteractionEvents = 1,
+                    historyTotal = 1,
+                    callbacksFired = 1,
+                    chunkedInteractionDiagnosticCollections = {"targetedCaptureTimelineEvents"},
+                    targetedCaptureTimelineEventsTotal = 2,
+                },
+                interactionHistoryChunk = {
+                    {
+                        path = "Players.LocalPlayer.PlayerGui.Inventory.OpenButton",
+                        actionKind = "interact",
+                        featureCandidate = "inventory",
+                        observedAt = "2026-11-17T00:00:02Z",
+                        sequence = 2,
+                        transactionId = "tx-during",
+                        controlType = "GuiButton.Activated",
+                    },
+                },
+                objects = {
+                    {path = "Workspace.Node", class = "Part", category = "world"},
+                },
+            })
+            pendingParts = {"scan-part"}
+            pendingManifest = {
+                gameName = "Runtime Merge Fixture",
+                placeId = 292439477,
+                scanId = "scan-runtime-merge-1",
+                inspectedAt = "2026-11-17T00:00:00Z",
+                scanStats = {complete = true, profile = "full"},
+                featureEvidence = {},
+                featureReadiness = {},
+                interactionDiagnostics = {historyTotal = 1, totalInteractionEvents = 1, callbacksFired = 1},
+                diagnostics = {knownLimitations = {}},
+                automationDiagnostics = {},
+            }
+            last = encodeStage("manifest", pendingManifest)
+
+            interactionEventCount = 3
+            observerStats.callbacksFired = 3
+            observerStats.inputInteractionCallbacksFired = 2
+            observerStats.objectInteractionCallbacksFired = 1
+            observerStats.inputBindingReady = true
+            observerStats.sweepCompleted = true
+
+            interactionHistory = {
+                {
+                    path = "Players.LocalPlayer.PlayerGui.Training.Start",
+                    actionKind = "pointer-activate",
+                    featureCandidate = "training",
+                    observedAt = "2026-11-17T00:00:01Z",
+                    sequence = 1,
+                    transactionId = "tx-before",
+                    controlType = "InputBegan",
+                },
+                {
+                    path = "Players.LocalPlayer.PlayerGui.Inventory.OpenButton",
+                    actionKind = "interact",
+                    featureCandidate = "inventory",
+                    observedAt = "2026-11-17T00:00:02Z",
+                    sequence = 2,
+                    transactionId = "tx-during",
+                    controlType = "GuiButton.Activated",
+                },
+                {
+                    path = "Players.LocalPlayer.PlayerGui.Shop.BuyButton",
+                    actionKind = "interact",
+                    featureCandidate = "shop",
+                    observedAt = "2026-11-17T00:00:03Z",
+                    sequence = 3,
+                    transactionId = "tx-after",
+                    controlType = "GuiButton.Activated",
+                },
+            }
+
+            cursorObservationHistory = {
+                {cursorState = "hover", observedAt = "2026-11-17T00:00:01Z"},
+            }
+            playerPositionHistory = {
+                {x = 0, y = 1, z = 2, observedAt = "2026-11-17T00:00:02Z"},
+            }
+            spatialLocationHistory = {
+                {location = "spawn", observedAt = "2026-11-17T00:00:03Z"},
+            }
+
+            local api = (type(_G) == "table" and _G.LycolesAiReportDebug) or LycolesAiReportDebug
+            if type(api) ~= "table" then error("missing-debug-api") end
+            local package, err = api.buildPackage()
+            if not package then error("build-failed:" .. tostring(err)) end
+
+            print(encodeStage("runtime-canonical", {
+                runtimeCanonical = package.files["RawEvidence/runtime-observations-canonical.json"],
+                runtimeObservations = package.files["RuntimeObservations.json"],
+                reportManifest = package.files["ReportManifest.json"],
+            }))
+            """
+        )
+        runtime_canonical = json.loads(payload["runtimeCanonical"])
+        runtime_observations = json.loads(payload["runtimeObservations"])
+        manifest = json.loads(payload["reportManifest"])
+
+        summary = runtime_canonical["interactionRecords"]["summary"]
+        self.assertEqual(summary["mergedCount"], 3)
+        self.assertEqual(summary["sharedCount"], 1)
+        self.assertEqual(summary["scanSnapshotOnlyCount"], 0)
+        self.assertEqual(summary["liveRetainedOnlyCount"], 2)
+
+        passive_status = runtime_canonical["passiveRuntimeSamples"]["collectionStatus"]
+        self.assertTrue(passive_status["cursorObservationHistory"]["available"])
+        self.assertGreaterEqual(runtime_observations["passiveRuntimeSampleSummary"]["exportedTotal"], 1)
+
+        self.assertEqual(manifest["inspection"]["canonicalRuntimeInteractionRecords"], 3)
+        self.assertEqual(manifest["inspection"]["sharedRuntimeInteractionRecords"], 1)
+
+    def test_repeated_build_reflects_new_runtime_observations_without_duplicate_records(self):
+        payload = run_luau_harness_json(
+            """
+            register_decode("scan-part", {
+                scanId = "scan-repeat-1",
+                placeId = 292439477,
+                partIndex = 1,
+                partCount = 1,
+                scanStats = {complete = true, profile = "full"},
+                interactionDiagnostics = {totalInteractionEvents = 0, historyTotal = 0, callbacksFired = 0},
+                objects = {
+                    {path = "Workspace.Node", class = "Part", category = "world"},
+                },
+            })
+            pendingParts = {"scan-part"}
+            pendingManifest = {
+                gameName = "Repeat Export Fixture",
+                placeId = 292439477,
+                scanId = "scan-repeat-1",
+                inspectedAt = "2026-11-17T00:00:00Z",
+                scanStats = {complete = true, profile = "full"},
+                featureEvidence = {},
+                featureReadiness = {},
+                interactionDiagnostics = {historyTotal = 0, totalInteractionEvents = 0, callbacksFired = 0},
+                diagnostics = {knownLimitations = {}},
+                automationDiagnostics = {},
+            }
+            last = encodeStage("manifest", pendingManifest)
+
+            local api = (type(_G) == "table" and _G.LycolesAiReportDebug) or LycolesAiReportDebug
+            if type(api) ~= "table" then error("missing-debug-api") end
+
+            interactionEventCount = 1
+            observerStats.callbacksFired = 1
+            observerStats.inputBindingReady = true
+            observerStats.sweepCompleted = true
+            interactionHistory = {
+                {
+                    path = "Players.LocalPlayer.PlayerGui.Shop.BuyButton",
+                    actionKind = "interact",
+                    featureCandidate = "shop",
+                    observedAt = "2026-11-17T00:00:01Z",
+                    sequence = 1,
+                    transactionId = "tx-1",
+                    controlType = "GuiButton.Activated",
+                },
+            }
+
+            local signatureOne = api.runtimeFreshnessSignature()
+            local packageOne, errOne = api.buildPackage()
+            if not packageOne then error("build-one-failed:" .. tostring(errOne)) end
+
+            interactionEventCount = 3
+            observerStats.callbacksFired = 3
+            interactionHistory = {
+                {
+                    path = "Players.LocalPlayer.PlayerGui.Shop.BuyButton",
+                    actionKind = "interact",
+                    featureCandidate = "shop",
+                    observedAt = "2026-11-17T00:00:01Z",
+                    sequence = 1,
+                    transactionId = "tx-1",
+                    controlType = "GuiButton.Activated",
+                },
+                {
+                    path = "Players.LocalPlayer.PlayerGui.Shop.BuyButton",
+                    actionKind = "interact",
+                    featureCandidate = "shop",
+                    observedAt = "2026-11-17T00:00:01Z",
+                    sequence = 1,
+                    transactionId = "tx-1",
+                    controlType = "GuiButton.Activated",
+                },
+                {
+                    path = "Players.LocalPlayer.PlayerGui.Inventory.OpenButton",
+                    actionKind = "interact",
+                    featureCandidate = "inventory",
+                    observedAt = "2026-11-17T00:00:02Z",
+                    sequence = 2,
+                    transactionId = "tx-2",
+                    controlType = "GuiButton.Activated",
+                },
+            }
+
+            local signatureTwo = api.runtimeFreshnessSignature()
+            local packageTwo, errTwo = api.buildPackage()
+            if not packageTwo then error("build-two-failed:" .. tostring(errTwo)) end
+
+            print(encodeStage("repeat-build", {
+                signatureOne = signatureOne,
+                signatureTwo = signatureTwo,
+                canonicalOne = packageOne.files["RawEvidence/runtime-observations-canonical.json"],
+                canonicalTwo = packageTwo.files["RawEvidence/runtime-observations-canonical.json"],
+                manifestTwo = packageTwo.files["ReportManifest.json"],
+            }))
+            """
+        )
+        self.assertNotEqual(payload["signatureOne"], payload["signatureTwo"])
+
+        canonical_one = json.loads(payload["canonicalOne"])
+        canonical_two = json.loads(payload["canonicalTwo"])
+        manifest_two = json.loads(payload["manifestTwo"])
+
+        self.assertEqual(canonical_one["interactionRecords"]["summary"]["mergedCount"], 1)
+        self.assertEqual(canonical_two["interactionRecords"]["summary"]["mergedCount"], 2)
+        self.assertGreaterEqual(
+            canonical_two["interactionRecords"]["summary"]["duplicateInputsSuppressed"],
+            1,
+        )
+        self.assertEqual(
+            manifest_two["observationFreshness"]["canonicalRuntimeMergedInteractionRecords"],
+            2,
+        )
 
 if __name__ == "__main__":
     unittest.main()
