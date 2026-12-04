@@ -986,19 +986,26 @@ end
 local function buildReadiness(evidence, observedCount)
     local result = {}
     for feature, item in pairs(evidence) do
-        local discovered = item.status == "candidate-needs-verification"
+        local discovered = tostring(item.status or "not-discovered") ~= "not-discovered"
+        local observed = featureInteractions[feature] ~= nil and featureInteractions[feature].count > 0
+        local observedStateChange = featureInteractions[feature] ~= nil and featureInteractions[feature].stateChanges > 0
+        local staticOnlyWeak = tostring(item.status or "") == "candidate-weak-static-name-match"
         result[feature] = {
             discovered = discovered,
-            observed = featureInteractions[feature] ~= nil and featureInteractions[feature].count > 0,
-            observedStateChange = featureInteractions[feature] ~= nil and featureInteractions[feature].stateChanges > 0,
+            observed = observed,
+            observedStateChange = observedStateChange,
             temporalStateChanges = featureInteractions[feature] and featureInteractions[feature].temporalStateChanges or 0,
             observableOutcomeCandidates = featureInteractions[feature] and featureInteractions[feature].outcomeCandidates or 0,
             interactionEvidence = featureInteractions[feature],
             implemented = false,
             tested = false,
+            evidenceStatus = tostring(item.status or "not-discovered"),
+            weightedSignalScore = tonumber(item.weightedSignalScore) or 0,
+            staticTermDiversity = tonumber(item.termDiversity) or 0,
             readiness = not discovered and "not-discovered"
                 or (featureInteractions[feature] and featureInteractions[feature].outcomeCandidates > 0 and "observable-outcome-candidate-needs-causal-validation")
                 or (featureInteractions[feature] and featureInteractions[feature].count > 0 and "interaction-observed-needs-state-verification")
+                or (staticOnlyWeak and "weak-static-candidate-needs-observed-interaction")
                 or "needs-observed-interaction",
             controllerCandidates = item.counts.controllers,
             remoteCandidates = item.counts.remotes,
@@ -1036,11 +1043,23 @@ local function buildFeatureEvidence(objects)
         return false
     end
 
+    local function sortedTermList(termMap)
+        local terms = {}
+        for term, present in pairs(termMap) do
+            if present == true then terms[#terms + 1] = term end
+        end
+        table.sort(terms)
+        return terms
+    end
+
     for name in pairs(FEATURE_TERMS) do
         features[name] = {
             counts={controllers=0,remotes=0,gui=0,values=0,world=0},
             examples={}, status="not-discovered",
-            confidence="context-bounded-name-candidate-only", serverVerified=false,
+            confidence="not-observed", serverVerified=false,
+            weightedSignalScore=0,
+            termDiversity=0,
+            matchedTerms={},
             missingEvidence={"Observed normal interaction","Before/after state verification","Authorised implementation test"}
         }
     end
@@ -1069,7 +1088,7 @@ local function buildFeatureEvidence(objects)
                     if contextualSignal(pathLower,class,kind) then
                         local item=features[name]
                         item.counts[kind]=item.counts[kind]+1
-                        item.status="candidate-needs-verification"
+                        item.matchedTerms[term]=true
                         if #item.examples < 6 then
                             item.examples[#item.examples+1]={path=path:sub(1,220),class=class,kind=kind}
                         end
@@ -1079,6 +1098,39 @@ local function buildFeatureEvidence(objects)
             end
         end
     end
+
+    for _, item in pairs(features) do
+        local counts = item.counts
+        local nonWorldSignals = (counts.controllers or 0) + (counts.remotes or 0)
+            + (counts.gui or 0) + (counts.values or 0)
+        local worldSignals = counts.world or 0
+        local termList = sortedTermList(item.matchedTerms)
+        local termDiversity = #termList
+        local weightedScore = (counts.controllers or 0) * 5
+            + (counts.remotes or 0) * 5
+            + (counts.gui or 0) * 4
+            + (counts.values or 0) * 2
+            + worldSignals
+
+        item.weightedSignalScore = weightedScore
+        item.termDiversity = termDiversity
+        item.matchedTerms = termList
+
+        if weightedScore <= 0 then
+            item.status = "not-discovered"
+            item.confidence = "not-observed"
+        elseif nonWorldSignals == 0 and termDiversity <= 1 and worldSignals <= 2 then
+            item.status = "candidate-weak-static-name-match"
+            item.confidence = "weak-name-only-static-candidate"
+        elseif nonWorldSignals >= 2 or (nonWorldSignals >= 1 and termDiversity >= 2) or weightedScore >= 8 then
+            item.status = "candidate-multi-signal-static-match"
+            item.confidence = "context-multi-signal-static-candidate"
+        else
+            item.status = "candidate-needs-verification"
+            item.confidence = "context-bounded-name-candidate-only"
+        end
+    end
+
     return features
 end
 
@@ -12389,9 +12441,24 @@ function aiReportDecodePendingParts()
         totalPartBytes = 0,
         interactionHistoryChunks = {},
         interactionDiagnosticsChunks = {},
+        interactionHistoryItemCount = 0,
+        interactionFeatureCounts = {},
+        interactionTransactionCount = 0,
+        explicitSystemRelationships = {},
+        interactionDiagnosticsSummary = nil,
     }
 
     local objectIdentitySeen = {}
+    local interactionTransactionFeatures = {}
+
+    local function numberOrNil(value)
+        if type(value) == "number" then return value end
+        if type(value) == "string" then
+            local parsed = tonumber(value)
+            if type(parsed) == "number" then return parsed end
+        end
+        return nil
+    end
 
     for index, body in ipairs(pendingParts) do
         if type(body) ~= "string" or body == "" then
@@ -12422,6 +12489,24 @@ function aiReportDecodePendingParts()
             return nil, "place-id-mismatch-" .. tostring(index)
         end
 
+        if type(payload.interactionDiagnostics) == "table" then
+            local summary = payload.interactionDiagnostics
+            local diagnosticsSummary = decoded.interactionDiagnosticsSummary or {}
+            local totalEvents = numberOrNil(summary.totalInteractionEvents)
+            if totalEvents then
+                diagnosticsSummary.totalInteractionEvents = math.max(diagnosticsSummary.totalInteractionEvents or 0, totalEvents)
+            end
+            local historyTotal = numberOrNil(summary.historyTotal)
+            if historyTotal then
+                diagnosticsSummary.historyTotal = math.max(diagnosticsSummary.historyTotal or 0, historyTotal)
+            end
+            local callbacksFired = numberOrNil(summary.callbacksFired)
+            if callbacksFired then
+                diagnosticsSummary.callbacksFired = math.max(diagnosticsSummary.callbacksFired or 0, callbacksFired)
+            end
+            decoded.interactionDiagnosticsSummary = diagnosticsSummary
+        end
+
         local objectCount = 0
         if type(payload.objects) == "table" then
             for _, obj in ipairs(payload.objects) do
@@ -12445,7 +12530,36 @@ function aiReportDecodePendingParts()
                 start = tonumber(payload.interactionHistoryStart) or 1,
                 itemCount = #payload.interactionHistoryChunk,
             }
+
+            decoded.interactionHistoryItemCount = decoded.interactionHistoryItemCount + #payload.interactionHistoryChunk
+
+            for _, historyItem in ipairs(payload.interactionHistoryChunk) do
+                if type(historyItem) == "table" then
+                    local feature = historyItem.featureCandidate
+                    if (type(feature) ~= "string" or feature == "") and type(historyItem.workflow) == "table" then
+                        local workflowFeature = historyItem.workflow.featureCandidate
+                        if type(workflowFeature) == "string" and workflowFeature ~= "" then
+                            feature = workflowFeature
+                        end
+                    end
+
+                    if type(feature) == "string" and feature ~= "" then
+                        decoded.interactionFeatureCounts[feature] = (decoded.interactionFeatureCounts[feature] or 0) + 1
+
+                        if historyItem.transactionId ~= nil then
+                            local txId = tostring(historyItem.transactionId)
+                            local txFeatures = interactionTransactionFeatures[txId]
+                            if type(txFeatures) ~= "table" then
+                                txFeatures = {}
+                                interactionTransactionFeatures[txId] = txFeatures
+                            end
+                            txFeatures[feature] = true
+                        end
+                    end
+                end
+            end
         end
+
         if type(payload.interactionDiagnosticsChunk) == "table" and #payload.interactionDiagnosticsChunk > 0 then
             local sample = payload.interactionDiagnosticsChunk[1]
             decoded.interactionDiagnosticsChunks[#decoded.interactionDiagnosticsChunks + 1] = {
@@ -12466,6 +12580,63 @@ function aiReportDecodePendingParts()
         }
     end
 
+    local relationshipPairs = {}
+    for transactionId, featureSet in pairs(interactionTransactionFeatures) do
+        decoded.interactionTransactionCount = decoded.interactionTransactionCount + 1
+
+        local featureList = {}
+        for featureName, present in pairs(featureSet) do
+            if present == true then featureList[#featureList + 1] = featureName end
+        end
+        table.sort(featureList)
+
+        if #featureList >= 2 then
+            for i = 1, #featureList do
+                for j = i + 1, #featureList do
+                    local fromSystem = featureList[i]
+                    local toSystem = featureList[j]
+                    local pairKey = fromSystem .. "->" .. toSystem
+                    local bucket = relationshipPairs[pairKey]
+                    if type(bucket) ~= "table" then
+                        bucket = {
+                            fromSystem = fromSystem,
+                            toSystem = toSystem,
+                            sharedTransactions = 0,
+                            sampleTransactionIds = {},
+                        }
+                        relationshipPairs[pairKey] = bucket
+                    end
+                    bucket.sharedTransactions = bucket.sharedTransactions + 1
+                    if #bucket.sampleTransactionIds < 5 then
+                        bucket.sampleTransactionIds[#bucket.sampleTransactionIds + 1] = transactionId
+                    end
+                end
+            end
+        end
+    end
+
+    for _, relation in pairs(relationshipPairs) do
+        decoded.explicitSystemRelationships[#decoded.explicitSystemRelationships + 1] = relation
+    end
+
+    table.sort(decoded.explicitSystemRelationships, function(left, right)
+        if left.sharedTransactions == right.sharedTransactions then
+            if left.fromSystem == right.fromSystem then
+                return left.toSystem < right.toSystem
+            end
+            return left.fromSystem < right.fromSystem
+        end
+        return left.sharedTransactions > right.sharedTransactions
+    end)
+
+    if #decoded.explicitSystemRelationships > 48 then
+        local limited = {}
+        for i = 1, 48 do
+            limited[#limited + 1] = decoded.explicitSystemRelationships[i]
+        end
+        decoded.explicitSystemRelationships = limited
+    end
+
     if decoded.scanId == nil then
         return nil, "scan-id-unavailable"
     end
@@ -12475,12 +12646,12 @@ function aiReportDecodePendingParts()
     return decoded, nil
 end
 
-function aiReportBuildSystems(featureEvidence, featureReadiness)
+function aiReportBuildSystems(featureEvidence, featureReadiness, relationshipHints)
     local systems = {}
-    local observedSystems = {}
 
     if type(featureEvidence) ~= "table" then featureEvidence = {} end
     if type(featureReadiness) ~= "table" then featureReadiness = {} end
+    if type(relationshipHints) ~= "table" then relationshipHints = {} end
 
     local keys = {}
     local seen = {}
@@ -12498,24 +12669,40 @@ function aiReportBuildSystems(featureEvidence, featureReadiness)
     end
     table.sort(keys)
 
+    local systemLookup = {}
+
     for _, name in ipairs(keys) do
         local evidence = type(featureEvidence[name]) == "table" and featureEvidence[name] or {}
         local readiness = type(featureReadiness[name]) == "table" and featureReadiness[name] or {}
         local observedStateChange = readiness.observedStateChange == true
         local observed = readiness.observed == true
-        local discovered = readiness.discovered == true
+        local evidenceStatus = tostring(evidence.status or "")
+        local discovered = readiness.discovered == true or (evidenceStatus ~= "" and evidenceStatus ~= "not-discovered")
 
         local confidenceClass = "candidate-inferred-from-static-evidence"
+        local evidenceTier = "static-candidate"
+        local verificationStatus = "unverified"
+
         if observedStateChange then
             confidenceClass = "observed-client-state-change"
+            evidenceTier = "observed-state-delta"
+            verificationStatus = "observed-client-state-change"
         elseif observed then
             confidenceClass = "observed-client-interaction"
+            evidenceTier = "observed-interaction"
+            verificationStatus = "observed-client-interaction"
         elseif not discovered then
             confidenceClass = "not-observed"
-        end
-
-        if observed or observedStateChange then
-            observedSystems[#observedSystems + 1] = name
+            evidenceTier = "not-observed"
+            verificationStatus = "not-observed"
+        elseif evidenceStatus == "candidate-weak-static-name-match" then
+            confidenceClass = "candidate-weak-static-name-match"
+            evidenceTier = "weak-static-candidate"
+            verificationStatus = "name-only-candidate"
+        elseif evidenceStatus == "candidate-multi-signal-static-match" then
+            confidenceClass = "candidate-multi-signal-static-match"
+            evidenceTier = "multi-signal-static-candidate"
+            verificationStatus = "static-multi-signal-candidate"
         end
 
         systems[#systems + 1] = {
@@ -12523,6 +12710,8 @@ function aiReportBuildSystems(featureEvidence, featureReadiness)
             status = tostring(evidence.status or readiness.readiness or "candidate-needs-verification"),
             confidence = tostring(evidence.confidence or "not-classified"),
             confidenceClass = confidenceClass,
+            evidenceTier = evidenceTier,
+            verificationStatus = verificationStatus,
             observed = observed,
             observedStateChange = observedStateChange,
             discovered = discovered,
@@ -12530,35 +12719,65 @@ function aiReportBuildSystems(featureEvidence, featureReadiness)
             evidence = evidence,
             readinessRecord = readiness,
         }
+
+        systemLookup[name] = true
     end
 
     local relationships = {}
-    if #observedSystems >= 2 then
-        local added = 0
-        for i = 1, #observedSystems do
-            for j = i + 1, #observedSystems do
+    for _, hint in ipairs(relationshipHints) do
+        if type(hint) == "table" then
+            local fromSystem = hint.fromSystem
+            local toSystem = hint.toSystem
+            local sharedTransactions = tonumber(hint.sharedTransactions) or 0
+
+            if type(fromSystem) == "string" and fromSystem ~= ""
+                and type(toSystem) == "string" and toSystem ~= ""
+                and fromSystem ~= toSystem
+                and sharedTransactions > 0
+                and systemLookup[fromSystem] == true
+                and systemLookup[toSystem] == true then
                 relationships[#relationships + 1] = {
-                    fromSystem = observedSystems[i],
-                    toSystem = observedSystems[j],
-                    relationshipType = "co-observed-during-single-inspection",
-                    confidenceClass = "inferred-non-causal",
-                    evidenceBasis = "Both systems include client-visible observed interaction evidence in the same scan snapshot.",
+                    fromSystem = fromSystem,
+                    toSystem = toSystem,
+                    relationshipType = "co-observed-in-shared-transaction",
+                    confidenceClass = "observed-client-transaction-link-non-causal",
+                    evidenceBasis = "Both systems were observed under the same runtime interaction transaction IDs. This is correlation evidence, not causality proof.",
+                    sharedTransactions = sharedTransactions,
+                    sampleTransactionIds = hint.sampleTransactionIds,
+                    causalVerification = false,
+                    serverAuthorityVerified = false,
                 }
-                added = added + 1
-                if added >= 24 then break end
             end
-            if added >= 24 then break end
         end
     end
 
     return systems, relationships
 end
 
-function aiReportBuildObjectInventory(objects)
+function aiReportBuildObjectInventory(objects, decoded)
     local byClass = {}
     local byCategory = {}
     local byRoot = {}
     local hierarchySample = {}
+    local representativeObjectsSample = {}
+    local representativeObjectKeys = {}
+
+    local function sortedTopCounts(map, limit)
+        local rows = {}
+        for key, count in pairs(map) do
+            rows[#rows + 1] = {name = key, count = count}
+        end
+        table.sort(rows, function(left, right)
+            if left.count == right.count then
+                return left.name < right.name
+            end
+            return left.count > right.count
+        end)
+        if #rows <= limit then return rows end
+        local trimmed = {}
+        for i = 1, limit do trimmed[#trimmed + 1] = rows[i] end
+        return trimmed
+    end
 
     for _, obj in ipairs(objects) do
         local className = tostring(obj.class or "Unknown")
@@ -12580,18 +12799,45 @@ function aiReportBuildObjectInventory(objects)
                 }
             end
         end
+
+        if #representativeObjectsSample < 1800 and path ~= "" then
+            local key = path .. "|" .. className
+            if representativeObjectKeys[key] ~= true then
+                representativeObjectKeys[key] = true
+                representativeObjectsSample[#representativeObjectsSample + 1] = {
+                    path = path,
+                    class = className,
+                    category = category,
+                }
+            end
+        end
     end
 
+    local objectCount = #objects
+    local expectedParts = type(decoded) == "table" and decoded.partCount or nil
+
     return {
-        schemaVersion = "30.6.ai-report.object-inventory.1",
+        schemaVersion = "30.6.ai-report.object-inventory.2",
         generatedAt = os.date("!%Y-%m-%dT%H:%M:%SZ"),
-        objectCount = #objects,
+        inventoryMode = "ai-first-summary-with-raw-evidence-references",
+        objectCount = objectCount,
         classCounts = byClass,
         categoryCounts = byCategory,
         rootCounts = byRoot,
+        topClasses = sortedTopCounts(byClass, 32),
+        topRoots = sortedTopCounts(byRoot, 24),
         hierarchyEdgesSample = hierarchySample,
         hierarchyEdgesSampleTruncated = #hierarchySample >= 1200,
-        objects = objects,
+        representativeObjectsSample = representativeObjectsSample,
+        representativeObjectsSampleTruncated = objectCount > #representativeObjectsSample,
+        rawEvidenceReference = {
+            partPathPattern = "RawEvidence/part-*.json",
+            expectedPartCount = expectedParts,
+            completeObjectRecordsPreserved = true,
+            retrievalHint = "Use RawEvidence numbered part files for full object records and lossless replay.",
+        },
+        duplicateHeavyObjectListingAvoided = true,
+        duplicateHeavyObjectListingReason = "Full object listing is preserved in RawEvidence parts to keep AI-first summary compact.",
     }
 end
 
@@ -12661,19 +12907,56 @@ function aiReportBuildPackage()
 
     local featureEvidence = type(pendingManifest.featureEvidence) == "table" and pendingManifest.featureEvidence or {}
     local featureReadiness = type(pendingManifest.featureReadiness) == "table" and pendingManifest.featureReadiness or {}
-    local systems, systemRelationships = aiReportBuildSystems(featureEvidence, featureReadiness)
+    local systems, systemRelationships = aiReportBuildSystems(
+        featureEvidence,
+        featureReadiness,
+        decoded.explicitSystemRelationships
+    )
 
-    local objectInventory = aiReportBuildObjectInventory(decoded.objects)
+    local objectInventory = aiReportBuildObjectInventory(decoded.objects, decoded)
+
+    local diagnosticsSummary = type(decoded.interactionDiagnosticsSummary) == "table" and decoded.interactionDiagnosticsSummary or {}
+    local reportedInteractionEvents = tonumber(diagnosticsSummary.totalInteractionEvents) or 0
+    local reportedHistoryTotal = tonumber(diagnosticsSummary.historyTotal) or 0
+    local reportedCallbacksFired = tonumber(diagnosticsSummary.callbacksFired) or 0
+
+    local historyChunkCount = #decoded.interactionHistoryChunks
+    local historyItemCount = tonumber(decoded.interactionHistoryItemCount) or 0
+    local interactionHistoryDiagnosis = {
+        chunkCount = historyChunkCount,
+        chunkItemCount = historyItemCount,
+        reportedHistoryTotal = reportedHistoryTotal,
+        reportedInteractionEvents = reportedInteractionEvents,
+        reportedCallbacksFired = reportedCallbacksFired,
+        status = "history-captured",
+        likelyCause = "captured-and-exported",
+        guidance = "Use interactionHistoryChunkReferences and RawEvidence parts for full transaction traces.",
+    }
+
+    if historyChunkCount <= 0 or historyItemCount <= 0 then
+        interactionHistoryDiagnosis.status = "history-not-captured"
+        if reportedInteractionEvents > 0 or reportedHistoryTotal > 0 then
+            interactionHistoryDiagnosis.likelyCause = "interaction-events-summary-present-but-no-history-chunks"
+            interactionHistoryDiagnosis.guidance = "Retry in a controlled run and trigger supported controls (GuiButton/ProximityPrompt/ClickDetector/Tool/input observer) while capture is active."
+        else
+            interactionHistoryDiagnosis.likelyCause = "no-supported-runtime-interactions-observed"
+            interactionHistoryDiagnosis.guidance = "During authorised capture, trigger representative gameplay controls and bounded user inputs to generate read-only interaction evidence."
+        end
+    end
 
     local runtimeObservations = {
-        schemaVersion = "30.6.ai-report.runtime-observations.1",
+        schemaVersion = "30.6.ai-report.runtime-observations.2",
         generatedAt = os.date("!%Y-%m-%dT%H:%M:%SZ"),
         interactionDiagnostics = pendingManifest.interactionDiagnostics,
         automationDiagnostics = pendingManifest.automationDiagnostics,
         diagnosticCoverage = pendingManifest.diagnostics,
+        interactionCaptureSummary = interactionHistoryDiagnosis,
+        interactionFeatureSummary = decoded.interactionFeatureCounts,
+        interactionTransactionCount = decoded.interactionTransactionCount,
+        explicitRelationshipCandidates = decoded.explicitSystemRelationships,
         interactionHistoryChunkReferences = decoded.interactionHistoryChunks,
         interactionDiagnosticsChunkReferences = decoded.interactionDiagnosticsChunks,
-        note = "Full interaction history and diagnostics chunks are preserved in RawEvidence numbered parts.",
+        note = "Full interaction history and diagnostics chunks are preserved in RawEvidence numbered parts; this file provides compact evidence indexing.",
     }
 
     local readinessSummary = {
@@ -12705,6 +12988,8 @@ function aiReportBuildPackage()
             observedClientStateChange = "Client-visible interaction with observed client-state deltas.",
             observedClientInteraction = "Client-visible interaction observed, without server-authority proof.",
             candidateInferredFromStaticEvidence = "Derived from names, hierarchy, or static client-visible candidates only.",
+            candidateWeakStaticNameMatch = "Weak static name-only match; requires stronger runtime or structural evidence.",
+            candidateMultiSignalStaticMatch = "Static candidate supported by multiple independent client-visible signals.",
             notObserved = "No qualifying evidence in this inspection snapshot.",
         },
     }
@@ -12740,8 +13025,8 @@ function aiReportBuildPackage()
         "## Package structure",
         "- `GameOverview.md`: prioritised summary with references into supporting files.",
         "- `GameplaySystems.json`: system-level evidence and readiness records.",
-        "- `ObjectInventory.json`: object inventory, hierarchy sample, and raw object records.",
-        "- `RuntimeObservations.json`: runtime observation summaries and chunk references.",
+        "- `ObjectInventory.json`: compact AI-first inventory index with representative samples and raw-evidence references.",
+        "- `RuntimeObservations.json`: runtime observation summaries, capture diagnostics, and chunk references.",
         "- `CapabilityAssessment.json`: confidence classifications and capability status.",
         "- `InspectionLimitations.md`: explicit evidence limits and unsupported assumptions.",
         "- `ReportManifest.json`: package metadata, completeness markers, and file index.",
@@ -12778,13 +13063,16 @@ function aiReportBuildPackage()
         "- Total object records: " .. tostring(#decoded.objects),
         "- Duplicate object identities detected: " .. tostring(decoded.duplicateObjectIdentities),
         "- Runtime interaction history chunks: " .. tostring(#decoded.interactionHistoryChunks),
+        "- Runtime interaction history items: " .. tostring(decoded.interactionHistoryItemCount or 0),
         "- Runtime diagnostics chunks: " .. tostring(#decoded.interactionDiagnosticsChunks),
+        "- Explicit system relationship candidates: " .. tostring(#decoded.explicitSystemRelationships),
         "",
         "## Gameplay systems (evidence-backed)",
         (#systemLines > 0 and table.concat(systemLines, "\n") or "- None were classified by this snapshot."),
         "",
         "## Evidence references",
-        "- Full object and hierarchy evidence: `ObjectInventory.json` and `RawEvidence/part-*.json`.",
+        "- Canonical full object/runtime evidence: `RawEvidence/part-*.json`.",
+        "- Compact object index and prioritisation: `ObjectInventory.json`.",
         "- Runtime observations and chunk references: `RuntimeObservations.json`.",
         "- Capability and confidence status: `CapabilityAssessment.json`.",
         "- Complete transport/provenance context: `ReportManifest.json`.",
@@ -12812,7 +13100,7 @@ function aiReportBuildPackage()
         featureReadiness = featureReadiness,
         featureSnapshotDelta = pendingManifest.featureSnapshotDelta,
         relationshipCoverage = (#systemRelationships > 0)
-            and "inferred-co-observation-only"
+            and "explicit-shared-transaction-observation"
             or "no-explicit-cross-system-relationship-evidence",
     }
 
@@ -12846,7 +13134,9 @@ function aiReportBuildPackage()
             objectCount = #decoded.objects,
             duplicateObjectIdentities = decoded.duplicateObjectIdentities,
             interactionHistoryChunks = #decoded.interactionHistoryChunks,
+            interactionHistoryItems = decoded.interactionHistoryItemCount or 0,
             interactionDiagnosticsChunks = #decoded.interactionDiagnosticsChunks,
+            explicitSystemRelationshipCandidates = #decoded.explicitSystemRelationships,
             scanComplete = type(pendingManifest.scanStats) == "table" and pendingManifest.scanStats.complete == true,
             scanProfile = type(pendingManifest.scanStats) == "table" and pendingManifest.scanStats.profile or nil,
         },
@@ -12858,8 +13148,8 @@ function aiReportBuildPackage()
             sourceTotalPartBytes = decoded.totalPartBytes,
         },
         summaryOmissions = {
-            "The prioritised summary omits full raw objects and full interaction chunks.",
-            "Use RawEvidence numbered parts and ObjectInventory.json for complete detail.",
+            "The prioritised summary omits full raw object duplication and full interaction chunks.",
+            "Use RawEvidence numbered parts for complete object and interaction detail; ObjectInventory.json is a compact index.",
         },
         files = fileEntries,
         totalBytes = totalBytes,
@@ -13552,12 +13842,17 @@ exportAiReportPackage = function()
 end
 
 do
+    local buildFeatureEvidenceFn = EVIDENCE_HELPERS and EVIDENCE_HELPERS.buildFeatureEvidence or nil
+    local buildReadinessFn = EVIDENCE_HELPERS and EVIDENCE_HELPERS.buildReadiness or nil
     local debugApi = {
         buildPackage = aiReportBuildPackage,
         validatePackage = aiReportValidatePackage,
         validateDownloadedArtifact = aiReportValidateDownloadedArtifact,
         deriveReceiverLinks = aiReportDeriveReceiverLinks,
         createDownloadLink = aiReportCreateDownloadLink,
+        buildFeatureEvidence = buildFeatureEvidenceFn,
+        buildReadiness = buildReadinessFn,
+        buildSystems = aiReportBuildSystems,
     }
     pcall(function()
         LycolesAiReportDebug = debugApi

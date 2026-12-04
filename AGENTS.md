@@ -270,6 +270,10 @@ Target experiences are third-party games that the user does not own and cannot o
 - Local AI report export reliability depends on trying `aiReportWriteSingleFile` when directory export fails (not only when `makefolder` is absent). Some executors expose `makefolder` but still fail nested writes; local single-file fallback must run before any receiver dependency.
 - Directory root creation now needs collision handling even when `isfolder` is unavailable; retry with suffixed folder names based on `makefolder` "already exists"/"exist" error text to keep retry-without-rescan reliable.
 
+- AI report `ObjectInventory.json` should remain AI-first compact (`schemaVersion 30.6.ai-report.object-inventory.2`) and avoid duplicating full object records already preserved in `RawEvidence/part-*.json`; include counts/samples plus explicit raw-evidence retrieval references.
+- `RuntimeObservations.json` now includes `interactionCaptureSummary` diagnostics; when history chunks are zero, report a concrete likely cause (`no-supported-runtime-interactions-observed` vs `interaction-events-summary-present-but-no-history-chunks`) instead of implying successful runtime capture.
+- Cross-system relationships must be evidence-backed from shared runtime transaction IDs (`co-observed-in-shared-transaction`) rather than synthetic pairwise co-observed expansion.
+
 
 
 

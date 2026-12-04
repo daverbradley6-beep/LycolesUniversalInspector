@@ -779,5 +779,174 @@ class AiReportExportRuntimeTests(unittest.TestCase):
         )
         self.assertIn("ok", out)
 
+
+    def test_build_package_preserves_system_tier_distinctions_for_controlled_fixtures(self):
+        out = run_luau_harness(
+            """
+            register_decode("tier-part", {
+                scanId = "scan-tier-1",
+                placeId = 292439477,
+                partIndex = 1,
+                partCount = 1,
+                scanStats = {complete = true, profile = "full"},
+                objects = {
+                    {path = "Workspace.ShopRock", class = "Part", category = "world"},
+                    {path = "ReplicatedStorage.Controllers.ShopController", class = "ModuleScript", category = "scripts"},
+                    {path = "ReplicatedStorage.Remotes.ShopPurchase", class = "RemoteEvent", category = "remotes"},
+                },
+            })
+
+            pendingParts = {"tier-part"}
+            pendingManifest = {
+                gameName = "Tier Fixture",
+                placeId = 292439477,
+                scanId = "scan-tier-1",
+                inspectedAt = "2026-11-17T00:00:00Z",
+                scanStats = {complete = true, profile = "full"},
+                featureEvidence = {
+                    shops = {status = "candidate-weak-static-name-match", confidence = "weak-name-only-static-candidate"},
+                    rewards = {status = "candidate-multi-signal-static-match", confidence = "context-multi-signal-static-candidate"},
+                },
+                featureReadiness = {
+                    shops = {discovered = true, observed = false, observedStateChange = false, readiness = "weak-static-candidate-needs-observed-interaction"},
+                    rewards = {discovered = true, observed = false, observedStateChange = false, readiness = "needs-observed-interaction"},
+                },
+                interactionDiagnostics = {historyTotal = 0, totalInteractionEvents = 0},
+                diagnostics = {knownLimitations = {}},
+                automationDiagnostics = {},
+            }
+            last = encodeStage("manifest", pendingManifest)
+
+            local api = (type(_G) == "table" and _G.LycolesAiReportDebug) or LycolesAiReportDebug
+            if type(api) ~= "table" then error("missing-debug-api") end
+            local package, err = api.buildPackage()
+            if not package then error("build-failed:" .. tostring(err)) end
+            local gameplayJson = package.files["GameplaySystems.json"]
+            if type(gameplayJson) ~= "string" then error("missing-gameplay-json") end
+            if gameplayJson:find("candidate%-weak%-static%-name%-match", 1, false) == nil then
+                error("missing-weak-tier")
+            end
+            if gameplayJson:find("candidate%-multi%-signal%-static%-match", 1, false) == nil then
+                error("missing-multi-signal-tier")
+            end
+            print("ok")
+            """
+        )
+        self.assertIn("ok", out)
+
+    def test_build_package_includes_explicit_transaction_linked_relationships(self):
+        out = run_luau_harness(
+            """
+            register_decode("tx-part", {
+                scanId = "scan-relationships-1",
+                placeId = 292439477,
+                partIndex = 1,
+                partCount = 1,
+                scanStats = {complete = true, profile = "full"},
+                interactionHistoryChunk = {
+                    {featureCandidate = "shops", transactionId = "tx-1", observedAt = "2026-11-17T00:00:00Z"},
+                    {featureCandidate = "rewards", transactionId = "tx-1", observedAt = "2026-11-17T00:00:01Z"},
+                },
+                interactionHistoryStart = 1,
+                objects = {
+                    {path = "Workspace.ShopButton", class = "Part", category = "world"},
+                },
+            })
+
+            pendingParts = {"tx-part"}
+            pendingManifest = {
+                gameName = "Relationship Test",
+                placeId = 292439477,
+                scanId = "scan-relationships-1",
+                inspectedAt = "2026-11-17T00:00:00Z",
+                scanStats = {complete = true, profile = "full"},
+                featureEvidence = {
+                    shops = {status = "candidate-needs-verification", confidence = "context-bounded-name-candidate-only"},
+                    rewards = {status = "candidate-needs-verification", confidence = "context-bounded-name-candidate-only"},
+                },
+                featureReadiness = {
+                    shops = {discovered = true, observed = true, observedStateChange = false, readiness = "interaction-observed-needs-state-verification"},
+                    rewards = {discovered = true, observed = true, observedStateChange = false, readiness = "interaction-observed-needs-state-verification"},
+                },
+                interactionDiagnostics = {historyTotal = 2, totalInteractionEvents = 2},
+                diagnostics = {knownLimitations = {}},
+                automationDiagnostics = {},
+            }
+            last = encodeStage("manifest", pendingManifest)
+
+            local api = (type(_G) == "table" and _G.LycolesAiReportDebug) or LycolesAiReportDebug
+            if type(api) ~= "table" then error("missing-debug-api") end
+            local package, err = api.buildPackage()
+            if not package then error("build-failed:" .. tostring(err)) end
+
+            local gameplayJson = package.files["GameplaySystems.json"]
+            local runtimeJson = package.files["RuntimeObservations.json"]
+            if type(gameplayJson) ~= "string" then error("missing-gameplay-json") end
+            if type(runtimeJson) ~= "string" then error("missing-runtime-json") end
+            if gameplayJson:find("co%-observed%-in%-shared%-transaction", 1, false) == nil then
+                error("missing-explicit-relationship")
+            end
+            if runtimeJson:find("explicitRelationshipCandidates", 1, true) == nil then
+                error("missing-runtime-explicit-candidates")
+            end
+            print("ok")
+            """
+        )
+        self.assertIn("ok", out)
+
+    def test_build_package_uses_compact_object_inventory_with_raw_references(self):
+        out = run_luau_harness(
+            """
+            register_decode("o1", {
+                scanId = "scan-compact-1",
+                placeId = 292439477,
+                partIndex = 1,
+                partCount = 1,
+                scanStats = {complete = true, profile = "full"},
+                objects = {
+                    {path = "Workspace.Shop.Button", class = "Part", category = "world"},
+                    {path = "ReplicatedStorage.Remotes.ShopPurchase", class = "RemoteEvent", category = "remotes"},
+                },
+            })
+
+            pendingParts = {"o1"}
+            pendingManifest = {
+                gameName = "Compact Inventory Test",
+                placeId = 292439477,
+                scanId = "scan-compact-1",
+                inspectedAt = "2026-11-17T00:00:00Z",
+                scanStats = {complete = true, profile = "full"},
+                featureEvidence = {},
+                featureReadiness = {},
+                interactionDiagnostics = {historyTotal = 0, totalInteractionEvents = 0},
+                diagnostics = {knownLimitations = {}},
+                automationDiagnostics = {},
+            }
+            last = encodeStage("manifest", pendingManifest)
+
+            local api = (type(_G) == "table" and _G.LycolesAiReportDebug) or LycolesAiReportDebug
+            if type(api) ~= "table" then error("missing-debug-api") end
+            local package, err = api.buildPackage()
+            if not package then error("build-failed:" .. tostring(err)) end
+            local objectInventoryJson = package.files["ObjectInventory.json"]
+            local runtimeJson = package.files["RuntimeObservations.json"]
+            if type(objectInventoryJson) ~= "string" then error("missing-object-inventory") end
+            if objectInventoryJson:find("ai%-first%-summary%-with%-raw%-evidence%-references", 1, false) == nil then
+                error("missing-compact-mode")
+            end
+            if objectInventoryJson:find("rawEvidenceReference", 1, true) == nil then
+                error("missing-raw-reference")
+            end
+            if objectInventoryJson:find('"objects":', 1, true) ~= nil then
+                error("unexpected-full-object-duplication")
+            end
+            if runtimeJson:find("no%-supported%-runtime%-interactions%-observed", 1, false) == nil then
+                error("missing-history-diagnosis")
+            end
+            print("ok")
+            """
+        )
+        self.assertIn("ok", out)
+
 if __name__ == "__main__":
     unittest.main()

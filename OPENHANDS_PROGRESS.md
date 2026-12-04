@@ -1,3 +1,69 @@
+## Update — 2026-12-04 — inspection intelligence and AI-first report efficiency pivot
+
+Live validation accepted by user:
+- Game: `[ZOMBIES!] BloxStrike`
+- Place ID: `114234929420007`
+- Recorded objects: `138,988`
+- Export package size: ~`249 MB`
+- `ObjectInventory.json`: ~`124 MB`
+- Runtime interaction history chunks: `0`
+- Runtime diagnostic chunks: `11`
+- Explicit cross-system relationships: `0`
+
+### Investigation outcomes and implementation changes
+
+1. Why no runtime interaction history chunks were included:
+   - Added explicit runtime capture diagnosis in `RuntimeObservations.json` (`interactionCaptureSummary`).
+   - Distinguishes:
+     - `no-supported-runtime-interactions-observed`
+     - `interaction-events-summary-present-but-no-history-chunks`
+   - Includes guided next-step text for controlled authorised interaction capture.
+
+2. ObjectInventory duplication vs RawEvidence:
+   - Confirmed prior `ObjectInventory.json` duplicated full object records already preserved in `RawEvidence/part-*.json`.
+   - Reworked `ObjectInventory.json` to compact AI-first mode (`schemaVersion: 30.6.ai-report.object-inventory.2`) with:
+     - counts/top-k summaries,
+     - hierarchy sample,
+     - representative object sample,
+     - explicit raw evidence references.
+   - Full canonical records remain in raw numbered parts.
+
+3. Smaller AI-first summary while preserving complete evidence:
+   - Replaced heavy full-object duplication with index/reference strategy.
+   - Added manifest/overview language clarifying compact summary vs canonical raw evidence.
+
+4. Improved gameplay system classification and false-positive reduction:
+   - Introduced static evidence tiers:
+     - `candidate-weak-static-name-match`
+     - `candidate-needs-verification`
+     - `candidate-multi-signal-static-match`
+   - Added weighted signal scoring and term-diversity metadata in feature evidence.
+   - Readiness now reflects weak static candidates separately (`weak-static-candidate-needs-observed-interaction`).
+
+5. Evidence-backed relationship extraction:
+   - Removed synthetic pairwise co-observed relationship inflation.
+   - Added explicit relationship derivation only from shared runtime transaction IDs in interaction history chunks.
+   - Relationship coverage now reports `explicit-shared-transaction-observation` only when explicit evidence exists.
+
+6. Clearer distinction between verified/observed/static/unsupported:
+   - System records now include `evidenceTier` and `verificationStatus` fields.
+   - Capability confidence policy expanded with weak/multi-signal static class definitions.
+
+7. Controlled fixture accuracy measurement:
+   - Added deterministic runtime tests validating:
+     - explicit transaction-linked relationship extraction,
+     - weak vs multi-signal system tier representation,
+     - compact inventory/no-full-object-duplication behavior,
+     - runtime no-history diagnosis path.
+
+### Validation
+
+- `python3 -m pytest -q tests/test_ai_report_export_runtime.py tests/test_inspector_ui.py` -> **78 passed**
+- `python3 -m pytest -q tests/test_receiver_worker_download.py` -> **6 passed**
+- `npm test` -> pass
+
+
+
 ## Update — 2026-12-04 — direct local AI report export hardening (Cloudflare-optional)
 
 ### Why prior local DOWNLOAD AI REPORT could fail to produce a complete artifact
@@ -84,7 +150,7 @@ Expected outcome:
 ### Quota gate status
 
 - Cloudflare KV write probe still returns `429` / code `10048` (daily free-tier write limit not reset yet).
-- Write-dependent `/download` launcher-ticket creation for large scans remains blocked under this condition (single verification attempt returned `500 Internal error`).
+- Write-dependent `/download` launcher-ticket creation for large scans remains blocked under this condition (current explicit response is `429` with `kv-write-quota-exceeded`).
 
 ### Completed full-scale validation using existing staging data (read-only path)
 
