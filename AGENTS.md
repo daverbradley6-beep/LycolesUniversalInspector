@@ -277,6 +277,10 @@ Target experiences are third-party games that the user does not own and cannot o
 - Controlled observation fixture validation now relies on `tests/test_ai_report_export_runtime.py` scenarios that compare static-only vs runtime-assisted evidence quality; keep these deterministic and read-only (no paid APIs, no production dependency).
 - `aiReportComputeClassificationMetrics` is the canonical helper for controlled precision/recall/FP/FN measurement from system tables; prefer it over ad-hoc metric logic in future fixture expansions.
 - `ReportManifest.json` now includes `sizeDiagnostics` (`objectInventoryBytes`, `estimatedLegacyObjectInventoryBytes`, `objectInventoryByteReduction`, `objectInventoryReductionRatio`) and should be preserved for report-efficiency tracking.
+- AI report export can become stale when runtime observation advances after the last completed scan snapshot; preserve and monitor `observationFreshness` in `RuntimeObservations.json` and `ReportManifest.json` for snapshot/live deltas.
+- `interactionCaptureSummary.status=history-captured-live-supplement` indicates post-scan live runtime evidence was attached at export time; rerun scan after gameplay to persist equivalent interaction evidence into canonical `RawEvidence/part-*.json` parts.
+- `passive-targeted-capture-without-supported-interaction-callbacks` means targeted capture timeline sampling occurred without supported input/object callbacks; treat as passive diagnostics, not gameplay interaction proof.
+
 
 
 

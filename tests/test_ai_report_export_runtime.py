@@ -47,6 +47,18 @@ def run_luau_harness(body: str) -> str:
             expectedParts = 0,
             acknowledgedParts = 0,
         }}
+        local interactionObserveEnabled = true
+        local interactionEventCount = 0
+        local interactionHistory = {{}}
+        local observerStats = {{
+            callbacksFired = 0,
+            inputInteractionCallbacksFired = 0,
+            objectInteractionCallbacksFired = 0,
+            movementEventsObserved = 0,
+            stateSnapshotCalls = 0,
+            inputBindingReady = false,
+            sweepCompleted = false,
+        }}
         local syn = nil
         local http_request = nil
         local request = nil
@@ -1366,6 +1378,143 @@ class AiReportExportRuntimeTests(unittest.TestCase):
 
         self.assertLess(projected_total_bytes, baseline_total_bytes)
         self.assertGreater(projected_reduction_bytes, 50 * 1024 * 1024)
+
+
+    def test_export_attaches_live_history_supplement_when_runtime_advances_post_scan(self):
+        payload = run_luau_harness_json(
+            """
+            register_decode("base", {
+                scanId = "scan-live-supplement-1",
+                placeId = 292439477,
+                partIndex = 1,
+                partCount = 1,
+                scanStats = {complete = true, profile = "full"},
+                objects = {
+                    {path = "Workspace.Node", class = "Part", category = "world"},
+                },
+            })
+            pendingParts = {"base"}
+            pendingManifest = {
+                gameName = "Live Supplement Fixture",
+                placeId = 292439477,
+                scanId = "scan-live-supplement-1",
+                inspectedAt = "2026-11-17T00:00:00Z",
+                scanStats = {complete = true, profile = "full"},
+                featureEvidence = {},
+                featureReadiness = {},
+                interactionDiagnostics = {historyTotal = 0, totalInteractionEvents = 0, callbacksFired = 0},
+                diagnostics = {knownLimitations = {}},
+                automationDiagnostics = {},
+            }
+            last = encodeStage("manifest", pendingManifest)
+
+            interactionEventCount = 2
+            interactionHistory = {
+                {
+                    path = "LocalPlayer.Input.MouseButton1.Unknown",
+                    actionKind = "pointer-activate",
+                    featureCandidate = "training",
+                    transactionId = "tx-live-1",
+                    observedAt = "2026-11-17T00:00:01Z",
+                    sequence = 1,
+                },
+                {
+                    path = "Character.Humanoid.Jumping",
+                    actionKind = "jump",
+                    featureCandidate = "movement",
+                    transactionId = "tx-live-2",
+                    observedAt = "2026-11-17T00:00:02Z",
+                    sequence = 2,
+                },
+            }
+            observerStats.callbacksFired = 2
+            observerStats.inputInteractionCallbacksFired = 2
+            observerStats.objectInteractionCallbacksFired = 0
+            observerStats.movementEventsObserved = 1
+            observerStats.stateSnapshotCalls = 2
+            observerStats.inputBindingReady = true
+            observerStats.sweepCompleted = true
+
+            local api = (type(_G) == "table" and _G.LycolesAiReportDebug) or LycolesAiReportDebug
+            if type(api) ~= "table" then error("missing-debug-api") end
+            local package, err = api.buildPackage()
+            if not package then error("build-failed:" .. tostring(err)) end
+
+            print(encodeStage("live-supplement", {
+                runtimeObservations = package.files["RuntimeObservations.json"],
+                reportManifest = package.files["ReportManifest.json"],
+            }))
+            """
+        )
+        runtime_observations = json.loads(payload["runtimeObservations"])
+        manifest = json.loads(payload["reportManifest"])
+
+        self.assertEqual(runtime_observations["interactionCaptureSummary"]["status"], "history-captured-live-supplement")
+        self.assertTrue(runtime_observations["observationFreshness"]["snapshotStaleAtExport"])
+        self.assertEqual(runtime_observations["interactionHistoryLiveSupplement"]["supplementItemCount"], 2)
+        self.assertEqual(runtime_observations["observerLifecycleState"], "active")
+        self.assertTrue(manifest["observationFreshness"]["snapshotStaleAtExport"])
+        self.assertTrue(manifest["observationFreshness"]["liveHistorySupplementApplied"])
+
+    def test_export_classifies_passive_targeted_capture_without_supported_callbacks(self):
+        payload = run_luau_harness_json(
+            """
+            register_decode("passive", {
+                scanId = "scan-passive-targeted-1",
+                placeId = 292439477,
+                partIndex = 1,
+                partCount = 1,
+                scanStats = {complete = true, profile = "full"},
+                objects = {
+                    {path = "Workspace.Node", class = "Part", category = "world"},
+                },
+            })
+            pendingParts = {"passive"}
+            pendingManifest = {
+                gameName = "Passive Targeted Fixture",
+                placeId = 292439477,
+                scanId = "scan-passive-targeted-1",
+                inspectedAt = "2026-11-17T00:00:00Z",
+                scanStats = {complete = true, profile = "full"},
+                featureEvidence = {},
+                featureReadiness = {},
+                interactionDiagnostics = {
+                    historyTotal = 0,
+                    totalInteractionEvents = 0,
+                    callbacksFired = 0,
+                    targetedCaptureTimelineEvents = {
+                        {category = "match-state", observedAt = "2026-11-17T00:00:01Z"},
+                        {category = "loadout-snapshot", observedAt = "2026-11-17T00:00:02Z"},
+                        {category = "camera-sample", observedAt = "2026-11-17T00:00:03Z"},
+                    },
+                },
+                diagnostics = {knownLimitations = {}},
+                automationDiagnostics = {},
+            }
+            last = encodeStage("manifest", pendingManifest)
+
+            observerStats.callbacksFired = 0
+            observerStats.inputBindingReady = true
+            observerStats.sweepCompleted = true
+
+            local api = (type(_G) == "table" and _G.LycolesAiReportDebug) or LycolesAiReportDebug
+            if type(api) ~= "table" then error("missing-debug-api") end
+            local package, err = api.buildPackage()
+            if not package then error("build-failed:" .. tostring(err)) end
+
+            print(encodeStage("passive-diagnosis", {
+                runtimeObservations = package.files["RuntimeObservations.json"],
+            }))
+            """
+        )
+        runtime_observations = json.loads(payload["runtimeObservations"])
+        diagnosis = runtime_observations["interactionCaptureSummary"]
+        self.assertEqual(diagnosis["status"], "history-not-captured")
+        self.assertEqual(
+            diagnosis["likelyCause"],
+            "passive-targeted-capture-without-supported-interaction-callbacks",
+        )
+        self.assertEqual(runtime_observations["observerLifecycleState"], "active")
 
 if __name__ == "__main__":
     unittest.main()

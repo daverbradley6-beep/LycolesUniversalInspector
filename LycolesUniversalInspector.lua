@@ -10726,17 +10726,52 @@ watchToggle.MouseButton1Click:Connect(function()
     status.Text = watchEnabled and "Dynamic discovery enabled" or "Dynamic discovery paused"
 end)
 
+local function refreshInteractionToggleUi(statusOverride)
+    local stateLabel = "OFF"
+    local stateColor = Color3.fromRGB(85, 85, 105)
+    local detail = "Observer inactive"
+
+    if interactionObserveEnabled then
+        if observerStats.inputBindingReady and observerStats.sweepCompleted then
+            stateLabel = "ON-ACTIVE"
+            stateColor = Color3.fromRGB(65, 105, 85)
+            detail = "Observer active: supported gameplay callbacks are being tracked"
+        elseif observerStats.lastSweepError then
+            stateLabel = "ON-UNSUPPORTED"
+            stateColor = Color3.fromRGB(140, 92, 64)
+            detail = "Observer active but control sweep failed: " .. tostring(observerStats.lastSweepError)
+        elseif observerStats.inputBindingReady then
+            stateLabel = "ON-BINDING"
+            stateColor = Color3.fromRGB(88, 104, 142)
+            detail = "Observer active: waiting for interaction control sweep completion"
+        else
+            stateLabel = "ON-INIT"
+            stateColor = Color3.fromRGB(88, 104, 142)
+            detail = "Observer active: initializing input bindings"
+        end
+    end
+
+    interactionToggle.Text = "INTERACT: " .. stateLabel .. " (" .. tostring(observerStats.activationCount) .. ")"
+    interactionToggle.BackgroundColor3 = stateColor
+    if statusOverride then
+        status.Text = tostring(statusOverride) .. "\n" .. detail
+    end
+end
+
 interactionToggle.MouseButton1Click:Connect(function()
     interactionObserveEnabled = not interactionObserveEnabled
     if interactionObserveEnabled then
         observerStats.activationCount = observerStats.activationCount + 1
         observerStats.lastEnabledAt = os.date("!%Y-%m-%dT%H:%M:%SZ")
+        observerStats.lastSweepError = nil
+        observerStats.sweepCompleted = false
         task.spawn(function()
             local ok, err = pcall(sweepInteractionControls)
             if not ok then
                 observerStats.bindingErrors = observerStats.bindingErrors + 1
                 observerStats.lastSweepError = tostring(err):sub(1,250)
             end
+            refreshInteractionToggleUi()
         end)
     else
         stopWorkflowRecording("observer-disabled")
@@ -10744,14 +10779,9 @@ interactionToggle.MouseButton1Click:Connect(function()
         observerStats.lastDisabledAt = os.date("!%Y-%m-%dT%H:%M:%SZ")
         observerStats.lastDisabledReason = "manual-toggle"
     end
-    interactionToggle.Text = interactionObserveEnabled
-        and ("INTERACT: ON (" .. observerStats.activationCount .. ")")
-        or ("INTERACT: OFF (" .. observerStats.activationCount .. ")")
-    interactionToggle.BackgroundColor3 = interactionObserveEnabled
-        and Color3.fromRGB(65, 105, 85) or Color3.fromRGB(85, 85, 105)
-    status.Text = interactionObserveEnabled
+    refreshInteractionToggleUi(interactionObserveEnabled
         and "Observer ON; gameplay inputs and interactions are captured automatically"
-        or "Manual interaction observation paused"
+        or "Manual interaction observation paused")
 end)
 
 
@@ -12957,6 +12987,102 @@ function aiReportEstimateLegacyObjectInventoryBytes(objectInventory, objects)
 end
 
 
+function aiReportCloneExportValue(value, depth)
+    depth = depth or 0
+    local kind = type(value)
+    if kind == "nil" then return nil end
+    if kind == "boolean" or kind == "number" or kind == "string" then return value end
+    if kind ~= "table" then return tostring(value) end
+    if depth >= 6 then return "[max-depth]" end
+
+    local cloned = {}
+    local count = 0
+    local numericMax = 0
+    local numericCount = 0
+    local numericOnly = true
+
+    for key, _ in pairs(value) do
+        count = count + 1
+        if type(key) == "number" and key >= 1 and key % 1 == 0 then
+            if key > numericMax then numericMax = key end
+            numericCount = numericCount + 1
+        else
+            numericOnly = false
+        end
+        if count >= 320 then break end
+    end
+
+    if numericOnly and numericCount > 0 and numericMax == numericCount then
+        for i = 1, math.min(numericMax, 320) do
+            cloned[i] = aiReportCloneExportValue(value[i], depth + 1)
+        end
+        return cloned
+    end
+
+    local keys = {}
+    for key, _ in pairs(value) do
+        keys[#keys + 1] = key
+    end
+    table.sort(keys, function(left, right)
+        return tostring(left) < tostring(right)
+    end)
+
+    for i = 1, math.min(#keys, 320) do
+        local key = keys[i]
+        local keyText = type(key) == "string" and key or tostring(key)
+        cloned[keyText] = aiReportCloneExportValue(value[key], depth + 1)
+    end
+    if #keys > 320 then cloned.__truncatedKeys = #keys - 320 end
+    return cloned
+end
+
+function aiReportCollectLiveObserverSnapshot()
+    local snapshot = {
+        capturedAt = os.date("!%Y-%m-%dT%H:%M:%SZ"),
+        callbacksFired = 0,
+        inputInteractionCallbacksFired = 0,
+        objectInteractionCallbacksFired = 0,
+        movementEventsObserved = 0,
+        stateSnapshotCalls = 0,
+        inputBindingReady = false,
+        sweepCompleted = false,
+        interactionEventCount = 0,
+        interactionHistoryCount = 0,
+        interactionHistorySampleStartIndex = nil,
+        interactionHistorySample = {},
+    }
+
+    if type(observerStats) == "table" then
+        snapshot.callbacksFired = tonumber(observerStats.callbacksFired) or 0
+        snapshot.inputInteractionCallbacksFired = tonumber(observerStats.inputInteractionCallbacksFired) or 0
+        snapshot.objectInteractionCallbacksFired = tonumber(observerStats.objectInteractionCallbacksFired) or 0
+        snapshot.movementEventsObserved = tonumber(observerStats.movementEventsObserved) or 0
+        snapshot.stateSnapshotCalls = tonumber(observerStats.stateSnapshotCalls) or 0
+        snapshot.inputBindingReady = observerStats.inputBindingReady == true
+        snapshot.sweepCompleted = observerStats.sweepCompleted == true
+    end
+
+    if type(interactionEventCount) == "number" then
+        snapshot.interactionEventCount = math.max(0, math.floor(interactionEventCount))
+    end
+
+    if type(interactionHistory) == "table" then
+        local total = #interactionHistory
+        snapshot.interactionHistoryCount = total
+        if total > 0 then
+            local startIndex = math.max(1, total - 119)
+            snapshot.interactionHistorySampleStartIndex = startIndex
+            for i = startIndex, total do
+                snapshot.interactionHistorySample[#snapshot.interactionHistorySample + 1] = aiReportCloneExportValue(interactionHistory[i], 0)
+            end
+        end
+    end
+
+    return snapshot
+end
+
+
+
 function aiReportFileEntries(files)
     local entries = {}
     local total = 0
@@ -13042,31 +13168,91 @@ function aiReportBuildPackage()
         or 0
 
     local diagnosticsSummary = type(decoded.interactionDiagnosticsSummary) == "table" and decoded.interactionDiagnosticsSummary or {}
+    local liveObserverSnapshot = aiReportCollectLiveObserverSnapshot()
     local reportedInteractionEvents = tonumber(diagnosticsSummary.totalInteractionEvents) or 0
     local reportedHistoryTotal = tonumber(diagnosticsSummary.historyTotal) or 0
     local reportedCallbacksFired = tonumber(diagnosticsSummary.callbacksFired) or 0
+    local reportedTargetedTimelineEvents = tonumber(diagnosticsSummary.targetedCaptureTimelineEventsTotal) or 0
+    if reportedTargetedTimelineEvents <= 0
+        and type(pendingManifest.interactionDiagnostics) == "table"
+        and type(pendingManifest.interactionDiagnostics.targetedCaptureTimelineEvents) == "table" then
+        reportedTargetedTimelineEvents = #pendingManifest.interactionDiagnostics.targetedCaptureTimelineEvents
+    end
+
+    local liveInteractionEvents = tonumber(liveObserverSnapshot.interactionEventCount) or 0
+    local liveHistoryTotal = tonumber(liveObserverSnapshot.interactionHistoryCount) or 0
+    local liveCallbacksFired = tonumber(liveObserverSnapshot.callbacksFired) or 0
+
+    local effectiveInteractionEvents = math.max(reportedInteractionEvents, liveInteractionEvents)
+    local effectiveHistoryTotal = math.max(reportedHistoryTotal, liveHistoryTotal)
+    local effectiveCallbacksFired = math.max(reportedCallbacksFired, liveCallbacksFired)
 
     local historyChunkCount = #decoded.interactionHistoryChunks
     local historyItemCount = tonumber(decoded.interactionHistoryItemCount) or 0
+    local snapshotStaleAtExport = liveHistoryTotal > historyItemCount
+        or liveCallbacksFired > reportedCallbacksFired
+        or liveInteractionEvents > reportedInteractionEvents
+    local liveHistorySupplementApplied = liveHistoryTotal > historyItemCount
+
+    local interactionHistoryLiveSupplement = nil
+    if liveHistorySupplementApplied then
+        interactionHistoryLiveSupplement = {
+            source = "live-observer-post-scan-session",
+            scanSnapshotHistoryItems = historyItemCount,
+            liveObserverHistoryItems = liveHistoryTotal,
+            supplementItemCount = math.max(0, liveHistoryTotal - historyItemCount),
+            sampleStartIndex = liveObserverSnapshot.interactionHistorySampleStartIndex,
+            sampleItemCount = type(liveObserverSnapshot.interactionHistorySample) == "table"
+                and #liveObserverSnapshot.interactionHistorySample or 0,
+            sample = liveObserverSnapshot.interactionHistorySample,
+            note = "Supplement captures runtime interactions observed after the latest completed scan snapshot; canonical raw numbered scan parts remain unchanged.",
+        }
+    end
+
     local interactionHistoryDiagnosis = {
         chunkCount = historyChunkCount,
         chunkItemCount = historyItemCount,
+        scanSnapshotHistoryItemCount = historyItemCount,
+        liveObserverHistoryItemCount = liveHistoryTotal,
+        effectiveHistoryItemCount = effectiveHistoryTotal,
         reportedHistoryTotal = reportedHistoryTotal,
         reportedInteractionEvents = reportedInteractionEvents,
         reportedCallbacksFired = reportedCallbacksFired,
+        effectiveInteractionEvents = effectiveInteractionEvents,
+        effectiveCallbacksFired = effectiveCallbacksFired,
+        targetedCaptureTimelineEvents = reportedTargetedTimelineEvents,
+        snapshotStaleAtExport = snapshotStaleAtExport,
         status = "history-captured",
         likelyCause = "captured-and-exported",
         guidance = "Use interactionHistoryChunkReferences and RawEvidence parts for full transaction traces.",
     }
 
-    if historyChunkCount <= 0 or historyItemCount <= 0 then
+    if liveHistorySupplementApplied then
+        interactionHistoryDiagnosis.status = "history-captured-live-supplement"
+        interactionHistoryDiagnosis.likelyCause = "scan-snapshot-stale-runtime-observations-advanced-after-scan"
+        interactionHistoryDiagnosis.guidance = "A live observer supplement was attached at export time. Run a fresh scan after gameplay to persist the same interactions into canonical RawEvidence part files."
+    elseif historyChunkCount <= 0 or historyItemCount <= 0 then
         interactionHistoryDiagnosis.status = "history-not-captured"
-        if reportedInteractionEvents > 0 or reportedHistoryTotal > 0 then
+        if effectiveInteractionEvents > 0 or effectiveHistoryTotal > 0 then
             interactionHistoryDiagnosis.likelyCause = "interaction-events-summary-present-but-no-history-chunks"
             interactionHistoryDiagnosis.guidance = "Retry in a controlled run and trigger supported controls (GuiButton/ProximityPrompt/ClickDetector/Tool/input observer) while capture is active."
+        elseif reportedTargetedTimelineEvents > 0 and effectiveCallbacksFired <= 0 then
+            interactionHistoryDiagnosis.likelyCause = "passive-targeted-capture-without-supported-interaction-callbacks"
+            interactionHistoryDiagnosis.guidance = "Targeted capture sampled passive camera/loadout/match signals, but no supported gameplay input callbacks were observed. Verify INTERACT observer readiness and trigger supported controls during active capture."
         else
             interactionHistoryDiagnosis.likelyCause = "no-supported-runtime-interactions-observed"
             interactionHistoryDiagnosis.guidance = "During authorised capture, trigger representative gameplay controls and bounded user inputs to generate read-only interaction evidence."
+        end
+    end
+
+    local observerLifecycleState = "inactive"
+    if interactionObserveEnabled then
+        if liveObserverSnapshot.inputBindingReady and liveObserverSnapshot.sweepCompleted then
+            observerLifecycleState = "active"
+        elseif liveObserverSnapshot.inputBindingReady then
+            observerLifecycleState = "active-awaiting-control-sweep"
+        else
+            observerLifecycleState = "active-awaiting-input-bindings"
         end
     end
 
@@ -13080,6 +13266,29 @@ function aiReportBuildPackage()
         interactionFeatureSummary = decoded.interactionFeatureCounts,
         interactionTransactionCount = decoded.interactionTransactionCount,
         explicitRelationshipCandidates = decoded.explicitSystemRelationships,
+        observerLifecycleState = observerLifecycleState,
+        liveObserverSnapshot = {
+            capturedAt = liveObserverSnapshot.capturedAt,
+            callbacksFired = liveObserverSnapshot.callbacksFired,
+            inputInteractionCallbacksFired = liveObserverSnapshot.inputInteractionCallbacksFired,
+            objectInteractionCallbacksFired = liveObserverSnapshot.objectInteractionCallbacksFired,
+            movementEventsObserved = liveObserverSnapshot.movementEventsObserved,
+            stateSnapshotCalls = liveObserverSnapshot.stateSnapshotCalls,
+            inputBindingReady = liveObserverSnapshot.inputBindingReady,
+            sweepCompleted = liveObserverSnapshot.sweepCompleted,
+            interactionEventCount = liveObserverSnapshot.interactionEventCount,
+            interactionHistoryCount = liveObserverSnapshot.interactionHistoryCount,
+        },
+        observationFreshness = {
+            scanSnapshotInteractionHistoryItems = historyItemCount,
+            liveObserverInteractionHistoryItems = liveHistoryTotal,
+            scanSnapshotReportedInteractionEvents = reportedInteractionEvents,
+            liveObserverInteractionEvents = liveInteractionEvents,
+            scanSnapshotReportedCallbacksFired = reportedCallbacksFired,
+            liveObserverCallbacksFired = liveCallbacksFired,
+            snapshotStaleAtExport = snapshotStaleAtExport,
+        },
+        interactionHistoryLiveSupplement = interactionHistoryLiveSupplement,
         relationshipEvidencePolicy = {
             correlationEvidenceOnly = true,
             causalityVerified = false,
@@ -13197,9 +13406,13 @@ function aiReportBuildPackage()
         "- ObjectInventory bytes (compact): " .. tostring(objectInventoryBytes),
         "- ObjectInventory bytes (legacy estimate): " .. tostring(estimatedLegacyObjectInventoryBytes),
         "- ObjectInventory reduction estimate: " .. tostring(math.floor(objectInventoryReductionRatio * 10000 + 0.5) / 100) .. "%",
+        "- Observer lifecycle state at export: " .. tostring(observerLifecycleState),
+        "- Runtime callbacks fired (snapshot/live): " .. tostring(reportedCallbacksFired) .. "/" .. tostring(liveCallbacksFired),
         "- Runtime interaction history chunks: " .. tostring(#decoded.interactionHistoryChunks),
-        "- Runtime interaction history items: " .. tostring(decoded.interactionHistoryItemCount or 0),
+        "- Runtime interaction history items (snapshot/live): " .. tostring(decoded.interactionHistoryItemCount or 0)
+            .. "/" .. tostring(liveHistoryTotal),
         "- Runtime diagnostics chunks: " .. tostring(#decoded.interactionDiagnosticsChunks),
+        "- Snapshot stale at export: " .. tostring(snapshotStaleAtExport),
         "- Explicit system relationship candidates: " .. tostring(#decoded.explicitSystemRelationships),
         "",
         "## Gameplay systems (evidence-backed)",
@@ -13287,6 +13500,17 @@ function aiReportBuildPackage()
             estimatedLegacyObjectInventoryBytes = estimatedLegacyObjectInventoryBytes,
             objectInventoryByteReduction = objectInventoryByteReduction,
             objectInventoryReductionRatio = objectInventoryReductionRatio,
+        },
+        observationFreshness = {
+            observerLifecycleState = observerLifecycleState,
+            scanSnapshotInteractionHistoryItems = historyItemCount,
+            liveObserverInteractionHistoryItems = liveHistoryTotal,
+            scanSnapshotReportedInteractionEvents = reportedInteractionEvents,
+            liveObserverInteractionEvents = liveInteractionEvents,
+            scanSnapshotReportedCallbacksFired = reportedCallbacksFired,
+            liveObserverCallbacksFired = liveCallbacksFired,
+            snapshotStaleAtExport = snapshotStaleAtExport,
+            liveHistorySupplementApplied = liveHistorySupplementApplied,
         },
         summaryOmissions = {
             "The prioritised summary omits full raw object duplication and full interaction chunks.",
@@ -13997,6 +14221,7 @@ do
         computeClassificationMetrics = aiReportComputeClassificationMetrics,
         estimateLegacyObjectInventoryBytes = aiReportEstimateLegacyObjectInventoryBytes,
         buildObjectInventory = aiReportBuildObjectInventory,
+        collectLiveObserverSnapshot = aiReportCollectLiveObserverSnapshot,
     }
     pcall(function()
         LycolesAiReportDebug = debugApi
@@ -14224,7 +14449,7 @@ pushRuntimeStage("watch-started", "passive-observers")
 -- Automatically attach passive listeners; users do not need to toggle INTERACT manually.
 observerStats.activationCount = observerStats.activationCount + 1
 observerStats.lastEnabledAt = os.date('!%Y-%m-%dT%H:%M:%SZ')
-interactionToggle.Text = 'INTERACT: ON (AUTO)'
+refreshInteractionToggleUi()
 task.spawn(function()
  local ok,err=pcall(sweepInteractionControls)
  if not ok then
@@ -14234,6 +14459,7 @@ task.spawn(function()
  else
   pushRuntimeStage("observer-ready", "interaction-controls")
  end
+ refreshInteractionToggleUi()
 end)
 -- Startup scan is discovery-only; after enabling interaction recording, run SCAN again.
 if inspect("startup-baseline") then

@@ -1,3 +1,75 @@
+## Update — 2026-12-04 — live runtime-observation discrepancy diagnosis and export freshness remediation
+
+### Live discrepancy analysed
+
+User-confirmed live behaviour showed:
+- nonzero runtime diagnostic/targeted-capture activity,
+- but zero interaction-history chunks and zero supported callback/movement counters in exported snapshot.
+
+### Root cause
+
+The exported AI report package was built strictly from the **latest completed scan snapshot** (`pendingParts` + `pendingManifest`).
+
+If runtime interaction observation advanced after that snapshot was produced, export could appear stale:
+- canonical scan-part interaction chunks remained at prior values,
+- while ongoing targeted-capture timeline sampling could continue to produce diagnostic activity.
+
+This created misleading combinations such as timeline activity with zero supported interaction callbacks/history in the exported package.
+
+### Implemented remediation
+
+1. Added export-time live observer snapshot collection:
+   - `aiReportCollectLiveObserverSnapshot()`
+   - captures callbacks, movement/state-snapshot counters, observer readiness, and bounded live interaction sample.
+
+2. Added explicit freshness/staleness diagnostics:
+   - `RuntimeObservations.json` now includes:
+     - `observerLifecycleState`
+     - `liveObserverSnapshot`
+     - `observationFreshness`
+   - `ReportManifest.json` now includes:
+     - `observationFreshness` block.
+
+3. Added stale-snapshot supplement path:
+   - When live runtime history exceeds scan-snapshot history, export marks:
+     - `interactionCaptureSummary.status = history-captured-live-supplement`
+     - `likelyCause = scan-snapshot-stale-runtime-observations-advanced-after-scan`
+   - Includes bounded `interactionHistoryLiveSupplement` sample and clear guidance to rerun scan for canonical RawEvidence persistence.
+
+4. Added explicit passive-targeted classification:
+   - If targeted timeline activity exists with no supported callbacks/history,
+     diagnosis now reports:
+     - `passive-targeted-capture-without-supported-interaction-callbacks`
+
+5. Improved GUI observer clarity:
+   - Interaction toggle now reports:
+     - `ON-ACTIVE`, `ON-BINDING`, `ON-UNSUPPORTED`, `OFF`
+   - status detail explains readiness/error state.
+
+### Why prior controlled fixtures passed despite live discrepancy
+
+Earlier fixture tests validated package transforms from already-prepared scan parts.
+They did not assert export-time freshness when runtime observation advanced after scan completion.
+
+### New lifecycle regression coverage
+
+Added end-to-end export lifecycle tests (without injecting interaction chunks into scan parts):
+- stale snapshot with post-scan live runtime advancement attaches live supplement,
+- passive targeted-capture-only diagnostics classify correctly.
+
+### Validation
+
+- `python3 -m pytest -q tests/test_ai_report_export_runtime.py tests/test_inspector_ui.py tests/test_receiver_worker_download.py` -> **92 passed**
+- `npm test` -> pass
+
+### Remaining limitations
+
+- Live supplement is intentionally bounded and transparency-focused; canonical `RawEvidence/part-*.json` remains scan-snapshot-derived until a fresh scan is run.
+- No claim of server-authoritative gameplay verification; causality remains unproven by correlation-only evidence.
+- Production untouched; paid APIs remain disabled.
+
+
+
 ## Update — 2026-12-04 — controlled observation fixture profile completed
 
 ### Scope completed
