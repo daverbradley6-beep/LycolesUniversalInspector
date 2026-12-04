@@ -257,6 +257,14 @@ Target experiences are third-party games that the user does not own and cannot o
   - module upload part with explicit filename + `application/javascript+module`, and
   - metadata `bindings` for `REPORTS` KV namespace.
   Omitting bindings can cause staging runtime failures (e.g., MCP/service endpoints returning transient 5xx).
+- When write quota is exhausted, complete 1200-part verification can still be done via authenticated read routes (`/metadata`, paged `/integrity`, `/part-{index}`) without fresh writes.
+- Full 1200-part read-only pull validated all windows (`6/6 verified-window`), all parts contiguous (`1..1200`), and `130,000` objects.
+- Measured read-only full pull timing/size baseline:
+  - ~219s end-to-end,
+  - raw part bytes ~18.11MB,
+  - raw evidence directory ~18.13MB.
+- Offline `buildDownloadArtifact` reconstruction for this realistic scan overflows single-response budget before completion (`artifact-too-large ... :55598945` vs 32MB cap), confirming launcher/chunk delivery is mandatory for this scale.
+
 
 
 

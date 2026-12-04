@@ -1,3 +1,96 @@
+## Update — 2026-12-04 — existing 1200-part scan completion without fresh writes
+
+### Quota gate status
+
+- Cloudflare KV write probe still returns `429` / code `10048` (daily free-tier write limit not reset yet).
+- Write-dependent `/download` launcher-ticket creation for large scans remains blocked under this condition (single verification attempt returned `500 Internal error`).
+
+### Completed full-scale validation using existing staging data (read-only path)
+
+Target scan:
+- `STG-REALISTIC-1200-130K-1796365751`
+
+Actions completed without new ingest writes:
+
+1. Downloaded metadata for target scan.
+2. Verified **every** integrity window (`partLimit=200`, 6 windows total).
+3. Downloaded and parsed all `1200` part payloads via authenticated part routes.
+4. Persisted validated raw evidence files locally:
+   - `.tmp/staging_existing_1200_download/RawEvidence/part-0001.json` ... `part-1200.json`
+   - `.tmp/staging_existing_1200_download/RawEvidence/manifest.json`
+5. Wrote machine-readable validation summary:
+   - `.tmp/staging_existing_1200_download/validation-summary.json`
+
+### Validation outcomes
+
+- Integrity windows: **6/6 verified-window**.
+- Missing parts: none.
+- Identity errors: none.
+- Duplicate object keys: none.
+- Downloaded part count: **1200** contiguous (`1..1200`).
+- Recorded objects across downloaded raw parts: **130,000**.
+- Part payloads were JSON-decoded and field-validated (`scanId`, `partIndex`, `partCount`) for every part.
+
+### Measured runtime and size
+
+- Integrity-window verification duration: **64.320 s**
+- Full part-download + parse duration: **154.574 s**
+- End-to-end validation duration: **218.987 s**
+- Downloaded raw part bytes: **18,110,445 bytes**
+- RawEvidence directory bytes (parts + manifest): **18,131,036 bytes**
+
+### KV read/write accounting
+
+For the completed read-only full download validation path:
+
+- Reads:
+  - metadata: `1`
+  - integrity windows (`6` windows @ 200 parts): `2416`
+  - part routes (`1200` parts, each route loads meta + scanpart + report): `3600`
+  - total reads: **6017**
+- Writes: **0**
+
+For normal large-scan launcher retrieval (when writes are available):
+
+- Reads: `2N + C + 4`
+- Writes: `1`
+- With `N=1200`, `C=48` => **2452 reads, 1 write**
+
+### Full artifact size implication (offline worker reconstruction)
+
+Using worker `buildDownloadArtifact(...)` offline against the downloaded 1200-part data:
+
+- Result: `413` oversize
+- Detail: `artifact-too-large:RawEvidence/manifest.json:55598945`
+- `maxArtifactBytes`: `33554432`
+
+This confirms monolithic single-response artifact delivery is structurally too large for this scan and launcher/chunk mode is required.
+
+### Free-tier fit estimate for a fresh 1200/130k run
+
+Observed successful writes represented in current staging scan inventory (formula `2*receivedParts + 1`):
+- Estimated successful writes already present: **3765** across 11 scans before quota block.
+
+Fresh full-scale run requirements:
+- ingest writes (`N=1200`): `2401`
+- launcher ticket write: `1`
+- total minimum writes for one realistic ingest+download cycle: **2402**
+
+Implication:
+- One fresh full-scale cycle is feasible only if enough daily write budget remains at reset.
+- Two full realistic cycles in the same day would require at least `4804` writes and are unlikely to fit tight free-tier write caps.
+
+### Direct local export route investigation (preferred)
+
+Inspector runtime continues to prioritize local complete export before Cloudflare fallback:
+1. `aiReportWriteDirectory(package)` when `writefile + makefolder` are available
+2. `aiReportWriteSingleFile(package)` when only `writefile` exists
+3. receiver/browser download fallback only if local delivery fails
+
+This preserves a Cloudflare-optional path for complete AI report delivery when executor local file APIs are available.
+
+
+
 ## Update — 2026-12-04 — 1200-part HTTP 500 root-cause analysis and scale-safe receiver hardening
 
 ### Root cause diagnosis (no new paid services)
