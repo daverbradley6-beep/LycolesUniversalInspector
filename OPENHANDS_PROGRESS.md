@@ -1,3 +1,92 @@
+## Update — 2026-12-04 — 1200-part HTTP 500 root-cause analysis and scale-safe receiver hardening
+
+### Root cause diagnosis (no new paid services)
+
+Using existing staging evidence plus deterministic receiver regressions, the 1,200-part failure pattern was decomposed into two independent scale constraints:
+
+1. **Single-invocation KV read pressure**
+   - Legacy full integrity path (`/integrity`) and direct full download assembly attempted a monolithic multipart sweep.
+   - Read pattern for full integrity/download assembly was effectively:
+     - `1` metadata read + `2 * partCount` reads (`scanpart` + `report` per part)
+   - For `partCount = 1200`, this is **2401 KV gets** in one request, which exceeds practical per-request subrequest budgets in staging/free-tier conditions.
+
+2. **Launcher ticket size ceiling risk (historical implementation)**
+   - Earlier launcher tickets embedded per-part `ReportManifest` entries.
+   - Measured realistic ticket estimate was ~`137,013` bytes (from prior staging instrumentation), exceeding a common `128 KiB` KV value ceiling.
+   - This explained launcher-generation instability for realistic 1200-part scans before manifest compaction.
+
+### Receiver architecture updates implemented
+
+- Added bounded scale constants:
+  - `MAX_DIRECT_DOWNLOAD_PARTS = 400`
+  - `MAX_INTEGRITY_SINGLE_REQUEST_PARTS = 400`
+  - `DEFAULT_INTEGRITY_WINDOW_PART_LIMIT = 200`
+  - `MAX_INTEGRITY_WINDOW_PART_LIMIT = 400`
+- `GET /reports/{READ_KEY}/{SCAN_ID}/download` now **automatically uses launcher mode** when part count exceeds safe direct-download threshold (avoids monolithic integrity/download invocation path).
+- `GET /reports/{READ_KEY}/{SCAN_ID}/integrity` now:
+  - returns actionable `413` + `window-required` guidance for large scans,
+  - supports windowed integrity via query parameters:
+    - `?window=1&partStart=<n>&partLimit=<m>`
+- `GET /reports/{READ_KEY}/{SCAN_ID}/manifest` now avoids full integrity sweep for large scans and returns `window-required` integrity guidance instead of triggering oversized reads.
+
+### KV IO accounting established
+
+#### Ingest path (authorised multipart upload)
+
+- Writes scale as: **`2N + 1`**
+  - `N` report records + `N` scanpart indexes + `1` scanmeta write.
+- Regression measurement confirmed formula (`N=8` -> `17` writes).
+
+#### Launcher retrieval path (complete report assembly)
+
+For total parts `N` and launcher chunk count `C`:
+
+- Launcher creation request: `3` gets (`scanmeta` + first-part pair) + `1` write (ticket)
+- Launcher manifest request: `1` get (ticket)
+- Chunk requests total: `2N + C` gets (`scanpart` + `report` per part + `1` ticket read per chunk)
+- Total retrieval reads: **`2N + C + 4`**, writes: **`1`**
+
+Measured realistic case (`N=1200`, `C=48`):
+- Total retrieval gets = **2452**
+- Per-chunk request gets <= **51** (bounded, no oversized single invocation)
+
+### Regression coverage added
+
+- `tests/test_receiver.mjs` now includes realistic scale-limit scenarios with simulated constraints:
+  - per-request get budget (`1000`) enforcement,
+  - ticket-value size ceiling (`131072` bytes),
+  - `1200`-part integrity `413 window-required` behavior,
+  - paged integrity windows (`200` and `400` part windows),
+  - launcher-path bounded chunk retrieval for all `48` chunks,
+  - ingest write-amplification formula check (`2N+1`).
+- `tests/test_inspector_ui.py` now includes local-first delivery ordering regression:
+  - direct local export is attempted before receiver/browser fallback.
+
+### Validation results (this session)
+
+- `node tests/test_receiver.mjs` -> pass
+- `node --test tests/test_luau_syntax.mjs` -> pass
+- `npm test` -> pass
+- `python3 -m pytest -q tests/test_receiver_worker_download.py tests/test_ai_report_export_runtime.py tests/test_inspector_ui.py` -> **78 passed**
+
+### Staging deployment + read-only verification after hardening
+
+- Updated worker deployed to isolated staging service as module upload with explicit `REPORTS` KV binding:
+  - deployment id: `d53d2962a6cf48edaf20803078002c36`
+- Read-only validation on existing realistic scan (`STG-REALISTIC-1200-130K-1796365751`) confirmed new behavior without fresh KV writes:
+  - `/integrity` -> `413` with `window-required` guidance,
+  - `/integrity?window=1&partStart=1&partLimit=200` -> `200`, `verified-window`, `hasMore=true`,
+  - `/integrity?window=1&partStart=801&partLimit=400` -> `200`, `verified-window`, `hasMore=false`,
+  - `/manifest` -> `200` with integrity mode/status `window-required`.
+
+### Remaining live blocker
+
+- Cloudflare KV daily write cap (`429`, code `10048`) still blocks creation of fresh staging scans/tickets.
+- Write-dependent final checks (fresh launcher-ticket creation and fresh ingest) must wait for quota reset.
+- No production changes made.
+
+
+
 ## Update — 2026-12-04 — isolated staging deployment + live end-to-end validation (no production changes)
 
 ### Staging deployment executed

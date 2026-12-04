@@ -13,6 +13,10 @@ const MIGRATION_BATCH = 20;
 const MAX_DOWNLOAD_ARTIFACT_BYTES = 32 * 1024 * 1024;
 const DOWNLOAD_TICKET_TTL = 60 * 30;
 const DOWNLOAD_CHUNK_PARTS = 25;
+const MAX_DIRECT_DOWNLOAD_PARTS = 400;
+const MAX_INTEGRITY_SINGLE_REQUEST_PARTS = 400;
+const DEFAULT_INTEGRITY_WINDOW_PART_LIMIT = 200;
+const MAX_INTEGRITY_WINDOW_PART_LIMIT = 400;
 const MAX_OBJECT_SAMPLE = 400;
 
 function json(data, status = 200) {
@@ -727,6 +731,208 @@ async function inspectLegacyIntegrity(env, scanId, meta, options = {}) {
           )
         }
       : {})
+  };
+}
+
+function parseIntegrityWindow(meta, url) {
+  const partCount = integer(
+    meta?.expectedParts,
+    0,
+    0,
+    MAX_PARTS
+  );
+
+  if (partCount < 1) {
+    return {
+      partCount,
+      partStart: 1,
+      partEnd: 0,
+      partLimit: 0,
+      hasMore: false,
+      nextPartStart: null
+    };
+  }
+
+  const requestedStart = Math.floor(Number(
+    url.searchParams.get("partStart") || 1
+  ));
+
+  const requestedLimit = Math.floor(Number(
+    url.searchParams.get("partLimit") ||
+      DEFAULT_INTEGRITY_WINDOW_PART_LIMIT
+  ));
+
+  const partStart = integer(
+    requestedStart,
+    1,
+    1,
+    partCount
+  );
+
+  const partLimit = integer(
+    requestedLimit,
+    DEFAULT_INTEGRITY_WINDOW_PART_LIMIT,
+    1,
+    MAX_INTEGRITY_WINDOW_PART_LIMIT
+  );
+
+  const partEnd = Math.min(
+    partCount,
+    partStart + partLimit - 1
+  );
+
+  return {
+    partCount,
+    partStart,
+    partEnd,
+    partLimit,
+    hasMore: partEnd < partCount,
+    nextPartStart:
+      partEnd < partCount
+        ? partEnd + 1
+        : null
+  };
+}
+
+async function inspectLegacyIntegrityWindow(env, scanId, meta, window) {
+  const partCount = window.partCount;
+
+  if (partCount < 1) {
+    return {
+      scanId,
+      placeId: meta?.placeId ?? null,
+      partCount,
+      partStart: 1,
+      partEnd: 0,
+      partLimit: 0,
+      hasMore: false,
+      nextPartStart: null,
+      receivedParts: 0,
+      missingParts: [],
+      indexedObjects: 0,
+      uniqueObjectKeys: 0,
+      duplicateObjectKeys: 0,
+      identityErrors: [],
+      expectedObjects: null,
+      complete: false,
+      integrityStatus: "incomplete",
+      mode: "windowed",
+      note: "Scan metadata is missing part count information."
+    };
+  }
+
+  const missingParts = [];
+  const identityErrors = [];
+  const duplicateExamples = [];
+  const seen = new Set();
+
+  let indexedObjects = 0;
+  let expectedObjects = null;
+
+  for (let i = window.partStart; i <= window.partEnd; i++) {
+    const part = await loadPart(env, scanId, i);
+
+    if (!part) {
+      missingParts.push(i);
+      continue;
+    }
+
+    const report = part.report || {};
+
+    if (
+      report.scanId !== scanId ||
+      report.partIndex !== i ||
+      report.partCount !== partCount
+    ) {
+      identityErrors.push(i);
+    }
+
+    if (
+      expectedObjects === null &&
+      report.scanStats &&
+      Number.isInteger(report.scanStats.recorded)
+    ) {
+      expectedObjects = report.scanStats.recorded;
+    }
+
+    if (
+      expectedObjects === null &&
+      report.scanStats &&
+      Number.isInteger(report.scanStats.recordedObjects)
+    ) {
+      expectedObjects = report.scanStats.recordedObjects;
+    }
+
+    const objects = Array.isArray(report.objects)
+      ? report.objects
+      : [];
+
+    for (const obj of objects) {
+      indexedObjects++;
+
+      const key =
+        String(obj?.path || "") +
+        "#" +
+        String(obj?.scanOrdinal || "");
+
+      if (seen.has(key)) {
+        if (duplicateExamples.length < 25) {
+          duplicateExamples.push(key);
+        }
+      } else {
+        seen.add(key);
+      }
+    }
+  }
+
+  if (expectedObjects === null && window.partStart > 1) {
+    const first = await loadPart(env, scanId, 1);
+    const firstReport = first?.report || {};
+
+    if (Number.isInteger(firstReport.scanStats?.recorded)) {
+      expectedObjects = firstReport.scanStats.recorded;
+    } else if (Number.isInteger(firstReport.scanStats?.recordedObjects)) {
+      expectedObjects = firstReport.scanStats.recordedObjects;
+    }
+  }
+
+  const duplicateObjectKeys =
+    indexedObjects - seen.size;
+
+  const complete =
+    missingParts.length === 0 &&
+    identityErrors.length === 0 &&
+    duplicateObjectKeys === 0;
+
+  return {
+    scanId,
+    placeId: meta?.placeId ?? null,
+    partCount,
+    partStart: window.partStart,
+    partEnd: window.partEnd,
+    partLimit: window.partLimit,
+    hasMore: window.hasMore,
+    nextPartStart: window.nextPartStart,
+    receivedParts:
+      window.partEnd - window.partStart + 1 -
+      missingParts.length,
+    missingParts,
+    indexedObjects,
+    uniqueObjectKeys: seen.size,
+    duplicateObjectKeys,
+    duplicateExamples,
+    identityErrors,
+    expectedObjects,
+    complete,
+    integrityStatus: complete
+      ? "verified-window"
+      : duplicateObjectKeys > 0
+        ? "duplicates-detected"
+        : "incomplete",
+    mode: "windowed",
+    note:
+      "Windowed integrity limits per-request KV reads; " +
+      "cross-window duplicate detection remains deferred to full evidence assembly."
   };
 }
 
@@ -4382,6 +4588,57 @@ return json({
           }
 
           if (action === "integrity") {
+            const expectedParts = integer(
+              meta?.expectedParts,
+              0,
+              0,
+              MAX_PARTS
+            );
+
+            const windowRequested =
+              url.searchParams.get("window") === "1" ||
+              url.searchParams.has("partStart") ||
+              url.searchParams.has("partLimit");
+
+            if (windowRequested) {
+              const window = parseIntegrityWindow(
+                meta,
+                url
+              );
+
+              return json(
+                await inspectLegacyIntegrityWindow(
+                  env,
+                  scanId,
+                  meta,
+                  window
+                )
+              );
+            }
+
+            if (
+              expectedParts >
+              MAX_INTEGRITY_SINGLE_REQUEST_PARTS
+            ) {
+              const window = parseIntegrityWindow(
+                meta,
+                url
+              );
+
+              return json({
+                error:
+                  "Integrity request exceeds single-request read budget",
+                integrityStatus: "window-required",
+                mode: "window-required",
+                partCount: expectedParts,
+                recommendedPartLimit:
+                  DEFAULT_INTEGRITY_WINDOW_PART_LIMIT,
+                window,
+                note:
+                  "Use ?window=1 with partStart/partLimit to audit large scans without a single oversized invocation."
+              }, 413);
+            }
+
             const integrity =
               await inspectLegacyIntegrity(
                 env,
@@ -4393,12 +4650,33 @@ return json({
           }
 
           if (action === "manifest") {
+            const expectedParts = integer(
+              meta?.expectedParts,
+              0,
+              0,
+              MAX_PARTS
+            );
+
             const integrity =
-              await inspectLegacyIntegrity(
-                env,
-                scanId,
-                meta
-              );
+              expectedParts >
+              MAX_INTEGRITY_SINGLE_REQUEST_PARTS
+                ? {
+                    scanId,
+                    placeId: meta?.placeId ?? null,
+                    partCount: expectedParts,
+                    complete: null,
+                    integrityStatus: "window-required",
+                    mode: "window-required",
+                    recommendedPartLimit:
+                      DEFAULT_INTEGRITY_WINDOW_PART_LIMIT,
+                    note:
+                      "Use /integrity?window=1 with partStart/partLimit for large scans."
+                  }
+                : await inspectLegacyIntegrity(
+                    env,
+                    scanId,
+                    meta
+                  );
 
             return json({
               metadata: metadataDoc.metadata,
@@ -4410,7 +4688,18 @@ return json({
             const launcherMode =
               url.searchParams.get("launcher") === "1";
 
-            if (launcherMode) {
+            const expectedParts = integer(
+              meta?.expectedParts,
+              0,
+              0,
+              MAX_PARTS
+            );
+
+            if (
+              launcherMode ||
+              expectedParts >
+                MAX_DIRECT_DOWNLOAD_PARTS
+            ) {
               const launcher =
                 await createDownloadLauncher(
                   env,

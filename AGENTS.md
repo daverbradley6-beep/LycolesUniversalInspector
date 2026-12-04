@@ -239,6 +239,27 @@ Target experiences are third-party games that the user does not own and cannot o
 - Once write cap is hit, worker paths that require KV writes (new ingest, new launcher ticket creation) surface generic internal errors unless explicitly mapped; read-only retrieval paths continue to function.
 - Practical caution: avoid shell loop variable name `PATH` in persistent sessions (it can shadow command lookup PATH and break tooling until restored).
 
+## Session notes — 2026-12-04 1200-part scale constraints and bounded verification
+
+- Realistic 1200-part scans can exceed single-request KV read budgets when using monolithic integrity/download assembly.
+- Full integrity sweep read pattern is approximately `1 + (2 * partCount)` KV gets (`scanmeta` + per-part `scanpart` + `report` reads).
+  - For `partCount=1200`, this is `2401` gets in one invocation.
+- Large-scan integrity should be consumed via **windowed paging** (`?window=1&partStart=&partLimit=`) rather than single-request full sweeps.
+- Direct `/download` for high part counts should force launcher mode early to avoid expensive full-artifact assembly paths.
+- Launcher retrieval read accounting is deterministic:
+  - launcher init: `3` gets + `1` write,
+  - manifest fetch: `1` get,
+  - chunk fetches total: `2N + C` gets (`N` parts, `C` chunks, includes one ticket read per chunk),
+  - total retrieval gets: `2N + C + 4`.
+- Historical launcher-ticket failures at realistic scale correlated with oversized ticket payloads before manifest compaction (previous estimate ~137,013 bytes). Compact manifest structure is now required to stay under strict KV value ceilings.
+- `DOWNLOAD AI REPORT` remains local-first and Cloudflare is a fallback path, not a mandatory intermediary.
+- Cloudflare module redeploys must include both:
+  - module upload part with explicit filename + `application/javascript+module`, and
+  - metadata `bindings` for `REPORTS` KV namespace.
+  Omitting bindings can cause staging runtime failures (e.g., MCP/service endpoints returning transient 5xx).
+
+
+
 ## Evidence architecture
 
 Prioritize, in order:

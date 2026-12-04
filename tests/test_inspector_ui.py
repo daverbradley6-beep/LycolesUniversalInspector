@@ -720,6 +720,20 @@ class InspectorUITests(unittest.TestCase):
         self.assertIn('Script source extraction and unrestricted remote invocation payload capture are unavailable.', SRC)
         self.assertIn('"- Summary: " .. tostring(package.summaryLine)', SRC)
 
+    def test_ai_report_delivery_prefers_local_before_receiver_fallback(self):
+        local_stage = SRC.find('status.Text = "Saving report [delivery-local]..."')
+        browser_stage = SRC.find('status.Text = "Preparing browser download [delivery-browser]..."')
+        receiver_call = SRC.find('delivery, deliveryError = aiReportCreateDownloadLink(package.scanId, package.summaryPartCount)')
+
+        self.assertGreaterEqual(local_stage, 0)
+        self.assertGreaterEqual(browser_stage, 0)
+        self.assertGreaterEqual(receiver_call, 0)
+        self.assertLess(local_stage, browser_stage)
+        self.assertLess(local_stage, receiver_call)
+
+        self.assertIn('if not delivery then\n            status.Text = "Preparing browser download [delivery-browser]..."', SRC)
+        self.assertIn('local partialDelivery, partialError = aiReportClipboardFallback(package)', SRC)
+
 
 
 

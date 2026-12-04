@@ -47,11 +47,69 @@ function encodeCursor(index) {
   return Buffer.from(String(index), 'utf8').toString('base64');
 }
 
+const ioCounters = {
+  gets: 0,
+  puts: 0,
+  lists: 0
+};
+
+const ioLimits = {
+  maxGetsPerRequest: null,
+  maxPutBytes: null
+};
+
+let currentRequestGetCount = 0;
+let lastPutBytes = 0;
+
+function resetIoCounters() {
+  ioCounters.gets = 0;
+  ioCounters.puts = 0;
+  ioCounters.lists = 0;
+  currentRequestGetCount = 0;
+  lastPutBytes = 0;
+}
+
+function setIoLimits(limits = {}) {
+  ioLimits.maxGetsPerRequest = Number.isInteger(limits.maxGetsPerRequest)
+    ? limits.maxGetsPerRequest
+    : null;
+
+  ioLimits.maxPutBytes = Number.isInteger(limits.maxPutBytes)
+    ? limits.maxPutBytes
+    : null;
+}
+
+function snapshotIoCounters() {
+  return {
+    gets: ioCounters.gets,
+    puts: ioCounters.puts,
+    lists: ioCounters.lists
+  };
+}
+
+function ioDelta(before) {
+  return {
+    gets: ioCounters.gets - before.gets,
+    puts: ioCounters.puts - before.puts,
+    lists: ioCounters.lists - before.lists
+  };
+}
+
 const env = {
   INGEST_KEY: 'test-ingest-secret',
   READ_KEY: 'test-read-secret',
   REPORTS: {
     async get(key, format) {
+      if (
+        Number.isInteger(ioLimits.maxGetsPerRequest) &&
+        currentRequestGetCount >= ioLimits.maxGetsPerRequest
+      ) {
+        throw new Error('simulated-subrequest-limit');
+      }
+
+      currentRequestGetCount++;
+      ioCounters.gets++;
+
       const value = store.get(key);
       if (value == null) return null;
       if (format === 'json') return JSON.parse(value);
@@ -59,10 +117,23 @@ const env = {
     },
 
     async put(key, value) {
+      const bytes = new TextEncoder().encode(String(value)).byteLength;
+      lastPutBytes = bytes;
+
+      if (
+        Number.isInteger(ioLimits.maxPutBytes) &&
+        bytes > ioLimits.maxPutBytes
+      ) {
+        throw new Error('simulated-kv-value-too-large');
+      }
+
+      ioCounters.puts++;
       store.set(key, value);
     },
 
     async list(options = {}) {
+      ioCounters.lists++;
+
       const prefix = options.prefix || '';
       const limit = Number.isInteger(options.limit) && options.limit > 0
         ? options.limit
@@ -87,6 +158,8 @@ const env = {
 };
 
 async function call(path, options = {}) {
+  currentRequestGetCount = 0;
+
   const target = /^https?:\/\//.test(path)
     ? path
     : `https://example.test${path}`;
@@ -112,6 +185,18 @@ async function call(path, options = {}) {
     headers: response.headers,
     text,
     payload
+  };
+}
+
+async function callWithIo(path, options = {}) {
+  const before = snapshotIoCounters();
+  const response = await call(path, options);
+
+  return {
+    response,
+    io: ioDelta(before),
+    requestGets: currentRequestGetCount,
+    lastPutBytes
   };
 }
 
@@ -431,4 +516,102 @@ assert.equal(
   25
 );
 
-console.log('PASS receiver v2.16 compatibility, download artifact, launcher fallback, and size-limit regressions');
+// 7) Realistic-scale scan should avoid single oversized integrity/download invocation.
+seedScan({
+  scanId: 'REALISTIC-SCALE-SCAN',
+  partCount: 1200,
+  payloadSize: 240
+});
+
+setIoLimits({
+  maxGetsPerRequest: 1000,
+  maxPutBytes: 131072
+});
+
+resetIoCounters();
+
+const realisticIntegrity = await callWithIo('/reports/test-read-secret/REALISTIC-SCALE-SCAN/integrity');
+assert.equal(realisticIntegrity.response.status, 413);
+assert.equal(realisticIntegrity.response.payload.integrityStatus, 'window-required');
+assert.equal(realisticIntegrity.io.gets, 1);
+
+const realisticIntegrityWindow1 = await callWithIo(
+  '/reports/test-read-secret/REALISTIC-SCALE-SCAN/integrity?window=1&partStart=1&partLimit=200'
+);
+assert.equal(realisticIntegrityWindow1.response.status, 200);
+assert.equal(realisticIntegrityWindow1.response.payload.mode, 'windowed');
+assert.equal(realisticIntegrityWindow1.response.payload.partStart, 1);
+assert.equal(realisticIntegrityWindow1.response.payload.partEnd, 200);
+assert.equal(realisticIntegrityWindow1.response.payload.hasMore, true);
+assert.equal(realisticIntegrityWindow1.response.payload.integrityStatus, 'verified-window');
+assert.equal(realisticIntegrityWindow1.io.gets, 401);
+
+const realisticIntegrityWindow2 = await callWithIo(
+  '/reports/test-read-secret/REALISTIC-SCALE-SCAN/integrity?window=1&partStart=801&partLimit=400'
+);
+assert.equal(realisticIntegrityWindow2.response.status, 200);
+assert.equal(realisticIntegrityWindow2.response.payload.mode, 'windowed');
+assert.equal(realisticIntegrityWindow2.response.payload.partStart, 801);
+assert.equal(realisticIntegrityWindow2.response.payload.partEnd, 1200);
+assert.equal(realisticIntegrityWindow2.response.payload.hasMore, false);
+assert.equal(realisticIntegrityWindow2.io.gets, 803);
+
+const realisticDownload = await callWithIo('/reports/test-read-secret/REALISTIC-SCALE-SCAN/download');
+assert.equal(realisticDownload.response.status, 200);
+assert.equal(
+  realisticDownload.response.payload.schemaVersion,
+  '30.6.ai-report-browser-download-launcher.1'
+);
+assert.equal(realisticDownload.io.gets, 3);
+assert.equal(realisticDownload.io.puts, 1);
+assert(realisticDownload.lastPutBytes > 0);
+assert(realisticDownload.lastPutBytes <= 131072);
+
+const realisticManifest = await callWithIo(realisticDownload.response.payload.manifestUrl);
+assert.equal(realisticManifest.response.status, 200);
+assert.equal(realisticManifest.response.payload.partCount, 1200);
+assert.equal(realisticManifest.response.payload.chunkCount, 48);
+assert.equal(realisticManifest.io.gets, 1);
+
+let totalChunkGets = 0;
+for (const chunk of realisticManifest.response.payload.chunks) {
+  const chunkResult = await callWithIo(chunk.url);
+  assert.equal(chunkResult.response.status, 200);
+  assert(chunkResult.requestGets <= 51);
+  totalChunkGets += chunkResult.io.gets;
+}
+assert.equal(totalChunkGets, 2448);
+
+// 8) Ingest write amplification should remain bounded and formulaic.
+const measuredScanId = 'FORMULA-INGEST-SCAN';
+const measuredPartCount = 8;
+
+setIoLimits({});
+resetIoCounters();
+
+for (let index = 1; index <= measuredPartCount; index++) {
+  const ack = await ingest({
+    scanId: measuredScanId,
+    placeId: 286090429,
+    gameId: 998877,
+    placeVersion: 1,
+    gameName: 'Formula Scan',
+    partCount: measuredPartCount,
+    partIndex: index,
+    scanStats: index === 1
+      ? { recorded: measuredPartCount, complete: true, profile: 'full' }
+      : undefined,
+    objects: [{
+      path: `Workspace.Formula.Part${index}`,
+      class: 'Part',
+      scanOrdinal: index
+    }]
+  });
+
+  assert.equal(ack.status, 201);
+}
+
+const ingestIo = snapshotIoCounters();
+assert.equal(ingestIo.puts, (measuredPartCount * 2) + 1);
+
+console.log('PASS receiver v2.16 compatibility, launcher fallback, scale limits, and KV IO regressions');
