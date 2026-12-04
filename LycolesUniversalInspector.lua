@@ -1941,6 +1941,10 @@ aiReportExportState = {
     lastArtifactBytes = 0,
     lastDownloadUrl = nil,
     lastError = nil,
+    lastStage = nil,
+    lastDiagnostic = nil,
+    cachedPackage = nil,
+    cachedPackageSignature = nil,
 }
 exportAiReportPackage = nil
 
@@ -1996,6 +2000,10 @@ function refreshAiReportControls(reason)
         aiReportExportState.lastArtifactBytes = 0
         aiReportExportState.lastDownloadUrl = nil
         aiReportExportState.lastError = nil
+        aiReportExportState.lastStage = nil
+        aiReportExportState.lastDiagnostic = nil
+        aiReportExportState.cachedPackage = nil
+        aiReportExportState.cachedPackageSignature = nil
         copyAiReportLink.Text = "COPY REPORT LINK"
     elseif type(aiReportExportState.lastDownloadUrl) == "string" and aiReportExportState.lastDownloadUrl ~= "" then
         copyAiReportLink.Text = "COPY REPORT LINK"
@@ -10772,6 +10780,10 @@ local function inspect(requestType, featureRequest)
     aiReportExportState.lastArtifactBytes = 0
     aiReportExportState.lastDownloadUrl = nil
     aiReportExportState.lastError = nil
+    aiReportExportState.lastStage = nil
+    aiReportExportState.lastDiagnostic = nil
+    aiReportExportState.cachedPackage = nil
+    aiReportExportState.cachedPackageSignature = nil
     refreshAiReportControls("scan-reset")
 
     stopWorkflowRecording("scan-started")
@@ -12615,9 +12627,26 @@ function aiReportDeriveReceiverLinks(scanId)
     return {
         metadataUrl = root .. "/metadata",
         integrityUrl = root .. "/integrity",
+        manifestUrl = root .. "/manifest",
+        downloadUrl = root .. "/download",
         firstPartUrl = root .. "/part-1",
     }, nil
 end
+
+function aiReportRequiredFiles()
+    return {
+        "AI_Instructions.md",
+        "GameOverview.md",
+        "GameplaySystems.json",
+        "ObjectInventory.json",
+        "RuntimeObservations.json",
+        "CapabilityAssessment.json",
+        "InspectionLimitations.md",
+        "ReportManifest.json",
+        "RawEvidence/manifest.json",
+    }
+end
+
 
 function aiReportBuildPackage()
     local okInspection, inspectionError = validateInspectionForAiReportExport()
@@ -12858,17 +12887,7 @@ function aiReportValidatePackage(package)
     if type(package) ~= "table" or type(package.files) ~= "table" then
         return false, "invalid-ai-report-package"
     end
-    local required = {
-        "AI_Instructions.md",
-        "GameOverview.md",
-        "GameplaySystems.json",
-        "ObjectInventory.json",
-        "RuntimeObservations.json",
-        "CapabilityAssessment.json",
-        "InspectionLimitations.md",
-        "ReportManifest.json",
-        "RawEvidence/manifest.json",
-    }
+    local required = aiReportRequiredFiles()
     for _, path in ipairs(required) do
         if type(package.files[path]) ~= "string" or package.files[path] == "" then
             return false, "missing-required-file:" .. path
@@ -12882,6 +12901,52 @@ function aiReportValidatePackage(package)
         if type(package.files[partPath]) ~= "string" then
             return false, "missing-raw-part:" .. tostring(index)
         end
+    end
+    return true, nil
+end
+
+function aiReportValidateDownloadedArtifact(document, expectedParts)
+    if type(document) ~= "table" then
+        return false, "download-artifact-unreadable"
+    end
+    if type(document.files) ~= "table" then
+        return false, "download-artifact-missing-files"
+    end
+    for _, path in ipairs(aiReportRequiredFiles()) do
+        if type(document.files[path]) ~= "string" or document.files[path] == "" then
+            return false, "download-artifact-missing-required-file:" .. path
+        end
+    end
+    if type(expectedParts) == "number" and expectedParts > 0 then
+        for index = 1, expectedParts do
+            local partPath = "RawEvidence/part-" .. string.format("%04d", index) .. ".json"
+            if type(document.files[partPath]) ~= "string" then
+                return false, "download-artifact-missing-raw-part:" .. tostring(index)
+            end
+        end
+    end
+    return true, nil
+end
+
+function aiReportVerifyReadableArtifact(path, expectedBytes)
+    if type(path) ~= "string" or path == "" then
+        return false, "artifact-path-unavailable"
+    end
+    if type(readfile) ~= "function" then
+        return false, "local-read-verification-unavailable"
+    end
+    if type(isfile) == "function" then
+        local okFile, isPresent = pcall(isfile, path)
+        if not okFile or isPresent ~= true then
+            return false, "artifact-file-missing-after-write:" .. path
+        end
+    end
+    local okRead, body = pcall(readfile, path)
+    if not okRead or type(body) ~= "string" then
+        return false, "artifact-file-unreadable:" .. path
+    end
+    if type(expectedBytes) == "number" and expectedBytes >= 0 and #body ~= expectedBytes then
+        return false, "artifact-byte-mismatch:" .. path .. ":" .. tostring(#body) .. ":" .. tostring(expectedBytes)
     end
     return true, nil
 end
@@ -12908,14 +12973,34 @@ function aiReportWriteDirectory(package)
     local totalBytes = 0
     local fileCount = 0
     local keys = aiReportSortedKeys(package.files)
+    local writtenFiles = {}
     for _, relPath in ipairs(keys) do
         local body = package.files[relPath]
-        local okWrite, writeErr = pcall(writefile, root .. "/" .. relPath, body)
+        local fullPath = root .. "/" .. relPath
+        local okWrite, writeErr = pcall(writefile, fullPath, body)
         if not okWrite then
             return nil, "failed-to-write:" .. relPath .. ":" .. tostring(writeErr)
         end
+        writtenFiles[#writtenFiles + 1] = {
+            path = fullPath,
+            bytes = #body,
+        }
         totalBytes = totalBytes + #body
         fileCount = fileCount + 1
+    end
+
+    if type(isfolder) == "function" then
+        local okFolder, folderPresent = pcall(isfolder, root)
+        if not okFolder or folderPresent ~= true then
+            return nil, "artifact-folder-missing-after-write:" .. root
+        end
+    end
+
+    for _, item in ipairs(writtenFiles) do
+        local okVerify, verifyErr = aiReportVerifyReadableArtifact(item.path, item.bytes)
+        if not okVerify then
+            return nil, "post-write-verification-failed:" .. tostring(verifyErr)
+        end
     end
 
     return {
@@ -12923,7 +13008,8 @@ function aiReportWriteDirectory(package)
         path = root,
         bytes = totalBytes,
         fileCount = fileCount,
-        detail = "Saved folder " .. root .. " (" .. tostring(fileCount) .. " files, " .. tostring(totalBytes) .. " bytes)",
+        detail = "Saved folder " .. root .. " (" .. tostring(fileCount) .. " files, " .. tostring(totalBytes)
+            .. " bytes); readability verified",
     }, nil
 end
 
@@ -12945,16 +13031,20 @@ function aiReportWriteSingleFile(package)
     if not okWrite then
         return nil, "failed-to-write-single-file:" .. tostring(writeErr)
     end
+    local okVerify, verifyErr = aiReportVerifyReadableArtifact(filename, #body)
+    if not okVerify then
+        return nil, "post-write-verification-failed:" .. tostring(verifyErr)
+    end
     return {
         mode = "direct-single-file",
         path = filename,
         bytes = #body,
         fileCount = 1,
-        detail = "Saved " .. filename .. " (" .. tostring(#body) .. " bytes)",
+        detail = "Saved " .. filename .. " (" .. tostring(#body) .. " bytes); readability verified",
     }, nil
 end
 
-function aiReportCreateDownloadLink(scanId)
+function aiReportCreateDownloadLink(scanId, expectedParts)
     local links, linkErr = aiReportDeriveReceiverLinks(scanId)
     if not links then
         return nil, linkErr
@@ -12968,25 +13058,58 @@ function aiReportCreateDownloadLink(scanId)
         return nil, "http-request-unavailable-for-link-validation"
     end
 
-    local okRequest, response = pcall(requestFn, {
+    local okMetadata, metadataResponse = pcall(requestFn, {
         Url = links.metadataUrl,
         Method = "GET",
         Headers = { ["Content-Type"] = "application/json" },
     })
-    local statusCode = okRequest and response and tonumber(response.StatusCode) or nil
+    local metadataStatus = okMetadata and metadataResponse and tonumber(metadataResponse.StatusCode) or nil
+    if metadataStatus ~= 200 then
+        return nil, "receiver-metadata-unavailable-http-" .. tostring(metadataStatus or "request-error")
+    end
+
+    local okDownload, response = pcall(requestFn, {
+        Url = links.downloadUrl,
+        Method = "GET",
+        Headers = { ["Content-Type"] = "application/json" },
+    })
+    local statusCode = okDownload and response and tonumber(response.StatusCode) or nil
     if statusCode ~= 200 then
-        return nil, "receiver-metadata-unavailable-http-" .. tostring(statusCode or "request-error")
+        return nil, "receiver-download-unavailable-http-" .. tostring(statusCode or "request-error")
+    end
+    if type(response.Body) ~= "string" or response.Body == "" then
+        return nil, "receiver-download-empty-body"
+    end
+
+    local okDecode, artifact = pcall(function()
+        return HttpService:JSONDecode(response.Body)
+    end)
+    if not okDecode then
+        return nil, "receiver-download-invalid-json"
+    end
+
+    local validArtifact, artifactError = aiReportValidateDownloadedArtifact(artifact, expectedParts)
+    if not validArtifact then
+        return nil, "receiver-download-incomplete:" .. tostring(artifactError)
+    end
+
+    local fileCount = 0
+    if type(artifact.files) == "table" then
+        for _, _ in pairs(artifact.files) do
+            fileCount = fileCount + 1
+        end
     end
 
     return {
-        mode = "secure-download-link",
-        path = links.metadataUrl,
-        bytes = 0,
-        fileCount = 0,
-        downloadUrl = links.metadataUrl,
+        mode = "secure-browser-download",
+        path = links.downloadUrl,
+        bytes = #response.Body,
+        fileCount = fileCount,
+        downloadUrl = links.downloadUrl,
         integrityUrl = links.integrityUrl,
+        manifestUrl = links.manifestUrl,
         firstPartUrl = links.firstPartUrl,
-        detail = "Metadata URL ready: " .. links.metadataUrl,
+        detail = "Browser download URL ready: " .. links.downloadUrl,
     }, nil
 end
 
@@ -13051,57 +13174,100 @@ exportAiReportPackage = function()
 
     aiReportExportState.inProgress = true
     aiReportExportState.lastError = nil
+    aiReportExportState.lastStage = "starting"
+    aiReportExportState.lastDiagnostic = nil
     aiReportExportState.lastDownloadUrl = nil
     refreshAiReportControls()
 
     task.spawn(function()
-        local function failExport(message)
+        local function failExport(stage, code, detail, partialDelivery)
             aiReportExportState.inProgress = false
-            aiReportExportState.lastError = message
-            status.Text = "Export failed: " .. tostring(message)
-            output.Text = "AI report export failed.\nReason: " .. tostring(message)
+            aiReportExportState.lastStage = stage
+            aiReportExportState.lastError = code
+            aiReportExportState.lastDiagnostic = detail
+            status.Text = "Export failed [" .. tostring(stage) .. "]: " .. tostring(code)
+            aiReportExportState.lastDeliveryMode = nil
+            aiReportExportState.lastArtifactPath = nil
+            aiReportExportState.lastArtifactBytes = 0
+            aiReportExportState.lastDownloadUrl = nil
+            local lines = {
+                "AI report export failed.",
+                "- Stage: " .. tostring(stage),
+                "- Code: " .. tostring(code),
+                "- Detail: " .. tostring(detail or "n/a"),
+                "- Snapshot retained: yes (retry does not require reinspection).",
+            }
+            if type(partialDelivery) == "table" then
+                aiReportExportState.lastDeliveryMode = partialDelivery.mode
+                aiReportExportState.lastArtifactPath = partialDelivery.path
+                aiReportExportState.lastArtifactBytes = partialDelivery.bytes or 0
+                aiReportExportState.lastDownloadUrl = nil
+                lines[#lines + 1] = "- Partial payload only: " .. tostring(partialDelivery.mode)
+                lines[#lines + 1] = "- Partial location: " .. tostring(partialDelivery.path)
+                lines[#lines + 1] = "- Partial detail: " .. tostring(partialDelivery.detail or "n/a")
+                lines[#lines + 1] = "- Complete AI report delivery remains unavailable."
+            end
+            output.Text = table.concat(lines, "\n")
             refreshAiReportControls()
         end
 
-        status.Text = "Preparing report..."
-        local package, buildError = aiReportBuildPackage()
-        if not package then
-            failExport(buildError or "package-build-failed")
-            return
+        local packageSignature = tostring(pendingManifest and pendingManifest.scanId or "")
+            .. ":" .. tostring(type(pendingParts) == "table" and #pendingParts or 0)
+        local package = nil
+
+        status.Text = "Preparing report [build]..."
+        if aiReportExportState.cachedPackageSignature == packageSignature
+            and type(aiReportExportState.cachedPackage) == "table" then
+            package = aiReportExportState.cachedPackage
+        else
+            local buildError = nil
+            package, buildError = aiReportBuildPackage()
+            if not package then
+                failExport("build", buildError or "package-build-failed", "Unable to prepare consolidated AI report package")
+                return
+            end
         end
 
-        status.Text = "Consolidating evidence..."
+        status.Text = "Consolidating evidence [build]..."
         task.wait()
 
-        status.Text = "Validating report..."
+        status.Text = "Validating report [validate]..."
         local valid, validationError = aiReportValidatePackage(package)
         if not valid then
-            failExport(validationError or "package-validation-failed")
+            failExport("validate", validationError or "package-validation-failed", "Consolidated package did not satisfy required file contract")
             return
         end
+
+        aiReportExportState.cachedPackage = package
+        aiReportExportState.cachedPackageSignature = packageSignature
 
         local delivery = nil
         local deliveryError = nil
 
-        status.Text = "Saving report..."
+        status.Text = "Saving report [delivery-local]..."
         if type(writefile) == "function" and type(makefolder) == "function" then
             delivery, deliveryError = aiReportWriteDirectory(package)
         elseif type(writefile) == "function" then
             delivery, deliveryError = aiReportWriteSingleFile(package)
+        else
+            deliveryError = "local-file-export-unavailable"
         end
 
         if not delivery then
-            status.Text = "Creating download link..."
-            delivery, deliveryError = aiReportCreateDownloadLink(package.scanId)
+            status.Text = "Preparing browser download [delivery-browser]..."
+            delivery, deliveryError = aiReportCreateDownloadLink(package.scanId, package.summaryPartCount)
         end
 
         if not delivery then
-            status.Text = "Creating clipboard fallback..."
-            delivery, deliveryError = aiReportClipboardFallback(package)
-        end
-
-        if not delivery then
-            failExport(deliveryError or "no-delivery-method-available")
+            status.Text = "Creating partial clipboard diagnostics..."
+            local partialDelivery, partialError = aiReportClipboardFallback(package)
+            if partialDelivery then
+                failExport("delivery", "complete-delivery-unavailable", deliveryError or partialError,
+                    partialDelivery)
+            else
+                failExport("delivery", deliveryError or partialError or "no-delivery-method-available",
+                    "No complete artifact delivery path succeeded")
+            end
             return
         end
 
@@ -13111,25 +13277,30 @@ exportAiReportPackage = function()
         aiReportExportState.lastArtifactBytes = delivery.bytes or 0
         aiReportExportState.lastDownloadUrl = delivery.downloadUrl
         aiReportExportState.lastError = nil
+        aiReportExportState.lastStage = "complete"
+        aiReportExportState.lastDiagnostic = "delivery-ok:" .. tostring(delivery.mode)
 
         local completion = "Export completed"
         if delivery.mode == "direct-local-directory" or delivery.mode == "direct-single-file" then
             completion = completion .. ": " .. tostring(delivery.path)
                 .. " (" .. tostring(delivery.bytes or 0) .. " bytes)"
-        elseif delivery.mode == "secure-download-link" then
+        elseif delivery.mode == "secure-browser-download" then
             completion = completion .. ": " .. tostring(delivery.downloadUrl)
         else
-            completion = completion .. ": clipboard payload copied"
+            completion = completion .. ": " .. tostring(delivery.path)
         end
         status.Text = completion
 
         output.Text = table.concat({
             "AI Report Export",
+            "- Stage: complete",
             "- Summary: " .. tostring(package.summaryLine),
             "- Delivery: " .. tostring(delivery.mode),
             "- Location/URL: " .. tostring(delivery.path),
             "- Bytes: " .. tostring(delivery.bytes or 0),
+            "- File count: " .. tostring(delivery.fileCount or 0),
             (delivery.integrityUrl and ("- Integrity URL: " .. tostring(delivery.integrityUrl)) or "- Integrity URL: n/a"),
+            (delivery.manifestUrl and ("- Receiver manifest URL: " .. tostring(delivery.manifestUrl)) or "- Receiver manifest URL: n/a"),
             "- Detail: " .. tostring(delivery.detail or "completed"),
         }, "\n")
 
@@ -13142,7 +13313,9 @@ do
     local debugApi = {
         buildPackage = aiReportBuildPackage,
         validatePackage = aiReportValidatePackage,
+        validateDownloadedArtifact = aiReportValidateDownloadedArtifact,
         deriveReceiverLinks = aiReportDeriveReceiverLinks,
+        createDownloadLink = aiReportCreateDownloadLink,
     }
     pcall(function()
         LycolesAiReportDebug = debugApi
@@ -13202,11 +13375,20 @@ copy.MouseButton1Click:Connect(function()
         return encodeStage("live-observation-export",exportData)
     end)
     if not ok then
-        status.Text = "Live export failed"
+        status.Text = "Live observation export failed (not full AI report package)"
         return
     end
     local copied=pcall(setclipboard,payload)
-    status.Text = copied and "Copied live observation JSON" or "Copy failed"
+    if copied then
+        status.Text = "Copied live observation JSON (partial diagnostics only)"
+        output.Text = table.concat({
+            "Live observation JSON copied.",
+            "- This payload is not a complete AI report package.",
+            "- Use DOWNLOAD AI REPORT for complete artifact delivery.",
+        }, "\n")
+    else
+        status.Text = "Copy failed"
+    end
 end)
 
 

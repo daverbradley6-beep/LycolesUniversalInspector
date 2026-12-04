@@ -1178,3 +1178,28 @@ Do not stop merely because one implementation commit is complete; finish its tes
     `RuntimeObservations.json`, `CapabilityAssessment.json`, `InspectionLimitations.md`,
     `ReportManifest.json`, and `RawEvidence/` numbered multipart payloads.
 - Runtime harness coverage for AI report export added in `tests/test_ai_report_export_runtime.py` (small/unicode, large fragments, corrupt parts, receiver link derivation).
+
+## Session notes — 2026-11-17 critical DOWNLOAD AI REPORT delivery bugfix
+
+- Root cause identified in inspector export fallback path:
+  - `aiReportCreateDownloadLink` previously treated receiver `/metadata` availability as successful report download.
+  - This allowed metadata-only links to be surfaced as "download" even though no complete AI report artifact was delivered.
+- Delivery correctness requirements reinforced:
+  - complete AI report delivery now requires one of:
+    1) verified local directory export,
+    2) verified local single-file export,
+    3) receiver `/download` artifact that validates against required AI report file contract.
+  - clipboard fallback is now explicit **partial diagnostics only** and is not treated as successful complete report delivery.
+- Added staged export diagnostics in GUI/runtime state:
+  - `build`, `validate`, `delivery-local`, `delivery-browser`, `delivery` failure codes,
+  - retained snapshot/cached package behavior so failed delivery does not require reinspection.
+- Added post-write verification safeguards:
+  - local export success now requires readable artifact verification (`readfile` + optional `isfile`) and byte-count consistency checks.
+- Added receiver worker browser-download route:
+  - `GET /reports/{READ_KEY}/{SCAN_ID}/download`
+  - returns attachment-style JSON (`30.6.ai-report-browser-download.1`) containing required AI-report files + raw multipart evidence.
+- Testing reminders:
+  - keep runtime Luau harness coverage for metadata-only rejection,
+  - include large-part-count (1200+) complete artifact validation,
+  - keep static regression checks asserting partial observation copy path is not conflated with full AI report export.
+

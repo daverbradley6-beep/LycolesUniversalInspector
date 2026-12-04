@@ -3674,3 +3674,80 @@ Implemented a standalone inspection export path in `LycolesUniversalInspector.lu
 
 - Live Roblox/Potassium execution of the new button still requires user-side runtime validation.
 - In this sandbox, download-link fallback can be generated only when receiver upload is already acknowledged.
+
+### Critical bugfix — DOWNLOAD AI REPORT delivered metadata-only output instead of complete artifact (2026-11-17)
+
+#### Reported live failure
+
+- Live Potassium test of commit `bf16fd7809fb9c51870616f8fbf6acf1bb6ed433` did not yield a complete downloadable AI report.
+- User-observed payload was a `dynamic-observations` export (`schemaVersion: 30.6.live-observation-export.1`, ~13.3 MB, 1207 referenced parts), which is valid for observation overlays but not the full consolidated AI report package.
+
+#### Root cause
+
+- `aiReportCreateDownloadLink` treated receiver `GET /reports/{READ_KEY}/{SCAN_ID}/metadata` availability as successful report delivery and surfaced that metadata URL as a download link.
+- This allowed metadata-only receiver state to be represented as download success.
+- Clipboard fallback was also reported as completion even though it intentionally omits full raw evidence.
+
+#### Fixes implemented
+
+1. **Stage-specific diagnostics and non-destructive retry behavior**
+   - Added explicit stage codes (`build`, `validate`, `delivery-local`, `delivery-browser`, `delivery`) and detailed failure output.
+   - Added `aiReportExportState.lastStage`, `lastDiagnostic`, and cached-package signature reuse.
+   - Failed delivery now explicitly states snapshot retention and retry without reinspection.
+
+2. **Verified local artifact writes**
+   - Added post-write verification (`readfile` + optional `isfile`) for both directory and single-file local exports.
+   - Export success now requires readable, byte-consistent artifacts.
+
+3. **Complete browser-download contract**
+   - Added receiver URL derivation for `/download` and `/manifest`.
+   - `aiReportCreateDownloadLink` now validates `/download` payload JSON and required file contract using `aiReportValidateDownloadedArtifact`.
+   - Metadata-only responses are rejected as incomplete.
+
+4. **Partial fallback no longer treated as success**
+   - Clipboard fallback remains available for diagnostics, but export is marked failed with `complete-delivery-unavailable` when no complete delivery path succeeds.
+   - Output clearly labels clipboard data as partial and non-equivalent to complete AI report download.
+
+5. **Explicit distinction between observation export and full AI report**
+   - COPY JSON path now states partial-only semantics and writes explicit output disclaimer:
+     - not a complete AI report package,
+     - use DOWNLOAD AI REPORT for complete artifact delivery.
+
+6. **Receiver browser-download endpoint**
+   - Added `GET /reports/{READ_KEY}/{SCAN_ID}/download` in `receiver/cloudflare-worker.js`.
+   - Endpoint reconstructs a complete report artifact payload (`30.6.ai-report-browser-download.1`) including required AI report files and all `RawEvidence/part-XXXX.json` entries.
+
+#### Tests added/updated
+
+- Updated `tests/test_ai_report_export_runtime.py`:
+  - verifies new receiver link includes `/download`,
+  - rejects metadata-only download payloads,
+  - validates large complete artifact path (1207 raw parts).
+- Updated `tests/test_inspector_ui.py`:
+  - staged status messages,
+  - secure-browser-download mode expectation,
+  - partial-observation copy disclaimers,
+  - complete-delivery-unavailable failure contract.
+- Added `tests/test_receiver_worker_download.py`:
+  - static route/contract checks for receiver `/download` endpoint and required artifact fields.
+
+#### Validation executed
+
+- Targeted impacted tests:
+  - `python3 -m pytest -q tests/test_ai_report_export_runtime.py tests/test_inspector_ui.py`
+  - **69 passed**
+- Receiver worker download regression:
+  - `python3 -m pytest -q tests/test_receiver_worker_download.py`
+  - **2 passed**
+- Luau syntax/parsing regression:
+  - `node --test tests/test_luau_syntax.mjs`
+  - **4 passed**
+- Full project regression:
+  - `python3 -m pytest -q`
+  - **1786 passed, 17 skipped, 79 subtests passed**
+
+#### Live-test status
+
+- Live Roblox/Potassium re-validation was **not** executed in this sandbox.
+- User-side live retest is required after loading the new commit and (if browser fallback is needed) deploying updated receiver worker route `/download`.
+

@@ -41,6 +41,198 @@ async function inspect(env, scanId, partCount) {
     complete,integrityStatus:!complete?"incomplete":duplicates.length?"duplicates-detected":"verified",
     note:"Object uniqueness uses path plus scanOrdinal; client-visible evidence is not server proof."};
 }
+
+const padPart = index => String(index).padStart(4, "0");
+const bytes = text => (typeof text === "string"
+  ? new TextEncoder().encode(text).byteLength
+  : 0);
+const knownLimitationsFor = part => {
+  const values = [];
+  if(Array.isArray(part?.diagnostics?.knownLimitations))
+    values.push(...part.diagnostics.knownLimitations.filter(x=>typeof x==="string"&&x));
+  if(Array.isArray(part?.automationDiagnostics?.limitations))
+    values.push(...part.automationDiagnostics.limitations.filter(x=>typeof x==="string"&&x));
+  if(!values.length) values.push("Receiver reconstruction used multipart evidence only.");
+  return Array.from(new Set(values));
+};
+
+async function buildDownloadArtifact(env, scanId, metadata) {
+  const partCount = Number(metadata?.partCount);
+  if(!Number.isInteger(partCount) || partCount < 1 || partCount > 2000)
+    return {status:400, payload:{error:"Invalid part count"}};
+
+  const [integrity, partBodies] = await Promise.all([
+    inspect(env, scanId, partCount),
+    Promise.all(Array.from({length:partCount}, (_, i) =>
+      env.REPORTS.get("scan:" + scanId + ":part:" + (i + 1))))
+  ]);
+
+  const missingParts = [];
+  const parsedParts = [];
+  for(let i = 0; i < partBodies.length; i++) {
+    const body = partBodies[i];
+    if(typeof body !== "string" || !body) {
+      missingParts.push(i + 1);
+      continue;
+    }
+    try { parsedParts.push(JSON.parse(body)); }
+    catch {
+      return {status:500, payload:{error:"Stored part JSON is unreadable", partIndex:i + 1}};
+    }
+  }
+
+  if(missingParts.length)
+    return {status:409, payload:{error:"Scan parts missing", missingParts}};
+  if(!integrity?.complete)
+    return {status:409, payload:{error:"Receiver integrity incomplete", integrity}};
+
+  const first = parsedParts[0] || {};
+  const objects = [];
+  let interactionHistoryChunks = 0;
+  let interactionDiagnosticsChunks = 0;
+  const featureEvidence = {};
+  const featureReadiness = {};
+
+  for(const part of parsedParts) {
+    if(Array.isArray(part.objects)) objects.push(...part.objects);
+    if(Array.isArray(part.interactionHistoryChunk)) interactionHistoryChunks += 1;
+    if(Array.isArray(part.interactionDiagnosticsChunk)) interactionDiagnosticsChunks += 1;
+    if(part && typeof part.featureEvidence === "object" && !Array.isArray(part.featureEvidence))
+      Object.assign(featureEvidence, part.featureEvidence);
+    if(part && typeof part.featureReadiness === "object" && !Array.isArray(part.featureReadiness))
+      Object.assign(featureReadiness, part.featureReadiness);
+  }
+
+  const systems = Object.keys(featureEvidence).sort().map(systemId => ({
+    systemId,
+    status: featureEvidence[systemId]?.status || "candidate-needs-verification",
+    confidenceClass: featureEvidence[systemId]?.confidence || "candidate-inferred-from-static-evidence",
+    readinessRecord: (featureReadiness && typeof featureReadiness[systemId] === "object")
+      ? featureReadiness[systemId]
+      : {},
+    note: "Receiver reconstruction from uploaded evidence; server-authority remains unverified",
+  }));
+
+  const knownLimitations = knownLimitationsFor(first);
+  const instructions = [
+    "# Lycoles AI Report Instructions",
+    "",
+    "This receiver-generated package was reconstructed from uploaded multipart evidence.",
+    "Do not assume server authority or hidden remotes beyond explicit evidence.",
+    "",
+  ].join("\n");
+  const overview = [
+    "# Game Overview",
+    "",
+    "- Place ID: " + String(metadata.placeId ?? first.placeId ?? "unknown"),
+    "- Scan ID: " + String(scanId),
+    "- Multipart parts: " + String(partCount),
+    "- Objects indexed: " + String(objects.length),
+    "- Integrity status: " + String(integrity.integrityStatus || "unknown"),
+    "- Receiver note: this bundle is evidence-backed and excludes server internals",
+    "",
+  ].join("\n");
+  const limitations = [
+    "# Inspection Limitations",
+    "",
+    ...knownLimitations.map(item => "- " + item),
+    "- Receiver integrity verifies stored multipart consistency only.",
+    "- Gameplay implementation validity still requires live Roblox verification.",
+  ].join("\n");
+
+  const runtimeObservations = {
+    schemaVersion: "30.6.ai-report.runtime-observations.1",
+    generatedAt: new Date().toISOString(),
+    interactionHistoryChunks,
+    interactionDiagnosticsChunks,
+    note: "Full chunk payloads remain in RawEvidence/part-*.json",
+  };
+  const objectInventory = {
+    schemaVersion: "30.6.ai-report.object-inventory.1",
+    generatedAt: new Date().toISOString(),
+    objectCount: objects.length,
+    objects,
+  };
+  const gameplaySystems = {
+    schemaVersion: "30.6.ai-report.gameplay-systems.1",
+    generatedAt: new Date().toISOString(),
+    systems,
+    featureEvidence,
+    featureReadiness,
+  };
+  const capabilityAssessment = {
+    schemaVersion: "30.6.ai-report.capability-assessment.1",
+    generatedAt: new Date().toISOString(),
+    readinessSummary: {
+      discovered: systems.filter(x => x.readinessRecord?.discovered === true).length,
+      observed: systems.filter(x => x.readinessRecord?.observed === true).length,
+      observedStateChange: systems.filter(x => x.readinessRecord?.observedStateChange === true).length,
+      tested: systems.filter(x => x.readinessRecord?.tested === true).length,
+      implemented: systems.filter(x => x.readinessRecord?.implemented === true).length,
+    },
+    note: "Capabilities are evidence-backed client observations only",
+  };
+
+  const files = {
+    "AI_Instructions.md": instructions,
+    "GameOverview.md": overview,
+    "GameplaySystems.json": JSON.stringify(gameplaySystems),
+    "ObjectInventory.json": JSON.stringify(objectInventory),
+    "RuntimeObservations.json": JSON.stringify(runtimeObservations),
+    "CapabilityAssessment.json": JSON.stringify(capabilityAssessment),
+    "InspectionLimitations.md": limitations,
+    "RawEvidence/manifest.json": JSON.stringify({metadata, integrity}),
+  };
+  for(let i = 1; i <= partCount; i++)
+    files["RawEvidence/part-" + padPart(i) + ".json"] = partBodies[i - 1];
+
+  const fileEntries = Object.keys(files).sort().map(path => ({path, bytes: bytes(files[path])}));
+  const totalBytes = fileEntries.reduce((sum, item) => sum + item.bytes, 0);
+  const reportManifest = {
+    schemaVersion: "30.6.ai-report-package.1",
+    generatedAt: new Date().toISOString(),
+    inspectorVersion: first.version || "receiver-reconstruction",
+    game: {
+      gameName: first.gameName || null,
+      placeId: metadata.placeId ?? first.placeId ?? null,
+      scanId,
+      inspectedAt: first.inspectedAt || null,
+    },
+    inspection: {
+      expectedParts: partCount,
+      objectCount: objects.length,
+      interactionHistoryChunks,
+      interactionDiagnosticsChunks,
+      scanComplete: integrity.complete === true,
+      scanProfile: first.scanStats?.profile || null,
+    },
+    provenance: {
+      sourceMode: "receiver-multipart-download",
+      sourcePartCount: partCount,
+    },
+    files: fileEntries,
+    totalBytes,
+    summaryOmissions: [
+      "Reconstructed from receiver multipart evidence",
+      "Server-authority outcomes remain unverified",
+    ],
+  };
+  files["ReportManifest.json"] = JSON.stringify(reportManifest);
+
+  return {
+    status: 200,
+    payload: {
+      schemaVersion: "30.6.ai-report-browser-download.1",
+      generatedAt: new Date().toISOString(),
+      scanId,
+      placeId: metadata.placeId ?? first.placeId ?? null,
+      manifest: reportManifest,
+      files,
+      integrity,
+    },
+  };
+}
+
 export default {
  async fetch(request,env) {
   const url=new URL(request.url), p=url.pathname.split("/").filter(Boolean);
@@ -104,6 +296,20 @@ export default {
     if(!meta)return respond({error:"Scan not found"},404);
     return respond({metadata:meta,integrity:await inspect(env,p[2],meta.partCount)});
    }
+    if(p.length===4 && p[3]==="download") {
+     const meta=await env.REPORTS.get("scan:"+p[2]+":meta","json");
+     if(!meta)return respond({error:"Scan not found"},404);
+     const result=await buildDownloadArtifact(env,p[2],meta);
+     if(result.status!==200) return respond(result.payload,result.status);
+     return new Response(JSON.stringify(result.payload),{
+       headers:{
+         "content-type":"application/json",
+         "cache-control":"no-store",
+         "content-disposition":"attachment; filename=\"Lycoles_AI_Report_"+p[2]+".json\""
+       }
+     });
+    }
+
    if(p.length===4 && /^part-[0-9]+$/.test(p[3])) {
     const key="scan:"+p[2]+":part:"+Number(p[3].slice(5));
     const [part,partSha256]=await Promise.all([

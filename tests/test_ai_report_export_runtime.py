@@ -37,7 +37,18 @@ def run_luau_harness(body: str) -> str:
             lastArtifactBytes = 0,
             lastDownloadUrl = nil,
             lastError = nil,
+            lastStage = nil,
+            lastDiagnostic = nil,
+            cachedPackage = nil,
+            cachedPackageSignature = nil,
         }}
+        local uploadState = {{
+            expectedParts = 0,
+            acknowledgedParts = 0,
+        }}
+        local syn = nil
+        local http_request = nil
+        local request = nil
 
         local function refreshAiReportControls() end
         local function refreshGeneratedHandoff() end
@@ -328,10 +339,83 @@ class AiReportExportRuntimeTests(unittest.TestCase):
             if not links then error("link-failed:" .. tostring(err)) end
             print(links.metadataUrl)
             print(links.integrityUrl)
+            print(links.downloadUrl)
             """
         )
         self.assertIn("https://receiver.example/reports/READ_KEY_123/scan-link-1/metadata", out)
         self.assertIn("https://receiver.example/reports/READ_KEY_123/scan-link-1/integrity", out)
+        self.assertIn("https://receiver.example/reports/READ_KEY_123/scan-link-1/download", out)
+
+
+    def test_create_download_link_rejects_metadata_only_payload(self):
+        out = run_luau_harness(
+            """
+            endpoint = "https://receiver.example/ingest/READ_KEY_123"
+            uploadState.expectedParts = 2
+            uploadState.acknowledgedParts = 2
+            register_decode("metadata-only", {metadata = {scanId = "scan-link-2"}})
+            request = function(config)
+                if config.Url:find("/metadata", 1, true) then
+                    return {StatusCode = 200, Body = "metadata-ok"}
+                end
+                if config.Url:find("/download", 1, true) then
+                    return {StatusCode = 200, Body = "metadata-only"}
+                end
+                return {StatusCode = 404, Body = "not-found"}
+            end
+            local api = (type(_G) == "table" and _G.LycolesAiReportDebug) or LycolesAiReportDebug
+            if type(api) ~= "table" then error("missing-debug-api") end
+            local delivery, err = api.createDownloadLink("scan-link-2", 2)
+            if delivery ~= nil then error("expected-failure") end
+            print(tostring(err or "none"))
+            """
+        )
+        self.assertIn("receiver-download-incomplete:download-artifact-missing-files", out)
+
+    def test_create_download_link_accepts_large_complete_artifact(self):
+        out = run_luau_harness(
+            """
+            endpoint = "https://receiver.example/ingest/READ_KEY_123"
+            uploadState.expectedParts = 1207
+            uploadState.acknowledgedParts = 1207
+
+            local files = {
+                ["AI_Instructions.md"] = "ok",
+                ["GameOverview.md"] = "ok",
+                ["GameplaySystems.json"] = "{}",
+                ["ObjectInventory.json"] = "{}",
+                ["RuntimeObservations.json"] = "{}",
+                ["CapabilityAssessment.json"] = "{}",
+                ["InspectionLimitations.md"] = "ok",
+                ["ReportManifest.json"] = "{}",
+                ["RawEvidence/manifest.json"] = "{}",
+            }
+            for index = 1, 1207 do
+                files["RawEvidence/part-" .. string.format("%04d", index) .. ".json"] = "{}"
+            end
+            register_decode("download-artifact-complete", {files = files})
+
+            request = function(config)
+                if config.Url:find("/metadata", 1, true) then
+                    return {StatusCode = 200, Body = "metadata-ok"}
+                end
+                if config.Url:find("/download", 1, true) then
+                    return {StatusCode = 200, Body = "download-artifact-complete"}
+                end
+                return {StatusCode = 404, Body = "not-found"}
+            end
+
+            local api = (type(_G) == "table" and _G.LycolesAiReportDebug) or LycolesAiReportDebug
+            if type(api) ~= "table" then error("missing-debug-api") end
+            local delivery, err = api.createDownloadLink("scan-large-download", 1207)
+            if not delivery then error("link-failed:" .. tostring(err)) end
+            print(delivery.mode, delivery.fileCount)
+            print(delivery.downloadUrl)
+            """
+        )
+        self.assertIn("secure-browser-download", out)
+        self.assertIn("\t1216", out)
+        self.assertIn("https://receiver.example/reports/READ_KEY_123/scan-large-download/download", out)
 
 
 if __name__ == "__main__":
