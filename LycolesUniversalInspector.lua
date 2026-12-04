@@ -1677,7 +1677,8 @@ end)
 local scan = button("SCAN", 12)
 local copy = button("COPY JSON", 136)
 local save = button("SAVE REPORT", 260)
-local close = button("CLOSE", 384)
+downloadAiReport = button("DOWNLOAD AI REPORT", 384)
+local close = button("CLOSE", 508)
 local watchToggle = create("TextButton", {
     Text = "WATCH: ON", Size = UDim2.fromOffset(116, 28),
     Position = UDim2.fromOffset(384, 104),
@@ -1770,14 +1771,28 @@ local send = create("TextButton", {
 
 local automatic = create("TextButton", {
     Name = "OpenGeneratorButton",
-    Size = UDim2.fromOffset(168, 40),
-    Position = UDim2.fromOffset(292, 52),
+    Size = UDim2.fromOffset(226, 40),
+    Position = UDim2.fromOffset(234, 52),
     Text = "OPEN GENERATOR",
     TextColor3 = Color3.new(1, 1, 1),
     TextTruncate = Enum.TextTruncate.AtEnd,
     TextWrapped = false,
     BackgroundColor3 = Color3.fromRGB(72, 92, 116),
     BorderSizePixel = 2
+}, config)
+
+copyAiReportLink = create("TextButton", {
+    Name = "CopyAiReportLinkButton",
+    Size = UDim2.fromOffset(146, 40),
+    Position = UDim2.fromOffset(314, 98),
+    Text = "COPY REPORT LINK",
+    TextColor3 = Color3.fromRGB(190, 190, 190),
+    TextTruncate = Enum.TextTruncate.AtEnd,
+    TextWrapped = false,
+    BackgroundColor3 = Color3.fromRGB(68, 68, 68),
+    BorderSizePixel = 2,
+    Active = false,
+    AutoButtonColor = false
 }, config)
 
 local generatedScriptPane = create("ScrollingFrame", {
@@ -1835,6 +1850,7 @@ local generatedCodeOutput = create("TextBox", {
 scan.Parent = inspectorPane
 copy.Parent = inspectorPane
 save.Parent = inspectorPane
+downloadAiReport.Parent = inspectorPane
 close.Parent = inspectorPane
 status.Parent = inspectorPane
 queueLabel.Parent = inspectorPane
@@ -1843,33 +1859,38 @@ config.Parent = inspectorPane
 watchToggle.Parent = automationPane
 interactionToggle.Parent = automationPane
 
-scan.Size = UDim2.fromOffset(110, 38)
-copy.Size = UDim2.fromOffset(110, 38)
-save.Size = UDim2.fromOffset(110, 38)
-close.Size = UDim2.fromOffset(110, 38)
+scan.Size = UDim2.fromOffset(80, 38)
+copy.Size = UDim2.fromOffset(80, 38)
+save.Size = UDim2.fromOffset(80, 38)
+downloadAiReport.Size = UDim2.fromOffset(130, 38)
+close.Size = UDim2.fromOffset(88, 38)
 scan.Position = UDim2.fromOffset(8, 8)
-copy.Position = UDim2.fromOffset(124, 8)
-save.Position = UDim2.fromOffset(240, 8)
-close.Position = UDim2.fromOffset(356, 8)
+copy.Position = UDim2.fromOffset(92, 8)
+save.Position = UDim2.fromOffset(176, 8)
+downloadAiReport.Position = UDim2.fromOffset(260, 8)
+close.Position = UDim2.fromOffset(394, 8)
 status.Size = UDim2.fromOffset(474, 50)
 status.Position = UDim2.fromOffset(8, 44)
 queueLabel.Size = UDim2.fromOffset(474, 18)
 queueLabel.Position = UDim2.fromOffset(8, 96)
-output.Size = UDim2.fromOffset(474, 120)
+output.Size = UDim2.fromOffset(474, 84)
 output.Position = UDim2.fromOffset(8, 118)
-config.Size = UDim2.fromOffset(474, 108)
-config.Position = UDim2.fromOffset(8, 244)
+config.Size = UDim2.fromOffset(474, 144)
+config.Position = UDim2.fromOffset(8, 208)
 url.Size = UDim2.fromOffset(446, 30)
 url.Position = UDim2.fromOffset(14, 8)
-send.Size = UDim2.fromOffset(278, 40)
+send.Size = UDim2.fromOffset(214, 40)
 send.Position = UDim2.fromOffset(14, 52)
-automatic.Size = UDim2.fromOffset(168, 40)
-automatic.Position = UDim2.fromOffset(292, 52)
+automatic.Size = UDim2.fromOffset(226, 40)
+automatic.Position = UDim2.fromOffset(234, 52)
+copyAiReportLink.Size = UDim2.fromOffset(146, 40)
+copyAiReportLink.Position = UDim2.fromOffset(314, 98)
 watchToggle.Size = UDim2.fromOffset(220, 30)
 
 scan.ZIndex = 4
 copy.ZIndex = 4
 save.ZIndex = 4
+downloadAiReport.ZIndex = 4
 close.ZIndex = 4
 status.ZIndex = 4
 queueLabel.ZIndex = 4
@@ -1878,6 +1899,7 @@ config.ZIndex = 4
 url.ZIndex = 4
 send.ZIndex = 4
 automatic.ZIndex = 4
+copyAiReportLink.ZIndex = 4
 watchToggle.ZIndex = 4
 interactionToggle.ZIndex = 4
 
@@ -1911,6 +1933,77 @@ generatedScriptTab.MouseButton1Click:Connect(function()
     end
 end)
 showGeneratedScriptPane("inspector")
+
+aiReportExportState = {
+    inProgress = false,
+    lastDeliveryMode = nil,
+    lastArtifactPath = nil,
+    lastArtifactBytes = 0,
+    lastDownloadUrl = nil,
+    lastError = nil,
+}
+exportAiReportPackage = nil
+
+function validateInspectionForAiReportExport()
+    if type(pendingManifest) ~= "table" then
+        return false, "No inspection snapshot is available yet. Run SCAN first."
+    end
+    if type(pendingManifest.scanStats) == "table" and pendingManifest.scanStats.complete ~= true then
+        return false, "Snapshot is partial. Run a complete scan before AI report export."
+    end
+    if type(pendingManifest.scanId) ~= "string" or pendingManifest.scanId == "" then
+        return false, "Inspection snapshot is missing scan identity."
+    end
+    if type(pendingParts) ~= "table" or #pendingParts == 0 then
+        return false, "Inspection parts are missing. Complete a scan before export."
+    end
+    for index, part in ipairs(pendingParts) do
+        if type(part) ~= "string" or #part == 0 or #part > MAX_PART_BYTES then
+            return false, "Inspection part " .. tostring(index) .. " is invalid for export."
+        end
+    end
+    return true, nil
+end
+
+function setButtonEnabled(button, enabled, activeColor)
+    if not button then return end
+    button.Active = enabled == true
+    button.AutoButtonColor = enabled == true
+    if enabled == true then
+        button.BackgroundColor3 = activeColor
+        button.TextColor3 = Color3.fromRGB(255, 255, 255)
+    else
+        button.BackgroundColor3 = Color3.fromRGB(68, 68, 68)
+        button.TextColor3 = Color3.fromRGB(190, 190, 190)
+    end
+end
+
+function refreshAiReportControls(reason)
+    local ready = select(1, validateInspectionForAiReportExport())
+    setButtonEnabled(downloadAiReport, ready and not aiReportExportState.inProgress, Color3.fromRGB(54, 124, 86))
+    setButtonEnabled(copyAiReportLink,
+        type(aiReportExportState.lastDownloadUrl) == "string" and aiReportExportState.lastDownloadUrl ~= "",
+        Color3.fromRGB(74, 98, 126)
+    )
+    if aiReportExportState.inProgress then
+        downloadAiReport.Text = "DOWNLOAD AI REPORT (WORKING...)"
+    else
+        downloadAiReport.Text = "DOWNLOAD AI REPORT"
+    end
+    if reason == "scan-reset" then
+        aiReportExportState.lastDeliveryMode = nil
+        aiReportExportState.lastArtifactPath = nil
+        aiReportExportState.lastArtifactBytes = 0
+        aiReportExportState.lastDownloadUrl = nil
+        aiReportExportState.lastError = nil
+        copyAiReportLink.Text = "COPY REPORT LINK"
+    elseif type(aiReportExportState.lastDownloadUrl) == "string" and aiReportExportState.lastDownloadUrl ~= "" then
+        copyAiReportLink.Text = "COPY REPORT LINK"
+    else
+        copyAiReportLink.Text = "COPY REPORT LINK"
+    end
+end
+
 local function refreshGeneratedHandoff(phase)
     if not pendingManifest then return end
     local requestText=pendingManifest.featureRequest
@@ -1958,6 +2051,7 @@ local function refreshGeneratedHandoff(phase)
         .."; integrity unverified"
         .."\n"..downstreamLine
         .."\nGeneration: offline compilation/validation pending; gameplay unverified"
+    refreshAiReportControls()
 end
 
 do
@@ -3801,6 +3895,7 @@ _G.LycolesInspectorClose = function()
     generationUi.backendContract = nil
     _G.LycolesGenerationUi = nil
     _G.LycolesGenerationSession = nil
+    _G.LycolesAiReportDebug = nil
     gui:Destroy()
 end
 
@@ -10672,6 +10767,13 @@ local function inspect(requestType, featureRequest)
         end
     end
 
+    aiReportExportState.lastDeliveryMode = nil
+    aiReportExportState.lastArtifactPath = nil
+    aiReportExportState.lastArtifactBytes = 0
+    aiReportExportState.lastDownloadUrl = nil
+    aiReportExportState.lastError = nil
+    refreshAiReportControls("scan-reset")
+
     stopWorkflowRecording("scan-started")
     observerStats.scanInvocationCount = observerStats.scanInvocationCount + 1
     observerStats.scanRequestType = requestType == "startup-baseline" and "startup-baseline"
@@ -12227,6 +12329,832 @@ task.spawn(function()
         end
     end
 end)
+
+do
+function aiReportSortedKeys(map)
+    local keys = {}
+    if type(map) ~= "table" then return keys end
+    for key, _ in pairs(map) do
+        if type(key) == "string" then keys[#keys + 1] = key end
+    end
+    table.sort(keys)
+    return keys
+end
+
+function aiReportMarkdownBulletList(values, emptyMessage)
+    if type(values) ~= "table" or #values == 0 then
+        return "- " .. tostring(emptyMessage or "None recorded")
+    end
+    local lines = {}
+    for _, value in ipairs(values) do
+        lines[#lines + 1] = "- " .. tostring(value)
+    end
+    return table.concat(lines, "\n")
+end
+
+function aiReportSafeComponent(value, fallback)
+    local text = tostring(value or "")
+    text = text:gsub("[^%w%-_]", "_")
+    text = text:gsub("_+", "_")
+    if text == "" then text = fallback or "unknown" end
+    if #text > 80 then text = text:sub(1, 80) end
+    return text
+end
+
+function aiReportDecodePendingParts()
+    local expectedParts = type(pendingParts) == "table" and #pendingParts or 0
+    if expectedParts <= 0 then
+        return nil, "no-inspection-parts"
+    end
+
+    local decoded = {
+        scanId = nil,
+        placeId = nil,
+        partCount = expectedParts,
+        parts = {},
+        objects = {},
+        duplicateObjectIdentities = 0,
+        totalPartBytes = 0,
+        interactionHistoryChunks = {},
+        interactionDiagnosticsChunks = {},
+    }
+
+    local objectIdentitySeen = {}
+
+    for index, body in ipairs(pendingParts) do
+        if type(body) ~= "string" or body == "" then
+            return nil, "invalid-part-body-" .. tostring(index)
+        end
+        decoded.totalPartBytes = decoded.totalPartBytes + #body
+        local okDecode, payload = pcall(function()
+            return HttpService:JSONDecode(body)
+        end)
+        if not okDecode or type(payload) ~= "table" then
+            return nil, "invalid-part-json-" .. tostring(index)
+        end
+        if payload.partIndex ~= index or payload.partCount ~= expectedParts then
+            return nil, "part-order-mismatch-" .. tostring(index)
+        end
+        if type(payload.scanId) ~= "string" or payload.scanId == "" then
+            return nil, "missing-part-scan-id-" .. tostring(index)
+        end
+        if decoded.scanId == nil then
+            decoded.scanId = payload.scanId
+        elseif decoded.scanId ~= payload.scanId then
+            return nil, "scan-id-mismatch-" .. tostring(index)
+        end
+
+        if decoded.placeId == nil and type(payload.placeId) == "number" then
+            decoded.placeId = payload.placeId
+        elseif type(payload.placeId) == "number" and decoded.placeId ~= payload.placeId then
+            return nil, "place-id-mismatch-" .. tostring(index)
+        end
+
+        local objectCount = 0
+        if type(payload.objects) == "table" then
+            for _, obj in ipairs(payload.objects) do
+                if type(obj) == "table" then
+                    objectCount = objectCount + 1
+                    decoded.objects[#decoded.objects + 1] = obj
+                    local identityKey = tostring(obj.path or "") .. "|" .. tostring(obj.class or "")
+                        .. "|" .. tostring(obj.category or "")
+                    if objectIdentitySeen[identityKey] then
+                        decoded.duplicateObjectIdentities = decoded.duplicateObjectIdentities + 1
+                    else
+                        objectIdentitySeen[identityKey] = true
+                    end
+                end
+            end
+        end
+
+        if type(payload.interactionHistoryChunk) == "table" and #payload.interactionHistoryChunk > 0 then
+            decoded.interactionHistoryChunks[#decoded.interactionHistoryChunks + 1] = {
+                partIndex = index,
+                start = tonumber(payload.interactionHistoryStart) or 1,
+                itemCount = #payload.interactionHistoryChunk,
+            }
+        end
+        if type(payload.interactionDiagnosticsChunk) == "table" and #payload.interactionDiagnosticsChunk > 0 then
+            local sample = payload.interactionDiagnosticsChunk[1]
+            decoded.interactionDiagnosticsChunks[#decoded.interactionDiagnosticsChunks + 1] = {
+                partIndex = index,
+                chunkKey = payload.interactionDiagnosticsChunkKey,
+                start = tonumber(payload.interactionDiagnosticsChunkStart) or 1,
+                itemCount = #payload.interactionDiagnosticsChunk,
+                chunkKind = type(sample) == "table" and sample.chunkKind or nil,
+                schemaVersion = type(sample) == "table" and sample.schemaVersion or nil,
+            }
+        end
+
+        decoded.parts[#decoded.parts + 1] = {
+            partIndex = index,
+            bytes = #body,
+            objectCount = objectCount,
+            hasMetadata = type(payload.scanStats) == "table",
+        }
+    end
+
+    if decoded.scanId == nil then
+        return nil, "scan-id-unavailable"
+    end
+    if decoded.placeId == nil then
+        decoded.placeId = game.PlaceId
+    end
+    return decoded, nil
+end
+
+function aiReportBuildSystems(featureEvidence, featureReadiness)
+    local systems = {}
+    local observedSystems = {}
+
+    if type(featureEvidence) ~= "table" then featureEvidence = {} end
+    if type(featureReadiness) ~= "table" then featureReadiness = {} end
+
+    local keys = {}
+    local seen = {}
+    for name, _ in pairs(featureEvidence) do
+        if type(name) == "string" and name ~= "" and not seen[name] then
+            seen[name] = true
+            keys[#keys + 1] = name
+        end
+    end
+    for name, _ in pairs(featureReadiness) do
+        if type(name) == "string" and name ~= "" and not seen[name] then
+            seen[name] = true
+            keys[#keys + 1] = name
+        end
+    end
+    table.sort(keys)
+
+    for _, name in ipairs(keys) do
+        local evidence = type(featureEvidence[name]) == "table" and featureEvidence[name] or {}
+        local readiness = type(featureReadiness[name]) == "table" and featureReadiness[name] or {}
+        local observedStateChange = readiness.observedStateChange == true
+        local observed = readiness.observed == true
+        local discovered = readiness.discovered == true
+
+        local confidenceClass = "candidate-inferred-from-static-evidence"
+        if observedStateChange then
+            confidenceClass = "observed-client-state-change"
+        elseif observed then
+            confidenceClass = "observed-client-interaction"
+        elseif not discovered then
+            confidenceClass = "not-observed"
+        end
+
+        if observed or observedStateChange then
+            observedSystems[#observedSystems + 1] = name
+        end
+
+        systems[#systems + 1] = {
+            systemId = name,
+            status = tostring(evidence.status or readiness.readiness or "candidate-needs-verification"),
+            confidence = tostring(evidence.confidence or "not-classified"),
+            confidenceClass = confidenceClass,
+            observed = observed,
+            observedStateChange = observedStateChange,
+            discovered = discovered,
+            readiness = tostring(readiness.readiness or "unknown"),
+            evidence = evidence,
+            readinessRecord = readiness,
+        }
+    end
+
+    local relationships = {}
+    if #observedSystems >= 2 then
+        local added = 0
+        for i = 1, #observedSystems do
+            for j = i + 1, #observedSystems do
+                relationships[#relationships + 1] = {
+                    fromSystem = observedSystems[i],
+                    toSystem = observedSystems[j],
+                    relationshipType = "co-observed-during-single-inspection",
+                    confidenceClass = "inferred-non-causal",
+                    evidenceBasis = "Both systems include client-visible observed interaction evidence in the same scan snapshot.",
+                }
+                added = added + 1
+                if added >= 24 then break end
+            end
+            if added >= 24 then break end
+        end
+    end
+
+    return systems, relationships
+end
+
+function aiReportBuildObjectInventory(objects)
+    local byClass = {}
+    local byCategory = {}
+    local byRoot = {}
+    local hierarchySample = {}
+
+    for _, obj in ipairs(objects) do
+        local className = tostring(obj.class or "Unknown")
+        local category = tostring(obj.category or "other")
+        local path = tostring(obj.path or "")
+        byClass[className] = (byClass[className] or 0) + 1
+        byCategory[category] = (byCategory[category] or 0) + 1
+
+        local root = path:match("^([^.]+)") or "unknown"
+        byRoot[root] = (byRoot[root] or 0) + 1
+
+        if #hierarchySample < 1200 then
+            local parentPath = path:match("^(.*)%.[^.]+$")
+            if parentPath and parentPath ~= "" then
+                hierarchySample[#hierarchySample + 1] = {
+                    parentPath = parentPath,
+                    childPath = path,
+                    childClass = className,
+                }
+            end
+        end
+    end
+
+    return {
+        schemaVersion = "30.6.ai-report.object-inventory.1",
+        generatedAt = os.date("!%Y-%m-%dT%H:%M:%SZ"),
+        objectCount = #objects,
+        classCounts = byClass,
+        categoryCounts = byCategory,
+        rootCounts = byRoot,
+        hierarchyEdgesSample = hierarchySample,
+        hierarchyEdgesSampleTruncated = #hierarchySample >= 1200,
+        objects = objects,
+    }
+end
+
+function aiReportFileEntries(files)
+    local entries = {}
+    local total = 0
+    local keys = aiReportSortedKeys(files)
+    for _, path in ipairs(keys) do
+        local body = files[path]
+        local bytes = type(body) == "string" and #body or 0
+        total = total + bytes
+        entries[#entries + 1] = {
+            path = path,
+            bytes = bytes,
+        }
+    end
+    return entries, total
+end
+
+function aiReportDeriveReceiverLinks(scanId)
+    if type(scanId) ~= "string" or scanId == "" then
+        return nil, "scan-id-unavailable"
+    end
+    if not validEndpoint(endpoint) then
+        return nil, "receiver-endpoint-unavailable"
+    end
+    local host, readKey = endpoint:match("^https://([^/]+)/ingest/([^/]+)/?$")
+    if not host or not readKey then
+        return nil, "receiver-endpoint-unavailable"
+    end
+    local root = "https://" .. host .. "/reports/" .. HttpService:UrlEncode(readKey)
+        .. "/" .. HttpService:UrlEncode(scanId)
+    return {
+        metadataUrl = root .. "/metadata",
+        integrityUrl = root .. "/integrity",
+        firstPartUrl = root .. "/part-1",
+    }, nil
+end
+
+function aiReportBuildPackage()
+    local okInspection, inspectionError = validateInspectionForAiReportExport()
+    if not okInspection then
+        return nil, inspectionError
+    end
+
+    local decoded, decodeError = aiReportDecodePendingParts()
+    if not decoded then
+        return nil, decodeError
+    end
+
+    local featureEvidence = type(pendingManifest.featureEvidence) == "table" and pendingManifest.featureEvidence or {}
+    local featureReadiness = type(pendingManifest.featureReadiness) == "table" and pendingManifest.featureReadiness or {}
+    local systems, systemRelationships = aiReportBuildSystems(featureEvidence, featureReadiness)
+
+    local objectInventory = aiReportBuildObjectInventory(decoded.objects)
+
+    local runtimeObservations = {
+        schemaVersion = "30.6.ai-report.runtime-observations.1",
+        generatedAt = os.date("!%Y-%m-%dT%H:%M:%SZ"),
+        interactionDiagnostics = pendingManifest.interactionDiagnostics,
+        automationDiagnostics = pendingManifest.automationDiagnostics,
+        diagnosticCoverage = pendingManifest.diagnostics,
+        interactionHistoryChunkReferences = decoded.interactionHistoryChunks,
+        interactionDiagnosticsChunkReferences = decoded.interactionDiagnosticsChunks,
+        note = "Full interaction history and diagnostics chunks are preserved in RawEvidence numbered parts.",
+    }
+
+    local readinessSummary = {
+        discovered = 0,
+        observed = 0,
+        observedStateChange = 0,
+        tested = 0,
+        implemented = 0,
+    }
+    for _, system in ipairs(systems) do
+        local readiness = type(system.readinessRecord) == "table" and system.readinessRecord or {}
+        if readiness.discovered == true then readinessSummary.discovered = readinessSummary.discovered + 1 end
+        if readiness.observed == true then readinessSummary.observed = readinessSummary.observed + 1 end
+        if readiness.observedStateChange == true then
+            readinessSummary.observedStateChange = readinessSummary.observedStateChange + 1
+        end
+        if readiness.tested == true then readinessSummary.tested = readinessSummary.tested + 1 end
+        if readiness.implemented == true then readinessSummary.implemented = readinessSummary.implemented + 1 end
+    end
+
+    local capabilityAssessment = {
+        schemaVersion = "30.6.ai-report.capability-assessment.1",
+        generatedAt = os.date("!%Y-%m-%dT%H:%M:%SZ"),
+        readinessSummary = readinessSummary,
+        systems = systems,
+        relationships = systemRelationships,
+        featureSnapshotDelta = pendingManifest.featureSnapshotDelta,
+        confidencePolicy = {
+            observedClientStateChange = "Client-visible interaction with observed client-state deltas.",
+            observedClientInteraction = "Client-visible interaction observed, without server-authority proof.",
+            candidateInferredFromStaticEvidence = "Derived from names, hierarchy, or static client-visible candidates only.",
+            notObserved = "No qualifying evidence in this inspection snapshot.",
+        },
+    }
+
+    local knownLimitations = {}
+    if type(pendingManifest.diagnostics) == "table" and type(pendingManifest.diagnostics.knownLimitations) == "table" then
+        for _, item in ipairs(pendingManifest.diagnostics.knownLimitations) do
+            if type(item) == "string" and item ~= "" then
+                knownLimitations[#knownLimitations + 1] = item
+            end
+        end
+    end
+    if type(pendingManifest.automationDiagnostics) == "table"
+        and type(pendingManifest.automationDiagnostics.limitations) == "table" then
+        for _, item in ipairs(pendingManifest.automationDiagnostics.limitations) do
+            if type(item) == "string" and item ~= "" then
+                knownLimitations[#knownLimitations + 1] = item
+            end
+        end
+    end
+
+    local instructionsMd = table.concat({
+        "# Lycoles AI Report Instructions",
+        "",
+        "This package contains Roblox client-visible inspection evidence for manual external AI analysis.",
+        "",
+        "## Evidence interpretation rules",
+        "- Treat `observed` evidence as client-observed signals only; it does not prove server authority.",
+        "- Treat `candidate` or inferred classifications as hypotheses requiring verification.",
+        "- Do not invent remotes, payload formats, or server-side logic not present in evidence.",
+        "- Distinguish static hierarchy evidence from runtime outcome evidence.",
+        "",
+        "## Package structure",
+        "- `GameOverview.md`: prioritised summary with references into supporting files.",
+        "- `GameplaySystems.json`: system-level evidence and readiness records.",
+        "- `ObjectInventory.json`: object inventory, hierarchy sample, and raw object records.",
+        "- `RuntimeObservations.json`: runtime observation summaries and chunk references.",
+        "- `CapabilityAssessment.json`: confidence classifications and capability status.",
+        "- `InspectionLimitations.md`: explicit evidence limits and unsupported assumptions.",
+        "- `ReportManifest.json`: package metadata, completeness markers, and file index.",
+        "- `RawEvidence/`: original numbered multipart inspection payloads and manifest snapshot.",
+        "",
+        "## Unavailable information",
+        "- Server-side implementation internals and authoritative server outcomes are unavailable.",
+        "- Script source extraction and unrestricted remote invocation payload capture are unavailable.",
+        "",
+        "## Recommended external AI workflow",
+        "1. Read `GameOverview.md` and `InspectionLimitations.md` first.",
+        "2. Use `GameplaySystems.json` and `CapabilityAssessment.json` for scoped feature planning.",
+        "3. Validate assumptions against `ObjectInventory.json` and `RawEvidence/` before script drafting.",
+    }, "\n")
+
+    local systemLines = {}
+    for _, system in ipairs(systems) do
+        systemLines[#systemLines + 1] = "- " .. system.systemId .. ": " .. system.status
+            .. " | confidenceClass=" .. system.confidenceClass
+    end
+
+    local overviewMd = table.concat({
+        "# Game Overview",
+        "",
+        "## Identity",
+        "- Game: " .. tostring(pendingManifest.gameName or "Unknown"),
+        "- Place ID: " .. tostring(pendingManifest.placeId or decoded.placeId),
+        "- Scan ID: " .. tostring(pendingManifest.scanId or decoded.scanId),
+        "- Inspected at: " .. tostring(pendingManifest.inspectedAt or "unknown"),
+        "- Snapshot completeness: " .. ((type(pendingManifest.scanStats) == "table" and pendingManifest.scanStats.complete == true) and "complete" or "partial"),
+        "",
+        "## Prioritised evidence summary",
+        "- Multipart parts: " .. tostring(#pendingParts),
+        "- Total object records: " .. tostring(#decoded.objects),
+        "- Duplicate object identities detected: " .. tostring(decoded.duplicateObjectIdentities),
+        "- Runtime interaction history chunks: " .. tostring(#decoded.interactionHistoryChunks),
+        "- Runtime diagnostics chunks: " .. tostring(#decoded.interactionDiagnosticsChunks),
+        "",
+        "## Gameplay systems (evidence-backed)",
+        (#systemLines > 0 and table.concat(systemLines, "\n") or "- None were classified by this snapshot."),
+        "",
+        "## Evidence references",
+        "- Full object and hierarchy evidence: `ObjectInventory.json` and `RawEvidence/part-*.json`.",
+        "- Runtime observations and chunk references: `RuntimeObservations.json`.",
+        "- Capability and confidence status: `CapabilityAssessment.json`.",
+        "- Complete transport/provenance context: `ReportManifest.json`.",
+    }, "\n")
+
+    local limitationsMd = table.concat({
+        "# Inspection Limitations",
+        "",
+        "The following limits are explicit and must be preserved in downstream analysis:",
+        aiReportMarkdownBulletList(knownLimitations, "No additional limitations were recorded in this snapshot."),
+        "",
+        "Additional safeguards:",
+        "- Static object matches are not equivalent to verified gameplay behavior.",
+        "- Client-visible values may be stale or non-authoritative.",
+        "- Runtime observations may include correlated signals without causal proof.",
+        "- Generated scripts from this evidence require separate runtime/gameplay verification.",
+    }, "\n")
+
+    local gameplaySystems = {
+        schemaVersion = "30.6.ai-report.gameplay-systems.1",
+        generatedAt = os.date("!%Y-%m-%dT%H:%M:%SZ"),
+        systems = systems,
+        relationships = systemRelationships,
+        featureEvidence = featureEvidence,
+        featureReadiness = featureReadiness,
+        featureSnapshotDelta = pendingManifest.featureSnapshotDelta,
+        relationshipCoverage = (#systemRelationships > 0)
+            and "inferred-co-observation-only"
+            or "no-explicit-cross-system-relationship-evidence",
+    }
+
+    local files = {}
+    files["AI_Instructions.md"] = instructionsMd
+    files["GameOverview.md"] = overviewMd
+    files["GameplaySystems.json"] = encodeStage("ai-report-gameplay-systems", gameplaySystems)
+    files["ObjectInventory.json"] = encodeStage("ai-report-object-inventory", objectInventory)
+    files["RuntimeObservations.json"] = encodeStage("ai-report-runtime-observations", runtimeObservations)
+    files["CapabilityAssessment.json"] = encodeStage("ai-report-capability-assessment", capabilityAssessment)
+    files["InspectionLimitations.md"] = limitationsMd
+    files["RawEvidence/manifest.json"] = type(last) == "string" and last
+        or encodeStage("ai-report-manifest-fallback", pendingManifest)
+    for index, body in ipairs(pendingParts) do
+        files["RawEvidence/part-" .. string.format("%04d", index) .. ".json"] = body
+    end
+
+    local fileEntries, totalBytes = aiReportFileEntries(files)
+    local reportManifest = {
+        schemaVersion = "30.6.ai-report-package.1",
+        generatedAt = os.date("!%Y-%m-%dT%H:%M:%SZ"),
+        inspectorVersion = VERSION,
+        game = {
+            gameName = pendingManifest.gameName,
+            placeId = pendingManifest.placeId,
+            scanId = pendingManifest.scanId,
+            inspectedAt = pendingManifest.inspectedAt,
+        },
+        inspection = {
+            expectedParts = #pendingParts,
+            objectCount = #decoded.objects,
+            duplicateObjectIdentities = decoded.duplicateObjectIdentities,
+            interactionHistoryChunks = #decoded.interactionHistoryChunks,
+            interactionDiagnosticsChunks = #decoded.interactionDiagnosticsChunks,
+            scanComplete = type(pendingManifest.scanStats) == "table" and pendingManifest.scanStats.complete == true,
+            scanProfile = type(pendingManifest.scanStats) == "table" and pendingManifest.scanStats.profile or nil,
+        },
+        provenance = {
+            reportTransport = pendingManifest.reportTransport,
+            localExport = pendingManifest.localExport,
+            sourceMode = "local-multipart",
+            sourcePartCount = #pendingParts,
+            sourceTotalPartBytes = decoded.totalPartBytes,
+        },
+        summaryOmissions = {
+            "The prioritised summary omits full raw objects and full interaction chunks.",
+            "Use RawEvidence numbered parts and ObjectInventory.json for complete detail.",
+        },
+        files = fileEntries,
+        totalBytes = totalBytes,
+    }
+    files["ReportManifest.json"] = encodeStage("ai-report-manifest", reportManifest)
+
+    local summaryLine = "AI report ready: " .. tostring(#decoded.objects) .. " objects, "
+        .. tostring(#pendingParts) .. " parts, " .. tostring(#systems) .. " systems"
+
+    return {
+        scanId = decoded.scanId,
+        placeId = decoded.placeId,
+        files = files,
+        summaryLine = summaryLine,
+        summaryObjectCount = #decoded.objects,
+        summaryPartCount = #pendingParts,
+        summarySystemCount = #systems,
+        folderName = "Lycoles_AI_Report_" .. aiReportSafeComponent(decoded.placeId, "place")
+            .. "_" .. aiReportSafeComponent(decoded.scanId, "scan"),
+        reportManifest = reportManifest,
+    }, nil
+end
+
+function aiReportValidatePackage(package)
+    if type(package) ~= "table" or type(package.files) ~= "table" then
+        return false, "invalid-ai-report-package"
+    end
+    local required = {
+        "AI_Instructions.md",
+        "GameOverview.md",
+        "GameplaySystems.json",
+        "ObjectInventory.json",
+        "RuntimeObservations.json",
+        "CapabilityAssessment.json",
+        "InspectionLimitations.md",
+        "ReportManifest.json",
+        "RawEvidence/manifest.json",
+    }
+    for _, path in ipairs(required) do
+        if type(package.files[path]) ~= "string" or package.files[path] == "" then
+            return false, "missing-required-file:" .. path
+        end
+    end
+    if type(pendingParts) ~= "table" or #pendingParts == 0 then
+        return false, "no-source-parts"
+    end
+    for index = 1, #pendingParts do
+        local partPath = "RawEvidence/part-" .. string.format("%04d", index) .. ".json"
+        if type(package.files[partPath]) ~= "string" then
+            return false, "missing-raw-part:" .. tostring(index)
+        end
+    end
+    return true, nil
+end
+
+function aiReportWriteDirectory(package)
+    if type(writefile) ~= "function" or type(makefolder) ~= "function" then
+        return nil, "local-directory-export-unavailable"
+    end
+
+    local root = package.folderName
+    if type(isfolder) == "function" and isfolder(root) then
+        root = root .. "_" .. os.date("!%Y%m%dT%H%M%SZ")
+    end
+
+    local okRoot, rootErr = pcall(makefolder, root)
+    if not okRoot and not (type(isfolder) == "function" and isfolder(root)) then
+        return nil, "failed-to-create-root-folder:" .. tostring(rootErr)
+    end
+    local okRaw, rawErr = pcall(makefolder, root .. "/RawEvidence")
+    if not okRaw and not (type(isfolder) == "function" and isfolder(root .. "/RawEvidence")) then
+        return nil, "failed-to-create-raw-folder:" .. tostring(rawErr)
+    end
+
+    local totalBytes = 0
+    local fileCount = 0
+    local keys = aiReportSortedKeys(package.files)
+    for _, relPath in ipairs(keys) do
+        local body = package.files[relPath]
+        local okWrite, writeErr = pcall(writefile, root .. "/" .. relPath, body)
+        if not okWrite then
+            return nil, "failed-to-write:" .. relPath .. ":" .. tostring(writeErr)
+        end
+        totalBytes = totalBytes + #body
+        fileCount = fileCount + 1
+    end
+
+    return {
+        mode = "direct-local-directory",
+        path = root,
+        bytes = totalBytes,
+        fileCount = fileCount,
+        detail = "Saved folder " .. root .. " (" .. tostring(fileCount) .. " files, " .. tostring(totalBytes) .. " bytes)",
+    }, nil
+end
+
+function aiReportWriteSingleFile(package)
+    if type(writefile) ~= "function" then
+        return nil, "local-file-export-unavailable"
+    end
+    local payload = {
+        schemaVersion = "30.6.ai-report-single-file.1",
+        generatedAt = os.date("!%Y-%m-%dT%H:%M:%SZ"),
+        game = package.reportManifest and package.reportManifest.game or nil,
+        manifest = package.reportManifest,
+        files = package.files,
+        note = "Single-file fallback export because folder writes are unavailable in this executor.",
+    }
+    local body = encodeStage("ai-report-single-file", payload)
+    local filename = package.folderName .. ".json"
+    local okWrite, writeErr = pcall(writefile, filename, body)
+    if not okWrite then
+        return nil, "failed-to-write-single-file:" .. tostring(writeErr)
+    end
+    return {
+        mode = "direct-single-file",
+        path = filename,
+        bytes = #body,
+        fileCount = 1,
+        detail = "Saved " .. filename .. " (" .. tostring(#body) .. " bytes)",
+    }, nil
+end
+
+function aiReportCreateDownloadLink(scanId)
+    local links, linkErr = aiReportDeriveReceiverLinks(scanId)
+    if not links then
+        return nil, linkErr
+    end
+    if uploadState.expectedParts <= 0 or uploadState.acknowledgedParts ~= uploadState.expectedParts then
+        return nil, "receiver-upload-not-fully-acknowledged"
+    end
+
+    local requestFn = (syn and syn.request) or http_request or request
+    if type(requestFn) ~= "function" then
+        return nil, "http-request-unavailable-for-link-validation"
+    end
+
+    local okRequest, response = pcall(requestFn, {
+        Url = links.metadataUrl,
+        Method = "GET",
+        Headers = { ["Content-Type"] = "application/json" },
+    })
+    local statusCode = okRequest and response and tonumber(response.StatusCode) or nil
+    if statusCode ~= 200 then
+        return nil, "receiver-metadata-unavailable-http-" .. tostring(statusCode or "request-error")
+    end
+
+    return {
+        mode = "secure-download-link",
+        path = links.metadataUrl,
+        bytes = 0,
+        fileCount = 0,
+        downloadUrl = links.metadataUrl,
+        integrityUrl = links.integrityUrl,
+        firstPartUrl = links.firstPartUrl,
+        detail = "Metadata URL ready: " .. links.metadataUrl,
+    }, nil
+end
+
+function aiReportClipboardFallback(package)
+    if type(setclipboard) ~= "function" then
+        return nil, "clipboard-unavailable"
+    end
+    local payload = {
+        schemaVersion = "30.6.ai-report-clipboard.1",
+        generatedAt = os.date("!%Y-%m-%dT%H:%M:%SZ"),
+        game = package.reportManifest and package.reportManifest.game or nil,
+        summary = {
+            summaryLine = package.summaryLine,
+            objectCount = package.summaryObjectCount,
+            partCount = package.summaryPartCount,
+            systemCount = package.summarySystemCount,
+        },
+        omittedEvidence = {
+            "RawEvidence numbered parts omitted from clipboard fallback.",
+            "Use local file export or receiver links for complete multipart evidence.",
+        },
+        references = {
+            requiredFiles = {
+                "AI_Instructions.md",
+                "GameOverview.md",
+                "GameplaySystems.json",
+                "ObjectInventory.json",
+                "RuntimeObservations.json",
+                "CapabilityAssessment.json",
+                "InspectionLimitations.md",
+                "ReportManifest.json",
+                "RawEvidence/part-*.json",
+            },
+        },
+    }
+    local body = encodeStage("ai-report-clipboard", payload)
+    local okClipboard = pcall(setclipboard, body)
+    if not okClipboard then
+        return nil, "clipboard-write-failed"
+    end
+    return {
+        mode = "clipboard-fallback",
+        path = "clipboard",
+        bytes = #body,
+        fileCount = 1,
+        detail = "Copied compact AI report payload to clipboard (raw multipart evidence omitted).",
+    }, nil
+end
+
+exportAiReportPackage = function()
+    if aiReportExportState.inProgress then
+        status.Text = "AI report export already in progress"
+        return
+    end
+
+    local ready, readyError = validateInspectionForAiReportExport()
+    if not ready then
+        status.Text = readyError
+        refreshAiReportControls()
+        return
+    end
+
+    aiReportExportState.inProgress = true
+    aiReportExportState.lastError = nil
+    aiReportExportState.lastDownloadUrl = nil
+    refreshAiReportControls()
+
+    task.spawn(function()
+        local function failExport(message)
+            aiReportExportState.inProgress = false
+            aiReportExportState.lastError = message
+            status.Text = "Export failed: " .. tostring(message)
+            output.Text = "AI report export failed.\nReason: " .. tostring(message)
+            refreshAiReportControls()
+        end
+
+        status.Text = "Preparing report..."
+        local package, buildError = aiReportBuildPackage()
+        if not package then
+            failExport(buildError or "package-build-failed")
+            return
+        end
+
+        status.Text = "Consolidating evidence..."
+        task.wait()
+
+        status.Text = "Validating report..."
+        local valid, validationError = aiReportValidatePackage(package)
+        if not valid then
+            failExport(validationError or "package-validation-failed")
+            return
+        end
+
+        local delivery = nil
+        local deliveryError = nil
+
+        status.Text = "Saving report..."
+        if type(writefile) == "function" and type(makefolder) == "function" then
+            delivery, deliveryError = aiReportWriteDirectory(package)
+        elseif type(writefile) == "function" then
+            delivery, deliveryError = aiReportWriteSingleFile(package)
+        end
+
+        if not delivery then
+            status.Text = "Creating download link..."
+            delivery, deliveryError = aiReportCreateDownloadLink(package.scanId)
+        end
+
+        if not delivery then
+            status.Text = "Creating clipboard fallback..."
+            delivery, deliveryError = aiReportClipboardFallback(package)
+        end
+
+        if not delivery then
+            failExport(deliveryError or "no-delivery-method-available")
+            return
+        end
+
+        aiReportExportState.inProgress = false
+        aiReportExportState.lastDeliveryMode = delivery.mode
+        aiReportExportState.lastArtifactPath = delivery.path
+        aiReportExportState.lastArtifactBytes = delivery.bytes or 0
+        aiReportExportState.lastDownloadUrl = delivery.downloadUrl
+        aiReportExportState.lastError = nil
+
+        local completion = "Export completed"
+        if delivery.mode == "direct-local-directory" or delivery.mode == "direct-single-file" then
+            completion = completion .. ": " .. tostring(delivery.path)
+                .. " (" .. tostring(delivery.bytes or 0) .. " bytes)"
+        elseif delivery.mode == "secure-download-link" then
+            completion = completion .. ": " .. tostring(delivery.downloadUrl)
+        else
+            completion = completion .. ": clipboard payload copied"
+        end
+        status.Text = completion
+
+        output.Text = table.concat({
+            "AI Report Export",
+            "- Summary: " .. tostring(package.summaryLine),
+            "- Delivery: " .. tostring(delivery.mode),
+            "- Location/URL: " .. tostring(delivery.path),
+            "- Bytes: " .. tostring(delivery.bytes or 0),
+            (delivery.integrityUrl and ("- Integrity URL: " .. tostring(delivery.integrityUrl)) or "- Integrity URL: n/a"),
+            "- Detail: " .. tostring(delivery.detail or "completed"),
+        }, "\n")
+
+        refreshGeneratedHandoff("AI report export completed")
+        refreshAiReportControls()
+    end)
+end
+
+do
+    local debugApi = {
+        buildPackage = aiReportBuildPackage,
+        validatePackage = aiReportValidatePackage,
+        deriveReceiverLinks = aiReportDeriveReceiverLinks,
+    }
+    pcall(function()
+        LycolesAiReportDebug = debugApi
+    end)
+    if type(_G) == "table" then
+        pcall(function()
+            _G.LycolesAiReportDebug = debugApi
+        end)
+    end
+end
+end
+
 produceScript.MouseButton1Click:Connect(function()
     local request = trim(featureRequestInput.Text:gsub("[%c]+", " "))
     if request == "" then
@@ -12279,6 +13207,25 @@ copy.MouseButton1Click:Connect(function()
     end
     local copied=pcall(setclipboard,payload)
     status.Text = copied and "Copied live observation JSON" or "Copy failed"
+end)
+
+
+
+downloadAiReport.MouseButton1Click:Connect(function()
+    exportAiReportPackage()
+end)
+
+copyAiReportLink.MouseButton1Click:Connect(function()
+    if type(aiReportExportState.lastDownloadUrl) ~= "string" or aiReportExportState.lastDownloadUrl == "" then
+        status.Text = "No report download link is available yet"
+        return
+    end
+    if type(setclipboard) ~= "function" then
+        status.Text = "Clipboard unavailable"
+        return
+    end
+    local okCopy = pcall(setclipboard, aiReportExportState.lastDownloadUrl)
+    status.Text = okCopy and "Copied report download link" or "Failed to copy report link"
 end)
 
 save.MouseButton1Click:Connect(function()
@@ -12407,6 +13354,7 @@ if endpoint ~= "" then
 else
     status.Text = "Enter receiver URL once"
 end
+refreshAiReportControls("startup")
 
 startWatching()
 pushRuntimeStage("watch-started", "passive-observers")

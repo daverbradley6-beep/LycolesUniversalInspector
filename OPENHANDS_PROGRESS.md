@@ -3608,3 +3608,69 @@ Earlier cycle gates also passed: 35 focused regression tests and complete 1,163-
     **1776 passed, 17 skipped, 79 subtests passed**
   - `node --test tests/test_luau_syntax.mjs`
     **4 passed**
+
+### New priority milestone — standalone DOWNLOAD AI REPORT export
+
+Implemented a standalone inspection export path in `LycolesUniversalInspector.lua` that is independent of Claude/integrated generation workflow.
+
+#### What was implemented
+
+- Added a new Inspector control: **DOWNLOAD AI REPORT**.
+- Added a **COPY REPORT LINK** control (enabled when secure link fallback is available).
+- Added export readiness gating so download is enabled only for a valid completed inspection snapshot.
+- Added export status lifecycle messaging:
+  - Preparing report
+  - Consolidating evidence
+  - Validating report
+  - Saving report
+  - Creating download link
+  - Creating clipboard fallback
+  - Export completed / failed
+
+#### AI report package output
+
+- Added consolidated package generation with structure:
+  - `AI_Instructions.md`
+  - `GameOverview.md`
+  - `GameplaySystems.json`
+  - `ObjectInventory.json`
+  - `RuntimeObservations.json`
+  - `CapabilityAssessment.json`
+  - `InspectionLimitations.md`
+  - `ReportManifest.json`
+  - `RawEvidence/manifest.json`
+  - `RawEvidence/part-XXXX.json` (all multipart payloads)
+- Package explicitly distinguishes observed client evidence from inferred/candidate evidence and carries limitations/provenance markers.
+
+#### Delivery strategy implemented
+
+- Priority A: direct local directory export when `writefile+makefolder` are available.
+- Fallback A2: single-file consolidated JSON when only `writefile` exists.
+- Priority B: secure receiver metadata/integrity links when multipart upload is fully acknowledged and receiver endpoint is configured.
+- Priority C: compact clipboard fallback with omission references.
+
+#### Added/updated tests
+
+- Added new runtime harness suite: `tests/test_ai_report_export_runtime.py` covering:
+  - small export with unicode/special characters,
+  - large export with thousands of fragments,
+  - corrupt/missing part handling,
+  - receiver download-link derivation.
+- Updated `tests/test_inspector_ui.py` with UI + export pipeline contract assertions.
+- Kept Potassium local-pressure budget compliance by scoping/de-localizing export helpers.
+
+#### Validation
+
+- Targeted impacted suites:
+  - `python3 -m pytest -q tests/test_lycoles_generation_service.py tests/test_lycoles_backend_manager.py tests/test_inspector_ui.py tests/test_inspector_packaging_runtime.py tests/test_ai_report_export_runtime.py tests/test_windows_backend_bridge_script.py tests/test_inspector_compiler_limits.py`
+    **125 passed, 9 subtests passed**
+- Full regressions:
+  - `python3 -m pytest -q`
+    **1782 passed, 17 skipped, 79 subtests passed**
+  - `node --test tests/test_luau_syntax.mjs`
+    **4 passed**
+
+#### Notes / remaining live validation
+
+- Live Roblox/Potassium execution of the new button still requires user-side runtime validation.
+- In this sandbox, download-link fallback can be generated only when receiver upload is already acknowledged.

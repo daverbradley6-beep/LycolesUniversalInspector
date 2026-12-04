@@ -16,7 +16,7 @@ class InspectorUITests(unittest.TestCase):
     def test_output_uses_shared_tab_content_area(self):
         self.assertIn('Name = "TabContentArea"',SRC)
         self.assertIn('Name = "InspectorPane"',SRC)
-        self.assertIn('output.Size = UDim2.fromOffset(474, 120)',SRC)
+        self.assertIn('output.Size = UDim2.fromOffset(474, 84)',SRC)
         self.assertIn('output.Position = UDim2.fromOffset(8, 118)',SRC)
 
     def test_tab_switching_controls_shared_content_visibility(self):
@@ -102,17 +102,20 @@ class InspectorUITests(unittest.TestCase):
         self.assertNotIn('scanId=result.scanId', SRC)
 
     def test_inspector_button_and_receiver_layout_avoid_overflow(self):
-        self.assertIn('Size = UDim2.fromOffset(110, 38)', SRC)
-        self.assertIn('copy.Position = UDim2.fromOffset(124, 8)', SRC)
-        self.assertIn('save.Position = UDim2.fromOffset(240, 8)', SRC)
-        self.assertIn('close.Position = UDim2.fromOffset(356, 8)', SRC)
+        self.assertIn('scan.Size = UDim2.fromOffset(80, 38)', SRC)
+        self.assertIn('copy.Position = UDim2.fromOffset(92, 8)', SRC)
+        self.assertIn('save.Position = UDim2.fromOffset(176, 8)', SRC)
+        self.assertIn('downloadAiReport.Size = UDim2.fromOffset(130, 38)', SRC)
+        self.assertIn('downloadAiReport.Position = UDim2.fromOffset(260, 8)', SRC)
+        self.assertIn('close.Position = UDim2.fromOffset(394, 8)', SRC)
         self.assertIn('TextTruncate = Enum.TextTruncate.AtEnd', SRC)
         self.assertIn('url.Size = UDim2.fromOffset(446, 30)', SRC)
         self.assertIn('Name = "FinishGenerateButton"', SRC)
         self.assertIn('Text = "FINISH INSPECTION & GENERATE SCRIPT"', SRC)
-        self.assertIn('send.Size = UDim2.fromOffset(278, 40)', SRC)
+        self.assertIn('send.Size = UDim2.fromOffset(214, 40)', SRC)
         self.assertIn('Name = "OpenGeneratorButton"', SRC)
-        self.assertIn('automatic.Size = UDim2.fromOffset(168, 40)', SRC)
+        self.assertIn('automatic.Size = UDim2.fromOffset(226, 40)', SRC)
+        self.assertIn('Name = "CopyAiReportLinkButton"', SRC)
 
 
     def test_runtime_diagnostics_surface_and_stage_markers_exist(self):
@@ -677,6 +680,43 @@ class InspectorUITests(unittest.TestCase):
         self.assertNotRegex(SRC, r"sk-[A-Za-z0-9]{20,}")
         self.assertNotIn("ANTHROPIC_API_KEY=", SRC)
         self.assertNotIn("x-api-key", SRC.lower())
+
+
+    def test_download_ai_report_controls_and_delivery_pipeline_exist(self):
+        self.assertIn('downloadAiReport = button("DOWNLOAD AI REPORT"', SRC)
+        self.assertIn('Name = "CopyAiReportLinkButton"', SRC)
+        self.assertIn('function validateInspectionForAiReportExport()', SRC)
+        self.assertIn('exportAiReportPackage = function()', SRC)
+        self.assertIn('status.Text = "Preparing report..."', SRC)
+        self.assertIn('status.Text = "Consolidating evidence..."', SRC)
+        self.assertIn('status.Text = "Validating report..."', SRC)
+        self.assertIn('status.Text = "Saving report..."', SRC)
+        self.assertIn('status.Text = "Creating download link..."', SRC)
+        self.assertIn('status.Text = "Creating clipboard fallback..."', SRC)
+        self.assertIn('mode = "direct-local-directory"', SRC)
+        self.assertIn('mode = "direct-single-file"', SRC)
+        self.assertIn('mode = "secure-download-link"', SRC)
+        self.assertIn('mode = "clipboard-fallback"', SRC)
+        self.assertIn('downloadAiReport.MouseButton1Click:Connect(function()', SRC)
+        self.assertIn('copyAiReportLink.MouseButton1Click:Connect(function()', SRC)
+        self.assertIn('refreshAiReportControls("startup")', SRC)
+
+
+    def test_ai_report_package_structure_and_evidence_disclaimer_exist(self):
+        self.assertIn('"AI_Instructions.md"', SRC)
+        self.assertIn('"GameOverview.md"', SRC)
+        self.assertIn('"GameplaySystems.json"', SRC)
+        self.assertIn('"ObjectInventory.json"', SRC)
+        self.assertIn('"RuntimeObservations.json"', SRC)
+        self.assertIn('"CapabilityAssessment.json"', SRC)
+        self.assertIn('"InspectionLimitations.md"', SRC)
+        self.assertIn('"ReportManifest.json"', SRC)
+        self.assertIn('"RawEvidence/manifest.json"', SRC)
+        self.assertIn('"RawEvidence/part-"', SRC)
+        self.assertIn('Do not invent remotes, payload formats, or server-side logic not present in evidence.', SRC)
+        self.assertIn('Script source extraction and unrestricted remote invocation payload capture are unavailable.', SRC)
+        self.assertIn('"- Summary: " .. tostring(package.summaryLine)', SRC)
+
 
 
 
