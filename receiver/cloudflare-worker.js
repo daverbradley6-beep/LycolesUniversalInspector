@@ -1194,23 +1194,12 @@ async function buildDownloadLauncherScaffold(env, scanId, meta) {
     })
   };
 
-  const fileEntries = Object.keys(fixedFiles)
+  const fixedFileEntries = Object.keys(fixedFiles)
     .sort()
     .map(path => ({
       path,
       bytes: utf8Bytes(fixedFiles[path])
     }));
-
-  for (let index = 1; index <= partCount; index++) {
-    fileEntries.push({
-      path: partPath(index),
-      bytes: null
-    });
-  }
-
-  fileEntries.sort((a, b) =>
-    a.path.localeCompare(b.path)
-  );
 
   const reportManifest = {
     schemaVersion: "30.6.ai-report-package.1",
@@ -1234,7 +1223,14 @@ async function buildDownloadLauncherScaffold(env, scanId, meta) {
       sourceMode: "receiver-multipart-download-launcher",
       sourcePartCount: partCount
     },
-    files: fileEntries,
+    files: [
+      ...fixedFileEntries,
+      {
+        path: "RawEvidence/part-*.json",
+        partCount,
+        note: "Enumerated per-part files are retrieved through chunk endpoints."
+      }
+    ],
     totalBytes: null,
     summaryOmissions: [
       "Launcher manifest intentionally avoids high-cost full-scan recomputation.",

@@ -184,6 +184,7 @@ Target experiences are third-party games that the user does not own and cannot o
 - Regression coverage expanded in:
   - `tests/test_inspector_ui.py`
   - `tests/test_receiver_generation_pipeline.py`
+
 - Validation completed:
   - `python3 -m unittest tests.test_inspector_compiler_limits` (**2/2 passed**)
   - `python3 -m unittest tests.test_receiver_generation_pipeline tests.test_inspector_ui` (**63/63 passed**)
@@ -223,6 +224,20 @@ Target experiences are third-party games that the user does not own and cannot o
 - Interaction records now carry event-linked spatial snapshots (`before-action`, `at-action`, per-window) and bounded nearby workspace object context (`workspace-active` only).
 - `tools/receiver_generation_pipeline.py` now derives and emits: `functionalLocationRegistry`, `spatialActionOutcomeRelationships`, `navigationCandidates`, and `spatialDiscoveryQualityMetrics`.
 - Legacy observation exports without spatial fields remain supported; discovery reports emit explicit spatial warnings and keep location/actionability sections empty instead of fabricating data.
+
+
+## Session notes — 2026-12-04 isolated staging deployment, browser validation, and Cloudflare limits
+
+- Isolated staging worker deployment pattern (workers.dev + dedicated KV + staging-only INGEST/READ keys) is confirmed workable without touching production routes.
+- Live browser launcher assembly was validated directly against staging:
+  - successful state transition to `Complete AI report downloaded.` for a large multipart scan launcher token,
+  - explicit failure state `Download failed: chunk-http-409-1` for missing-part chunk scenarios.
+- Existing launcher tokens can be reused for read-only resume/retry tests without rescanning as long as token TTL has not expired.
+- Natural expiration behavior was confirmed live: manifest endpoints transitioned from `200` to `404` after `expiresAt` elapsed.
+- Cloudflare free-tier KV write cap is a hard blocker for high-volume staging tests; API returns:
+  - HTTP `429`, code `10048`, message `your account has reached the free usage limit for this operation for today`.
+- Once write cap is hit, worker paths that require KV writes (new ingest, new launcher ticket creation) surface generic internal errors unless explicitly mapped; read-only retrieval paths continue to function.
+- Practical caution: avoid shell loop variable name `PATH` in persistent sessions (it can shadow command lookup PATH and break tooling until restored).
 
 ## Evidence architecture
 

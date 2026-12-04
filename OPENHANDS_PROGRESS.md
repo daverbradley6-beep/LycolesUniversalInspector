@@ -1,3 +1,82 @@
+## Update — 2026-12-04 — isolated staging deployment + live end-to-end validation (no production changes)
+
+### Staging deployment executed
+
+- Isolated staging worker created and deployed (workers.dev only):
+  - Worker: `lycoles-ui-staging-20261204062217`
+  - URL: `https://lycoles-ui-staging-20261204062217.daverbradley6.workers.dev`
+  - KV namespace: `lycoles-ui-staging-20261204062217-reports-kv` (`5601f87316d74516be94dfd1e33416a2`)
+  - Dedicated staging secrets configured: `INGEST_KEY`, `READ_KEY`
+- Production worker/routes were not modified.
+
+### Live contract checks
+
+- `GET /mcp` returned version `2.16.0`, `toolCount=14`, expected tool list.
+- `POST /mcp` `tools/list` returned 14 tools.
+- Existing endpoint architecture remained reachable on staging (MCP/public/auth routes).
+
+### Live ingestion matrix (real staging)
+
+- Small synthetic scan: **pass**
+  - 3 parts, 9 objects; direct `/download` artifact returned expected schema and required files.
+- Medium synthetic scan: **pass**
+  - 64 parts, 8,192 objects; direct `/download` artifact returned expected schema and required files.
+- Large synthetic scan: **pass via launcher/chunks**
+  - 260 parts with oversized payloads; launcher manifest/chunk flow returned complete artifact.
+- Realistic synthetic scan (target profile):
+  - 1,200 parts / 130,000 objects uploaded successfully (`elapsed_sec ~174`).
+  - `integrity` and direct `download` paths returned `500` in this free-tier staging context (see limits below).
+
+### Live browser end-to-end assembly validation
+
+Validated in browser (not simulated):
+
+- Tokenized launcher (`260`-part scan) auto-fetched chunks and reached UI status:
+  - **"Complete AI report downloaded."**
+- Missing-part launcher token produced explicit browser failure state:
+  - **"Download failed: chunk-http-409-1"**
+
+### Launcher/chunk robustness checks
+
+- Invalid token manifest route: `404`.
+- Invalid chunk indices (`0`, `999`, non-numeric): `400` with `{"error":"Invalid chunk index"}`.
+- Interrupted retrieval + resume validated against existing launcher tokens:
+  - partial fetch produced subset,
+  - resumed fetch completed all 260 raw-part files,
+  - required package files present,
+  - assembled JSON payload remained parseable.
+- Retry without rescanning validated using two launcher tokens for large scans (`11` chunks each).
+- Natural token expiration validated:
+  - previously valid manifest URLs returned `200` before `expiresAt`,
+  - then returned `404` after TTL elapsed (no manual token mutation).
+
+### Cloudflare live limits discovered
+
+- Staging account hit KV free-tier write cap during extended validation.
+- Direct Cloudflare API write probe returned:
+  - HTTP `429`, code `10048`, message:
+  - `"your account has reached the free usage limit for this operation for today"`
+- Consequences once cap was reached:
+  - New ingest writes fail (worker surfaces generic `500` from write exception path).
+  - New launcher ticket creation fails (write-backed ticket path cannot persist new token).
+  - Read-only routes for already-stored artifacts remain available.
+
+### Additional implementation adjustment made locally
+
+- Receiver launcher `ReportManifest` generation was compacted to avoid per-part file-entry enumeration in launcher scaffolding (reduces launcher CPU/manifest overhead at high part counts).
+- Regression suites after this change:
+  - `npm test` → pass
+  - `python3 -m pytest -q tests/test_receiver_worker_download.py tests/test_ai_report_export_runtime.py` → `14 passed`
+- Full live revalidation of this specific optimization is currently blocked by Cloudflare KV daily write-cap exhaustion in staging.
+
+### Current blockers / required user input
+
+1. Cloudflare KV write quota reset (or paid plan/quota increase) is required to continue creating fresh scans and launcher tickets today.
+2. After quota reset, rerun realistic 1,200/130,000 launcher path end-to-end under current deployed script and re-check direct integrity behavior.
+3. Optional: account-level plan/limits clarification if sustained high-volume staging tests are required.
+
+
+
 ## Update — 2026-11-13 — v30.6.60 evidence replay import, semantic blocker diagnostics, and fallback selection
 
 ### Scope
