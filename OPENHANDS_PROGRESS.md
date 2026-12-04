@@ -91,6 +91,22 @@ This preserves a Cloudflare-optional path for complete AI report delivery when e
 
 
 
+### Explicit launcher quota-error handling hardening
+
+- Receiver now maps launcher ticket KV write-limit failures to actionable response payloads instead of generic `500`.
+- New behavior:
+  - HTTP `429`
+  - `code: kv-write-quota-exceeded`
+  - clear recommendation to retry after quota reset or use direct local export.
+- Added receiver regression coverage to assert this mapping (`tests/test_receiver.mjs`).
+
+Live staging verification:
+- Staging redeployed (isolated workers.dev) with deployment id `100f59b2009b4ee29b1e7f7353e23f7c`.
+- Existing realistic scan download now returns:
+  - `{"error":"Receiver write quota exceeded","code":"kv-write-quota-exceeded",...}`
+- This removes prior ambiguous generic `Internal error` behavior during write-cap periods.
+
+
 ## Update — 2026-12-04 — 1200-part HTTP 500 root-cause analysis and scale-safe receiver hardening
 
 ### Root cause diagnosis (no new paid services)

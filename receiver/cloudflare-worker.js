@@ -1469,6 +1469,23 @@ function validDownloadToken(token) {
   );
 }
 
+function isKvWriteQuotaError(error) {
+  const message =
+    error instanceof Error
+      ? error.message
+      : String(error || "");
+
+  const normalized = message.toLowerCase();
+
+  return (
+    normalized.includes("10048") ||
+    normalized.includes("free usage limit for this operation for today") ||
+    normalized.includes("kv-put-limit-exceeded") ||
+    normalized.includes("kv put() limit exceeded for the day") ||
+    normalized.includes("limit exceeded for the day")
+  );
+}
+
 async function createDownloadLauncher(env, scanId, meta, origin) {
   const scaffold = await buildDownloadLauncherScaffold(
     env,
@@ -1527,17 +1544,47 @@ async function createDownloadLauncher(env, scanId, meta, origin) {
     chunks
   };
 
-  await env.REPORTS.put(
-    downloadTicketKey(token),
-    JSON.stringify({
-      scanId,
-      expiresAt,
-      manifest: launcherManifest
-    }),
-    {
-      expirationTtl: DOWNLOAD_TICKET_TTL
+  try {
+    await env.REPORTS.put(
+      downloadTicketKey(token),
+      JSON.stringify({
+        scanId,
+        expiresAt,
+        manifest: launcherManifest
+      }),
+      {
+        expirationTtl: DOWNLOAD_TICKET_TTL
+      }
+    );
+  } catch (error) {
+    const message =
+      error instanceof Error
+        ? error.message
+        : String(error || "unknown");
+
+    if (isKvWriteQuotaError(error)) {
+      return {
+        status: 429,
+        payload: {
+          error: "Receiver write quota exceeded",
+          code: "kv-write-quota-exceeded",
+          detail:
+            "Cloudflare KV daily write quota is exhausted for launcher ticket creation.",
+          recommendation:
+            "Retry after quota reset or use direct local export from the inspector."
+        }
+      };
     }
-  );
+
+    return {
+      status: 503,
+      payload: {
+        error: "Launcher ticket storage unavailable",
+        code: "launcher-ticket-storage-failed",
+        detail: message
+      }
+    };
+  }
 
   return {
     status: 200,

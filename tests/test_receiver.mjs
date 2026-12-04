@@ -582,7 +582,21 @@ for (const chunk of realisticManifest.response.payload.chunks) {
 }
 assert.equal(totalChunkGets, 2448);
 
-// 8) Ingest write amplification should remain bounded and formulaic.
+// 8) Launcher ticket write-quota failures should return actionable 429 details.
+const originalPut = env.REPORTS.put;
+env.REPORTS.put = async () => {
+  throw new Error('KV put() limit exceeded for the day.');
+};
+
+const quotaBlockedDownload = await call('/reports/test-read-secret/REALISTIC-SCALE-SCAN/download?launcher=1');
+assert.equal(quotaBlockedDownload.status, 429);
+assert.equal(quotaBlockedDownload.payload.error, 'Receiver write quota exceeded');
+assert.equal(quotaBlockedDownload.payload.code, 'kv-write-quota-exceeded');
+assert.match(quotaBlockedDownload.payload.recommendation, /quota reset|local export/i);
+
+env.REPORTS.put = originalPut;
+
+// 9) Ingest write amplification should remain bounded and formulaic.
 const measuredScanId = 'FORMULA-INGEST-SCAN';
 const measuredPartCount = 8;
 

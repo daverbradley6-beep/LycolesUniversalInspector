@@ -265,6 +265,8 @@ Target experiences are third-party games that the user does not own and cannot o
   - raw evidence directory ~18.13MB.
 - Offline `buildDownloadArtifact` reconstruction for this realistic scan overflows single-response budget before completion (`artifact-too-large ... :55598945` vs 32MB cap), confirming launcher/chunk delivery is mandatory for this scale.
 
+- Live Cloudflare write-cap message observed during launcher ticket creation is `KV put() limit exceeded for the day.`; receiver now maps this to HTTP `429` with `code=kv-write-quota-exceeded` so clients do not receive ambiguous generic `500` responses.
+
 
 
 
