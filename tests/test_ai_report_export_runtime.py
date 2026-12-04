@@ -528,5 +528,256 @@ class AiReportExportRuntimeTests(unittest.TestCase):
         )
         self.assertIn("receiver-launcher-manifest-invalid:launcher-manifest-missing-chunks", out)
 
+
+    def test_export_ai_report_saves_complete_local_directory_without_receiver(self):
+        out = run_luau_harness(
+            """
+            local writes = {}
+            local folders = {}
+            local requestCount = 0
+
+            makefolder = function(path)
+                folders[path] = true
+            end
+            isfolder = function(path)
+                return folders[path] == true
+            end
+            writefile = function(path, body)
+                writes[path] = body
+            end
+            readfile = function(path)
+                return writes[path]
+            end
+            isfile = function(path)
+                return writes[path] ~= nil
+            end
+            request = function(_)
+                requestCount = requestCount + 1
+                return {StatusCode = 500, Body = "should-not-be-used"}
+            end
+
+            register_decode("d1", {
+                scanId = "scan-local-dir-1",
+                placeId = 292439477,
+                partIndex = 1,
+                partCount = 2,
+                scanStats = {complete = true, profile = "full"},
+                objects = {{path = "Workspace.A", class = "Part"}},
+            })
+            register_decode("d2", {
+                scanId = "scan-local-dir-1",
+                placeId = 292439477,
+                partIndex = 2,
+                partCount = 2,
+                objects = {{path = "Workspace.B", class = "Part"}},
+            })
+
+            pendingParts = {"d1", "d2"}
+            pendingManifest = {
+                gameName = "Local Directory Test",
+                placeId = 292439477,
+                scanId = "scan-local-dir-1",
+                inspectedAt = "2026-11-17T00:00:00Z",
+                scanStats = {complete = true, profile = "full"},
+                featureEvidence = {},
+                featureReadiness = {},
+                interactionDiagnostics = {recentInteractions = {}},
+                diagnostics = {knownLimitations = {}},
+                automationDiagnostics = {},
+            }
+            last = encodeStage("manifest", pendingManifest)
+
+            exportAiReportPackage()
+
+            if aiReportExportState.lastDeliveryMode ~= "direct-local-directory" then
+                error("unexpected-delivery-mode:" .. tostring(aiReportExportState.lastDeliveryMode))
+            end
+
+            local root = aiReportExportState.lastArtifactPath
+            if type(root) ~= "string" or root == "" then
+                error("missing-root-path")
+            end
+
+            if type(writes[root .. "/ReportManifest.json"]) ~= "string" then
+                error("missing-report-manifest")
+            end
+            if type(writes[root .. "/RawEvidence/manifest.json"]) ~= "string" then
+                error("missing-raw-manifest")
+            end
+            if type(writes[root .. "/RawEvidence/part-0001.json"]) ~= "string" then
+                error("missing-raw-part-1")
+            end
+            if type(writes[root .. "/RawEvidence/part-0002.json"]) ~= "string" then
+                error("missing-raw-part-2")
+            end
+
+            if requestCount ~= 0 then
+                error("receiver-should-not-be-called")
+            end
+
+            if status.Text:find("Export completed %[direct%-local%-directory%]", 1, false) == nil then
+                error("status-missing-complete-local-mode")
+            end
+            if output.Text:find("- Local directory: " .. root, 1, true) == nil then
+                error("output-missing-local-directory")
+            end
+            if output.Text:find("- Local manifest: " .. root .. "/ReportManifest.json", 1, true) == nil then
+                error("output-missing-local-manifest")
+            end
+            print("ok")
+            """
+        )
+        self.assertIn("ok", out)
+
+    def test_export_ai_report_falls_back_to_single_file_when_directory_write_fails(self):
+        out = run_luau_harness(
+            """
+            local writes = {}
+            local folders = {}
+            local requestCount = 0
+
+            makefolder = function(path)
+                folders[path] = true
+            end
+            isfolder = function(path)
+                return folders[path] == true
+            end
+            writefile = function(path, body)
+                if path:find("/", 1, true) then
+                    error("directory-write-disabled")
+                end
+                writes[path] = body
+            end
+            readfile = function(path)
+                return writes[path]
+            end
+            isfile = function(path)
+                return writes[path] ~= nil
+            end
+            request = function(_)
+                requestCount = requestCount + 1
+                return {StatusCode = 500, Body = "should-not-be-used"}
+            end
+
+            register_decode("s1", {
+                scanId = "scan-single-fallback-1",
+                placeId = 292439477,
+                partIndex = 1,
+                partCount = 1,
+                scanStats = {complete = true, profile = "full"},
+                objects = {{path = "Workspace.Single", class = "Part"}},
+            })
+
+            pendingParts = {"s1"}
+            pendingManifest = {
+                gameName = "Single File Fallback Test",
+                placeId = 292439477,
+                scanId = "scan-single-fallback-1",
+                inspectedAt = "2026-11-17T00:00:00Z",
+                scanStats = {complete = true, profile = "full"},
+                featureEvidence = {},
+                featureReadiness = {},
+                interactionDiagnostics = {recentInteractions = {}},
+                diagnostics = {knownLimitations = {}},
+                automationDiagnostics = {},
+            }
+            last = encodeStage("manifest", pendingManifest)
+
+            exportAiReportPackage()
+
+            if aiReportExportState.lastDeliveryMode ~= "direct-single-file" then
+                error("unexpected-delivery-mode:" .. tostring(aiReportExportState.lastDeliveryMode))
+            end
+
+            local filename = aiReportExportState.lastArtifactPath
+            if type(filename) ~= "string" or filename == "" then
+                error("missing-single-file-path")
+            end
+            if type(writes[filename]) ~= "string" then
+                error("single-file-missing")
+            end
+            if requestCount ~= 0 then
+                error("receiver-should-not-be-called")
+            end
+            if output.Text:find("directory export failed first", 1, true) == nil then
+                error("missing-directory-failure-detail")
+            end
+            print("ok")
+            """
+        )
+        self.assertIn("ok", out)
+
+    def test_export_ai_report_retry_succeeds_without_rescan_after_initial_failure(self):
+        out = run_luau_harness(
+            """
+            local writes = {}
+            local folders = {}
+
+            register_decode("r1", {
+                scanId = "scan-retry-1",
+                placeId = 292439477,
+                partIndex = 1,
+                partCount = 1,
+                scanStats = {complete = true, profile = "full"},
+                objects = {{path = "Workspace.Retry", class = "Part"}},
+            })
+
+            pendingParts = {"r1"}
+            pendingManifest = {
+                gameName = "Retry Test",
+                placeId = 292439477,
+                scanId = "scan-retry-1",
+                inspectedAt = "2026-11-17T00:00:00Z",
+                scanStats = {complete = true, profile = "full"},
+                featureEvidence = {},
+                featureReadiness = {},
+                interactionDiagnostics = {recentInteractions = {}},
+                diagnostics = {knownLimitations = {}},
+                automationDiagnostics = {},
+            }
+            last = encodeStage("manifest", pendingManifest)
+
+            exportAiReportPackage()
+            if aiReportExportState.lastStage ~= "delivery" then
+                error("expected-initial-delivery-failure")
+            end
+            if output.Text:find("Snapshot retained: yes", 1, true) == nil then
+                error("missing-snapshot-retained-message")
+            end
+
+            makefolder = function(path)
+                folders[path] = true
+            end
+            isfolder = function(path)
+                return folders[path] == true
+            end
+            writefile = function(path, body)
+                writes[path] = body
+            end
+            readfile = function(path)
+                return writes[path]
+            end
+            isfile = function(path)
+                return writes[path] ~= nil
+            end
+
+            exportAiReportPackage()
+
+            if aiReportExportState.lastDeliveryMode ~= "direct-local-directory" then
+                error("retry-did-not-succeed-locally:" .. tostring(aiReportExportState.lastDeliveryMode))
+            end
+
+            local root = aiReportExportState.lastArtifactPath
+            if type(writes[root .. "/ReportManifest.json"]) ~= "string" then
+                error("retry-missing-report-manifest")
+            end
+            if type(writes[root .. "/RawEvidence/part-0001.json"]) ~= "string" then
+                error("retry-missing-raw-part")
+            end
+            print("ok")
+            """
+        )
+        self.assertIn("ok", out)
+
 if __name__ == "__main__":
     unittest.main()

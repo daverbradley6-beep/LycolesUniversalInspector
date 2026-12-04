@@ -12982,23 +12982,107 @@ function aiReportVerifyReadableArtifact(path, expectedBytes)
     return true, nil
 end
 
+function aiReportLocalExportCapabilities()
+    return {
+        writefile = type(writefile) == "function",
+        makefolder = type(makefolder) == "function",
+        readfile = type(readfile) == "function",
+        isfile = type(isfile) == "function",
+        isfolder = type(isfolder) == "function",
+    }
+end
+
+function aiReportDescribeLocalExportCapabilities(capabilities)
+    local cap = type(capabilities) == "table" and capabilities or aiReportLocalExportCapabilities()
+    return table.concat({
+        "writefile=" .. tostring(cap.writefile == true),
+        "makefolder=" .. tostring(cap.makefolder == true),
+        "readfile=" .. tostring(cap.readfile == true),
+        "isfile=" .. tostring(cap.isfile == true),
+        "isfolder=" .. tostring(cap.isfolder == true),
+    }, ",")
+end
+
+function aiReportLooksLikeExistsError(message)
+    local lower = tostring(message or ""):lower()
+    return lower:find("exist", 1, true) ~= nil
+        or lower:find("already", 1, true) ~= nil
+        or lower:find("eexist", 1, true) ~= nil
+end
+
+function aiReportCreateExportRootFolder(baseRoot)
+    local attempt = 0
+    while attempt <= 5 do
+        local candidate = baseRoot
+        if attempt > 0 then
+            candidate = baseRoot .. "_" .. os.date("!%Y%m%dT%H%M%SZ") .. "_" .. tostring(attempt)
+        end
+
+        local rootExists = false
+        if type(isfolder) == "function" then
+            local okExists, exists = pcall(isfolder, candidate)
+            rootExists = okExists and exists == true
+        end
+
+        if rootExists then
+            attempt = attempt + 1
+        else
+            local okMake, makeErr = pcall(makefolder, candidate)
+            if okMake then
+                return candidate, nil
+            end
+
+            local makeErrText = tostring(makeErr or "unknown")
+            if type(isfolder) == "function" then
+                local okAfter, existsAfter = pcall(isfolder, candidate)
+                if okAfter and existsAfter == true then
+                    attempt = attempt + 1
+                else
+                    return nil, "failed-to-create-root-folder:" .. makeErrText
+                end
+            elseif aiReportLooksLikeExistsError(makeErrText) then
+                attempt = attempt + 1
+            else
+                return nil, "failed-to-create-root-folder:" .. makeErrText
+            end
+        end
+    end
+
+    return nil, "failed-to-create-root-folder:folder-name-collision"
+end
+
+function aiReportEnsureFolder(path, errorPrefix)
+    local okMake, makeErr = pcall(makefolder, path)
+    if okMake then
+        return true, nil
+    end
+
+    local makeErrText = tostring(makeErr or "unknown")
+    if type(isfolder) == "function" then
+        local okExists, exists = pcall(isfolder, path)
+        if okExists and exists == true then
+            return true, nil
+        end
+    elseif aiReportLooksLikeExistsError(makeErrText) then
+        return true, nil
+    end
+
+    return false, tostring(errorPrefix or "failed-to-create-folder") .. ":" .. makeErrText
+end
+
 function aiReportWriteDirectory(package)
     if type(writefile) ~= "function" or type(makefolder) ~= "function" then
         return nil, "local-directory-export-unavailable"
     end
 
-    local root = package.folderName
-    if type(isfolder) == "function" and isfolder(root) then
-        root = root .. "_" .. os.date("!%Y%m%dT%H%M%SZ")
+    local root, rootErr = aiReportCreateExportRootFolder(package.folderName)
+    if type(root) ~= "string" or root == "" then
+        return nil, rootErr or "failed-to-create-root-folder"
     end
 
-    local okRoot, rootErr = pcall(makefolder, root)
-    if not okRoot and not (type(isfolder) == "function" and isfolder(root)) then
-        return nil, "failed-to-create-root-folder:" .. tostring(rootErr)
-    end
-    local okRaw, rawErr = pcall(makefolder, root .. "/RawEvidence")
-    if not okRaw and not (type(isfolder) == "function" and isfolder(root .. "/RawEvidence")) then
-        return nil, "failed-to-create-raw-folder:" .. tostring(rawErr)
+    local okRaw, rawErr = aiReportEnsureFolder(root .. "/RawEvidence", "failed-to-create-raw-folder")
+    if not okRaw then
+        return nil, rawErr
     end
 
     local totalBytes = 0
@@ -13037,6 +13121,8 @@ function aiReportWriteDirectory(package)
     return {
         mode = "direct-local-directory",
         path = root,
+        localDirectory = root,
+        manifestPath = root .. "/ReportManifest.json",
         bytes = totalBytes,
         fileCount = fileCount,
         detail = "Saved folder " .. root .. " (" .. tostring(fileCount) .. " files, " .. tostring(totalBytes)
@@ -13069,6 +13155,7 @@ function aiReportWriteSingleFile(package)
     return {
         mode = "direct-single-file",
         path = filename,
+        localFile = filename,
         bytes = #body,
         fileCount = 1,
         detail = "Saved " .. filename .. " (" .. tostring(#body) .. " bytes); readability verified",
@@ -13364,30 +13451,57 @@ exportAiReportPackage = function()
 
         local delivery = nil
         local deliveryError = nil
+        local localDeliveryError = nil
+        local receiverDeliveryError = nil
+        local localCapabilities = aiReportLocalExportCapabilities()
 
         status.Text = "Saving report [delivery-local]..."
-        if type(writefile) == "function" and type(makefolder) == "function" then
-            delivery, deliveryError = aiReportWriteDirectory(package)
-        elseif type(writefile) == "function" then
-            delivery, deliveryError = aiReportWriteSingleFile(package)
+        if localCapabilities.writefile and localCapabilities.makefolder then
+            delivery, localDeliveryError = aiReportWriteDirectory(package)
+            if not delivery then
+                local singleDelivery, singleError = aiReportWriteSingleFile(package)
+                if singleDelivery then
+                    singleDelivery.detail = tostring(singleDelivery.detail or "saved")
+                        .. " (directory export failed first: " .. tostring(localDeliveryError) .. ")"
+                    delivery = singleDelivery
+                    localDeliveryError = nil
+                else
+                    localDeliveryError = "directory-export-failed:"
+                        .. tostring(localDeliveryError)
+                        .. ";single-file-export-failed:"
+                        .. tostring(singleError)
+                end
+            end
+        elseif localCapabilities.writefile then
+            delivery, localDeliveryError = aiReportWriteSingleFile(package)
         else
-            deliveryError = "local-file-export-unavailable"
+            localDeliveryError = "local-file-export-unavailable"
         end
+
+        deliveryError = localDeliveryError
 
         if not delivery then
             status.Text = "Preparing browser download [delivery-browser]..."
-            delivery, deliveryError = aiReportCreateDownloadLink(package.scanId, package.summaryPartCount)
+            delivery, receiverDeliveryError = aiReportCreateDownloadLink(package.scanId, package.summaryPartCount)
+            deliveryError = receiverDeliveryError
         end
 
         if not delivery then
+            local combinedError = receiverDeliveryError or localDeliveryError or "no-delivery-method-available"
+            if localDeliveryError and receiverDeliveryError then
+                combinedError = "local-export-failed:" .. tostring(localDeliveryError)
+                    .. ";receiver-export-failed:" .. tostring(receiverDeliveryError)
+            end
+
             status.Text = "Creating partial clipboard diagnostics..."
             local partialDelivery, partialError = aiReportClipboardFallback(package)
             if partialDelivery then
-                failExport("delivery", "complete-delivery-unavailable", deliveryError or partialError,
+                failExport("delivery", "complete-delivery-unavailable", combinedError or partialError,
                     partialDelivery)
             else
-                failExport("delivery", deliveryError or partialError or "no-delivery-method-available",
-                    "No complete artifact delivery path succeeded")
+                failExport("delivery", combinedError or partialError or "no-delivery-method-available",
+                    "No complete artifact delivery path succeeded. local-capabilities="
+                        .. aiReportDescribeLocalExportCapabilities(localCapabilities))
             end
             return
         end
@@ -13401,7 +13515,7 @@ exportAiReportPackage = function()
         aiReportExportState.lastStage = "complete"
         aiReportExportState.lastDiagnostic = "delivery-ok:" .. tostring(delivery.mode)
 
-        local completion = "Export completed"
+        local completion = "Export completed [" .. tostring(delivery.mode) .. "]"
         if delivery.mode == "direct-local-directory" or delivery.mode == "direct-single-file" then
             completion = completion .. ": " .. tostring(delivery.path)
                 .. " (" .. tostring(delivery.bytes or 0) .. " bytes)"
@@ -13418,8 +13532,15 @@ exportAiReportPackage = function()
             "- Summary: " .. tostring(package.summaryLine),
             "- Delivery: " .. tostring(delivery.mode),
             "- Location/URL: " .. tostring(delivery.path),
+            (delivery.localDirectory and ("- Local directory: " .. tostring(delivery.localDirectory))
+                or "- Local directory: n/a"),
+            (delivery.manifestPath and ("- Local manifest: " .. tostring(delivery.manifestPath))
+                or "- Local manifest: n/a"),
+            (delivery.localFile and ("- Local file: " .. tostring(delivery.localFile))
+                or "- Local file: n/a"),
             "- Bytes: " .. tostring(delivery.bytes or 0),
             "- File count: " .. tostring(delivery.fileCount or 0),
+            "- Local FS capabilities: " .. aiReportDescribeLocalExportCapabilities(localCapabilities),
             (delivery.integrityUrl and ("- Integrity URL: " .. tostring(delivery.integrityUrl)) or "- Integrity URL: n/a"),
             (delivery.manifestUrl and ("- Receiver manifest URL: " .. tostring(delivery.manifestUrl)) or "- Receiver manifest URL: n/a"),
             "- Detail: " .. tostring(delivery.detail or "completed"),

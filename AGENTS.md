@@ -267,6 +267,9 @@ Target experiences are third-party games that the user does not own and cannot o
 
 - Live Cloudflare write-cap message observed during launcher ticket creation is `KV put() limit exceeded for the day.`; receiver now maps this to HTTP `429` with `code=kv-write-quota-exceeded` so clients do not receive ambiguous generic `500` responses.
 
+- Local AI report export reliability depends on trying `aiReportWriteSingleFile` when directory export fails (not only when `makefolder` is absent). Some executors expose `makefolder` but still fail nested writes; local single-file fallback must run before any receiver dependency.
+- Directory root creation now needs collision handling even when `isfolder` is unavailable; retry with suffixed folder names based on `makefolder` "already exists"/"exist" error text to keep retry-without-rescan reliable.
+
 
 
 

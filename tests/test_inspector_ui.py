@@ -699,6 +699,12 @@ class InspectorUITests(unittest.TestCase):
         self.assertIn('mode = "direct-single-file"', SRC)
         self.assertIn('mode = "secure-browser-download"', SRC)
         self.assertIn('mode = "clipboard-fallback"', SRC)
+        self.assertIn('function aiReportLocalExportCapabilities()', SRC)
+        self.assertIn('function aiReportCreateExportRootFolder(baseRoot)', SRC)
+        self.assertIn('local singleDelivery, singleError = aiReportWriteSingleFile(package)', SRC)
+        self.assertIn('"- Local directory: "', SRC)
+        self.assertIn('"- Local manifest: "', SRC)
+        self.assertIn('"- Local file: "', SRC)
         self.assertIn('failExport("delivery", "complete-delivery-unavailable"', SRC)
         self.assertIn('downloadAiReport.MouseButton1Click:Connect(function()', SRC)
         self.assertIn('copyAiReportLink.MouseButton1Click:Connect(function()', SRC)
@@ -723,7 +729,7 @@ class InspectorUITests(unittest.TestCase):
     def test_ai_report_delivery_prefers_local_before_receiver_fallback(self):
         local_stage = SRC.find('status.Text = "Saving report [delivery-local]..."')
         browser_stage = SRC.find('status.Text = "Preparing browser download [delivery-browser]..."')
-        receiver_call = SRC.find('delivery, deliveryError = aiReportCreateDownloadLink(package.scanId, package.summaryPartCount)')
+        receiver_call = SRC.find('delivery, receiverDeliveryError = aiReportCreateDownloadLink(package.scanId, package.summaryPartCount)')
 
         self.assertGreaterEqual(local_stage, 0)
         self.assertGreaterEqual(browser_stage, 0)

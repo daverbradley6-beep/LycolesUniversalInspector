@@ -1,3 +1,84 @@
+## Update — 2026-12-04 — direct local AI report export hardening (Cloudflare-optional)
+
+### Why prior local DOWNLOAD AI REPORT could fail to produce a complete artifact
+
+Root causes identified in inspector local-delivery flow:
+
+1. **Directory-export failure did not attempt local single-file fallback**
+   - If `writefile` + `makefolder` existed, the flow attempted directory export only.
+   - Any directory write failure immediately routed to browser/receiver fallback.
+   - Under Cloudflare write-cap conditions, this often ended in delivery failure despite local write capability.
+
+2. **Folder collision handling depended too heavily on `isfolder` availability**
+   - Retries and repeated exports for the same scan could collide on folder names.
+   - Some executors expose `makefolder`/`writefile` but weak/no `isfolder`, making collisions harder to recover from cleanly.
+
+### Local-export fixes implemented
+
+- Added explicit local capability snapshot helpers:
+  - `aiReportLocalExportCapabilities()`
+  - `aiReportDescribeLocalExportCapabilities(...)`
+- Added resilient local folder creation helpers:
+  - `aiReportLooksLikeExistsError(...)`
+  - `aiReportCreateExportRootFolder(...)`
+  - `aiReportEnsureFolder(...)`
+- Delivery flow now tries local options in this order:
+  1. Directory export (`aiReportWriteDirectory`)
+  2. If directory export fails, **local single-file fallback** (`aiReportWriteSingleFile`)
+  3. Receiver/browser fallback only if both local methods fail
+- Improved success output reporting with explicit local paths:
+  - `- Local directory: ...`
+  - `- Local manifest: ...`
+  - `- Local file: ...`
+  - plus local filesystem capability summary.
+- Completion status now includes explicit mode marker:
+  - `Export completed [direct-local-directory] ...`
+  - or `Export completed [direct-single-file] ...`
+
+### Guarantees preserved
+
+- Local export remains Cloudflare-optional and first-priority.
+- Partial clipboard payloads are still never reported as complete artifact delivery.
+- Failed exports still retain snapshot data and can be retried without rescanning.
+
+### Added regression coverage
+
+- `tests/test_ai_report_export_runtime.py`
+  - complete local directory export without receiver usage,
+  - automatic single-file fallback after directory failure,
+  - retry success without rescanning after initial delivery failure.
+- `tests/test_inspector_ui.py`
+  - static coverage for new local capability and local-path output markers.
+
+### Verification results
+
+- `python3 -m pytest -q tests/test_ai_report_export_runtime.py tests/test_inspector_ui.py` -> **75 passed**
+- `npm test` -> pass
+- `python3 -m pytest -q tests/test_receiver_worker_download.py` -> **6 passed**
+
+### Concise live Potassium test procedure (local export priority)
+
+1. Run inspector loadstring pinned to latest `openhands-development` commit.
+2. Perform a normal authorised inspection until complete.
+3. Click `DOWNLOAD AI REPORT`.
+4. Confirm status progression reaches:
+   - `Saving report [delivery-local]...`
+   - then `Export completed [direct-local-directory] ...` **or** `Export completed [direct-single-file] ...`
+5. Verify output panel includes:
+   - `- Delivery: direct-local-directory` or `direct-single-file`
+   - `- Local directory:` and `- Local manifest:` (directory mode)
+   - or `- Local file:` (single-file mode)
+   - `- File count:` and `- Bytes:`
+6. Validate local artifact contents:
+   - Required files present (`AI_Instructions.md`, `GameOverview.md`, `GameplaySystems.json`, `ObjectInventory.json`, `RuntimeObservations.json`, `CapabilityAssessment.json`, `InspectionLimitations.md`, `ReportManifest.json`, `RawEvidence/manifest.json`)
+   - Raw numbered parts present (`RawEvidence/part-0001.json` ... `part-NNNN.json`)
+
+Expected outcome:
+- Complete local artifact is saved and explicitly locatable without requiring Cloudflare availability.
+- If local directory write path fails, single-file fallback is attempted automatically before any receiver dependency.
+
+
+
 ## Update — 2026-12-04 — existing 1200-part scan completion without fresh writes
 
 ### Quota gate status
