@@ -1,3 +1,37 @@
+## Update — 2026-12-06 — output-regression verification + data-driven classification slice
+
+### Immediate-priority verification result
+
+- Re-verified the Inspector output textbox regression status with executable runtime tests.
+- Result: **resolved** in current branch; live output remains populated and updating.
+- Added stronger Luau runtime regressions to lock behavior:
+  - startup output text population,
+  - runtime stage/failure-driven updates,
+  - pinned detail text rendering,
+  - bottom-only auto-scroll follow behavior.
+
+### Roadmap continuation completed in this slice
+
+- **Data-driven classification rules**
+  - Added `tools/gameplay_classification_rules.json` as external rules contract.
+  - Updated `tools/understand_gameplay.py` to load rules from the external contract with fail-closed fallback to built-in defaults.
+  - Added output provenance metadata (`classificationRulesVersion`) to analyzed gameplay results and profile index.
+
+### Validation
+
+- `python3 -m pytest -q tests/test_inspector_runtime_diagnostics_runtime.py` -> **5 passed**
+- `python3 -m pytest -q tests/test_gameplay_understanding.py tests/test_generate_script.py` -> **31 passed, 3 subtests passed**
+- Consolidated suite:
+  - `python3 -m pytest -q tests/test_inspector_ui.py tests/test_inspector_runtime_diagnostics_runtime.py tests/test_ai_report_export_runtime.py tests/test_receiver_worker_download.py tests/test_report_format_spec.py tests/test_report_assisted_development_evaluator.py tests/test_gameplay_understanding.py tests/test_generate_script.py`
+  - **147 passed, 3 subtests passed**
+- `npm test --silent` -> **pass**
+
+### Compatibility and safety
+
+- Preserved three-tab GUI layout (Inspector/Settings/Generator), manual START/STOP lifecycle, report export behavior, and existing privacy/read-only guardrails.
+- No production deployment changes, no paid API usage, and no `main` branch modifications.
+
+
 ## Update — 2026-12-06 — centralized report-format schema validation slice
 
 ### Roadmap continuation scope

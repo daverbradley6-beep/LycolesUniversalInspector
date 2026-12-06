@@ -1,3 +1,25 @@
+## v30.6.36 — Inspector output runtime safeguards and data-driven gameplay classification rules
+
+- **Inspector output regression verification hardening**
+  - Added executable Luau runtime harness regressions in `tests/test_inspector_runtime_diagnostics_runtime.py` that validate:
+    - output textbox population on render start,
+    - live text updates from runtime stage/failure events,
+    - pinned report detail rendering,
+    - bottom-only scroll-follow behavior.
+  - Confirms the simplified Inspector GUI output stream remains visible and continuously updated without altering tab/layout behavior.
+
+- **Data-driven classification rules (universal core de-hardcoding slice)**
+  - Externalized gameplay/system/action classification mappings to `tools/gameplay_classification_rules.json`.
+  - Added fail-closed rules loader in `tools/understand_gameplay.py` with safe fallback to built-in defaults when the external contract is unavailable or invalid.
+  - Added rules provenance fields to analyzer output:
+    - top-level `classificationRulesVersion`
+    - `profileIndex.classificationRulesVersion`
+
+- **Regression coverage**
+  - Extended `tests/test_gameplay_understanding.py` with:
+    - rules-version output assertions,
+    - custom external-rule contract load test.
+
 ## v30.6.35 — Manifest-assisted output surfaces generation blockers and coverage diagnostics
 
 - Extend `tools/build_release.py` manifest-assisted Lua status rendering to include:

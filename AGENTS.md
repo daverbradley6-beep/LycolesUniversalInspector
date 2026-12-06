@@ -18,6 +18,12 @@ Target experiences are third-party games that the user does not own and cannot o
 
 
 
+## Session notes — 2026-12-06 output runtime verification + data-driven classification rules
+
+- Treat output regression fixes as insufficient unless validated with executable Luau harness tests that assert rendered textbox text and scroll behavior, not just static source checks.
+- Keep gameplay classification maps data-driven through `tools/gameplay_classification_rules.json`; preserve fail-closed fallback defaults inside `tools/understand_gameplay.py` to avoid runtime breakage when rule files are missing/invalid.
+- Preserve classification-rules provenance in gameplay understanding outputs (`classificationRulesVersion`) so downstream tooling can audit which rule contract shaped the analysis.
+
 ## Session notes — 2026-12-06 centralized report-format schema validation
 
 - Prefer one reusable Python validator module for report package contracts (`tools/report_format_spec.py`) rather than duplicating schemaVersion/required-file checks across tools.

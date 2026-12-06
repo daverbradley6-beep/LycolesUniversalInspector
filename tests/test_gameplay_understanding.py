@@ -1,7 +1,9 @@
 """Composable, evidence-bounded gameplay understanding tests."""
 import copy
 import importlib.util
+import json
 import pathlib
+import tempfile
 import unittest
 
 SOURCE=pathlib.Path(__file__).resolve().parents[1]/"tools"/"understand_gameplay.py"
@@ -99,6 +101,40 @@ class GameplayUnderstandingTests(unittest.TestCase):
         self.assertIn("mode_semantics",request["blockers"])
         self.assertIn("failure_outcomes",request["blockers"])
         self.assertFalse(request["implementationReady"])
+
+    def test_classification_rules_version_is_exposed_in_outputs(self):
+        result=understanding.analyze(plan())
+        self.assertEqual(result["classificationRulesVersion"],understanding.CLASSIFICATION_RULES_VERSION)
+        self.assertEqual(result["profileIndex"]["classificationRulesVersion"],
+                         understanding.CLASSIFICATION_RULES_VERSION)
+
+    def test_custom_classification_rules_can_be_loaded_from_json_contract(self):
+        payload={
+            "schemaVersion":"110.classification-rules.1",
+            "version":"test-rules.1",
+            "featureSystems":{
+                "fishing":{"systemId":"fishing_system","label":"Fishing mechanics"}
+            },
+            "systemAliases":{"fishing_system":["fish","fishing","hook"]},
+            "actionRoles":{"hook":"collect_resource"},
+            "actionAliases":{"hook":["hook","cast"]},
+            "actionBlockers":{"hook":["interaction_mechanism","observable_result"]},
+            "tierOrder":{
+                "structural_candidate":0,
+                "interaction_observed":1,
+                "temporal_state_correlation":2,
+                "observable_outcome_candidate_unverified":3
+            }
+        }
+        with tempfile.TemporaryDirectory() as temp:
+            path=pathlib.Path(temp)/"rules.json"
+            path.write_text(json.dumps(payload),encoding="utf-8")
+            resolved=understanding._resolve_classification_rules(path)
+        self.assertEqual(resolved["version"],"test-rules.1")
+        self.assertEqual(resolved["featureSystems"]["fishing"],
+                         ("fishing_system","Fishing mechanics"))
+        self.assertEqual(resolved["actionRoles"]["hook"],"collect_resource")
+        self.assertEqual(resolved["actionAliases"]["hook"],{"hook","cast"})
 
     def test_hybrid_game_retains_multiple_systems_without_single_genre(self):
         value=plan()

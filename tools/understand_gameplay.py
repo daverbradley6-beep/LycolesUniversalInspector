@@ -19,7 +19,7 @@ MAX_CHANGES=32
 MAX_TEXT=240
 SCALARS=(str,int,float,bool)
 
-FEATURE_SYSTEMS={
+DEFAULT_FEATURE_SYSTEMS={
     "pets":("companion_collection","Companions and collectible entities"),
     "shops":("commerce","Purchasing and exchange"),
     "travel":("navigation","World traversal and area access"),
@@ -33,7 +33,7 @@ FEATURE_SYSTEMS={
     "bosses":("boss_encounters","Boss or arena encounters"),
     "crafting":("crafting","Item transformation and upgrades"),
 }
-SYSTEM_ALIASES={
+DEFAULT_SYSTEM_ALIASES={
     "companion_collection":{"pet","pets","egg","eggs","hatch","companion"},
     "commerce":{"shop","shops","buy","purchase","sell","upgrade","currency"},
     "navigation":{"travel","teleport","portal","world","area","move"},
@@ -46,7 +46,7 @@ SYSTEM_ALIASES={
     "boss_encounters":{"boss","raid","arena"},
     "crafting":{"craft","fuse","forge","enchant","evolve"},
 }
-ACTION_ROLES={
+DEFAULT_ACTION_ROLES={
     "blow":"generate_resource","train":"generate_resource","collect":"collect_resource",
     "sell":"convert_resource","convert":"convert_resource","exchange":"convert_resource",
     "hatch":"acquire_item","open":"acquire_item","purchase":"spend_resource",
@@ -56,14 +56,14 @@ ACTION_ROLES={
     "travel":"navigate","teleport":"navigate","attack":"combat_action",
     "shoot":"combat_action","fire":"combat_action","aim":"combat_utility",
 }
-ACTION_ALIASES={
+DEFAULT_ACTION_ALIASES={
     "hatch":{"hatch","egg","eggs"},"blow":{"blow","bubble","bubbles"},
     "sell":{"sell","selling"},"purchase":{"buy","purchase","shop"},
     "upgrade":{"upgrade","improve"},"claim":{"claim","reward"},
     "travel":{"travel","teleport","navigate"},"attack":{"attack","combat"},
     "aim":{"aim","aimbot","target"},"equip":{"equip","loadout"},
 }
-ACTION_BLOCKERS={
+DEFAULT_ACTION_BLOCKERS={
     "hatch":["selected_target_identity","interaction_mechanism","mode_semantics",
              "navigation_contract","resource_requirement","observable_result","failure_outcomes"],
     "blow":["interaction_mechanism","capacity_state","observable_result","failure_outcomes"],
@@ -74,14 +74,178 @@ ACTION_BLOCKERS={
     "attack":["target_identity","interaction_mechanism","game_restrictions","failure_outcomes"],
     "aim":["target_identity","camera_contract","visibility_constraints","game_restrictions"],
 }
-TIER_ORDER={
+DEFAULT_TIER_ORDER={
     "structural_candidate":0,"interaction_observed":1,"temporal_state_correlation":2,
     "observable_outcome_candidate_unverified":3,
 }
 
+CLASSIFICATION_RULES_PATH=pathlib.Path(__file__).resolve().with_name("gameplay_classification_rules.json")
+CLASSIFICATION_RULES_SCHEMA_VERSION="110.classification-rules.1"
+CLASSIFICATION_RULES_VERSION="builtin-default"
+FEATURE_SYSTEMS=dict(DEFAULT_FEATURE_SYSTEMS)
+SYSTEM_ALIASES={key:set(value) for key,value in DEFAULT_SYSTEM_ALIASES.items()}
+ACTION_ROLES=dict(DEFAULT_ACTION_ROLES)
+ACTION_ALIASES={key:set(value) for key,value in DEFAULT_ACTION_ALIASES.items()}
+ACTION_BLOCKERS={key:list(value) for key,value in DEFAULT_ACTION_BLOCKERS.items()}
+TIER_ORDER=dict(DEFAULT_TIER_ORDER)
+
 
 def _safe_text(value):
     return isinstance(value,str) and 0<len(value)<=MAX_TEXT and all(ord(char)>=32 for char in value)
+
+
+
+def _casefold_text_list(values):
+    if not isinstance(values,list):
+        return []
+    result=[]
+    seen=set()
+    for value in values:
+        if not _safe_text(value):
+            continue
+        text=value.casefold()
+        if text in seen:
+            continue
+        seen.add(text)
+        result.append(text)
+    return result
+
+
+def _resolve_classification_rules(path=None):
+    source="builtin-default"
+    feature_systems=dict(DEFAULT_FEATURE_SYSTEMS)
+    system_aliases={key:set(value) for key,value in DEFAULT_SYSTEM_ALIASES.items()}
+    action_roles=dict(DEFAULT_ACTION_ROLES)
+    action_aliases={key:set(value) for key,value in DEFAULT_ACTION_ALIASES.items()}
+    action_blockers={key:list(value) for key,value in DEFAULT_ACTION_BLOCKERS.items()}
+    tier_order=dict(DEFAULT_TIER_ORDER)
+
+    target=pathlib.Path(path) if path is not None else CLASSIFICATION_RULES_PATH
+    try:
+        payload=json.loads(target.read_text(encoding="utf-8"))
+    except OSError:
+        return {
+            "featureSystems":feature_systems,
+            "systemAliases":system_aliases,
+            "actionRoles":action_roles,
+            "actionAliases":action_aliases,
+            "actionBlockers":action_blockers,
+            "tierOrder":tier_order,
+            "version":source,
+        }
+    except json.JSONDecodeError:
+        return {
+            "featureSystems":feature_systems,
+            "systemAliases":system_aliases,
+            "actionRoles":action_roles,
+            "actionAliases":action_aliases,
+            "actionBlockers":action_blockers,
+            "tierOrder":tier_order,
+            "version":source,
+        }
+
+    if not isinstance(payload,dict) or payload.get("schemaVersion")!=CLASSIFICATION_RULES_SCHEMA_VERSION:
+        return {
+            "featureSystems":feature_systems,
+            "systemAliases":system_aliases,
+            "actionRoles":action_roles,
+            "actionAliases":action_aliases,
+            "actionBlockers":action_blockers,
+            "tierOrder":tier_order,
+            "version":source,
+        }
+
+    loaded_feature_systems={}
+    raw_feature_systems=payload.get("featureSystems")
+    if isinstance(raw_feature_systems,dict):
+        for feature,mapping in raw_feature_systems.items():
+            if not _safe_text(feature) or not isinstance(mapping,dict):
+                continue
+            identifier,label=mapping.get("systemId"),mapping.get("label")
+            if _safe_text(identifier) and _safe_text(label):
+                loaded_feature_systems[feature.casefold()]=(identifier,label)
+    if loaded_feature_systems:
+        feature_systems=loaded_feature_systems
+
+    loaded_system_aliases={}
+    raw_system_aliases=payload.get("systemAliases")
+    if isinstance(raw_system_aliases,dict):
+        for system,aliases in raw_system_aliases.items():
+            if not _safe_text(system):
+                continue
+            values=set(_casefold_text_list(aliases))
+            if values:
+                loaded_system_aliases[system]=values
+    if loaded_system_aliases:
+        system_aliases=loaded_system_aliases
+
+    loaded_action_roles={}
+    raw_action_roles=payload.get("actionRoles")
+    if isinstance(raw_action_roles,dict):
+        for action,role in raw_action_roles.items():
+            if _safe_text(action) and _safe_text(role):
+                loaded_action_roles[action.casefold()]=role
+    if loaded_action_roles:
+        action_roles=loaded_action_roles
+
+    loaded_action_aliases={}
+    raw_action_aliases=payload.get("actionAliases")
+    if isinstance(raw_action_aliases,dict):
+        for action,aliases in raw_action_aliases.items():
+            if not _safe_text(action):
+                continue
+            values=set(_casefold_text_list(aliases))
+            if values:
+                loaded_action_aliases[action.casefold()]=values
+    if loaded_action_aliases:
+        action_aliases=loaded_action_aliases
+
+    loaded_action_blockers={}
+    raw_action_blockers=payload.get("actionBlockers")
+    if isinstance(raw_action_blockers,dict):
+        for action,blockers in raw_action_blockers.items():
+            if not _safe_text(action):
+                continue
+            values=_casefold_text_list(blockers)
+            if values:
+                loaded_action_blockers[action.casefold()]=values
+    if loaded_action_blockers:
+        action_blockers=loaded_action_blockers
+
+    loaded_tier_order={}
+    raw_tier_order=payload.get("tierOrder")
+    if isinstance(raw_tier_order,dict):
+        for name,rank in raw_tier_order.items():
+            if _safe_text(name) and type(rank) is int and 0<=rank<=100:
+                loaded_tier_order[name]=rank
+    if set(DEFAULT_TIER_ORDER).issubset(loaded_tier_order):
+        tier_order=loaded_tier_order
+
+    source_version=payload.get("version")
+    if isinstance(source_version,str) and source_version:
+        source=source_version
+    else:
+        source=CLASSIFICATION_RULES_SCHEMA_VERSION
+
+    return {
+        "featureSystems":feature_systems,
+        "systemAliases":system_aliases,
+        "actionRoles":action_roles,
+        "actionAliases":action_aliases,
+        "actionBlockers":action_blockers,
+        "tierOrder":tier_order,
+        "version":source,
+    }
+
+
+_RULES=_resolve_classification_rules()
+FEATURE_SYSTEMS=_RULES["featureSystems"]
+SYSTEM_ALIASES=_RULES["systemAliases"]
+ACTION_ROLES=_RULES["actionRoles"]
+ACTION_ALIASES=_RULES["actionAliases"]
+ACTION_BLOCKERS=_RULES["actionBlockers"]
+TIER_ORDER=_RULES["tierOrder"]
+CLASSIFICATION_RULES_VERSION=_RULES["version"]
 
 
 def _tokens(value):
@@ -670,6 +834,7 @@ def _evidence_gaps(opportunities,request):
 def _profile_index(systems,resources,actions,relationships,loops,objectives,mechanics,
         opportunities,gaps,omitted_systems):
     return {"schemaVersion":"110.game-profile-index.1",
+        "classificationRulesVersion":CLASSIFICATION_RULES_VERSION,
         "model":"provider-independent-composable-profile","singleGenreAssumed":False,
         "systemInventoryTruncated":omitted_systems>0,
         "omittedSystemCandidates":omitted_systems,
@@ -714,6 +879,7 @@ def analyze(plan):
         mechanics,opportunities,gaps,omitted_systems)
     result={"schemaVersion":SCHEMA_VERSION,"placeId":integrity["placeId"],
         "scanId":integrity["scanId"],"model":"composable_capabilities","genre":None,
+        "classificationRulesVersion":CLASSIFICATION_RULES_VERSION,
         "profileIndex":profile,"objectiveCandidates":objectives,"mechanicCandidates":mechanics,
         "systems":systems,"resources":resources,"observedActions":actions,
         "progressionRelationships":relationships,"progressionLoops":loops,
