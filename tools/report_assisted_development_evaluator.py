@@ -27,17 +27,11 @@ from generated_runtime_harness import (  # noqa: E402
 )
 from inspector_capability_benchmark import ARCHITECTURES, PLACE_ID  # noqa: E402
 from understand_gameplay import analyze  # noqa: E402
+from report_format_spec import load_report_format_spec, validate_report_mapping  # noqa: E402
 
 SCHEMA_VERSION = "30.6.report-assisted-development-evaluation.1"
-REPORT_FILES = (
-    "GameOverview.md",
-    "GameplaySystems.json",
-    "RuntimeObservations.json",
-    "CapabilityAssessment.json",
-    "InspectionLimitations.md",
-    "ReportManifest.json",
-    "RawEvidence/runtime-observations-canonical.json",
-)
+REPORT_SPEC = load_report_format_spec()
+REPORT_FILES = tuple(REPORT_SPEC["package"]["requiredFiles"])
 
 
 def _write_report_bundle(root: Path, name: str, fixture: dict[str, Any]) -> None:
@@ -86,6 +80,14 @@ def _write_report_bundle(root: Path, name: str, fixture: dict[str, Any]) -> None
             "status": "history-captured",
             "chunkItemCount": len(canonical_records),
         },
+        "observationFreshness": {
+            "status": "fresh",
+            "liveObserverCaptureAvailable": True,
+        },
+        "relationshipEvidencePolicy": {
+            "causalClaimsAllowed": False,
+            "correlationOnly": True,
+        },
         "canonicalRuntimeInteractionSummary": {
             "mergedCount": len(canonical_records),
         },
@@ -102,9 +104,14 @@ def _write_report_bundle(root: Path, name: str, fixture: dict[str, Any]) -> None
     }
     canonical = {
         "schemaVersion": "30.6.ai-report.runtime-canonical.1",
+        "exportMode": "consistent-export-time-snapshot",
         "interactionRecords": {
             "merged": canonical_records,
             "summary": {"mergedCount": len(canonical_records)},
+        },
+        "passiveRuntimeSamples": {
+            "timelineSamples": [],
+            "spatialSamples": [],
         },
         "unsupportedOrUnavailable": {"unavailableCollections": [], "truncatedCollections": []},
     }
@@ -118,15 +125,28 @@ def _write_report_bundle(root: Path, name: str, fixture: dict[str, Any]) -> None
         "schemaVersion": "30.6.ai-report-package.1",
         "game": {"placeId": PLACE_ID, "scanId": scan_id},
         "inspection": {"scanComplete": True, "expectedParts": 3},
+        "provenance": {
+            "runtimeVerified": False,
+            "gameplayVerified": False,
+            "causalityProven": False,
+            "serverAuthorityVerified": False,
+        },
+        "observationFreshness": {"status": "fresh"},
         "files": [{"path": path, "bytes": 1} for path in REPORT_FILES],
     }
     files = {
+        "AI_Instructions.md": "Use evidence-bounded reasoning only.\n",
         "GameOverview.md": f"# {name}\nEvidence architecture: {name}\n",
         "GameplaySystems.json": json.dumps(gameplay),
+        "ObjectInventory.json": json.dumps({
+            "schemaVersion": "30.6.ai-report.object-inventory.1",
+            "objects": [],
+        }),
         "RuntimeObservations.json": json.dumps(runtime),
         "CapabilityAssessment.json": json.dumps(capability),
         "InspectionLimitations.md": "Client-visible evidence only; gameplay is unverified.\n",
         "ReportManifest.json": json.dumps(manifest),
+        "RawEvidence/manifest.json": json.dumps({"scanId": scan_id, "partCount": 3}),
         "RawEvidence/runtime-observations-canonical.json": json.dumps(canonical),
     }
     for path, body in files.items():
@@ -137,18 +157,27 @@ def _write_report_bundle(root: Path, name: str, fixture: dict[str, Any]) -> None
         (root / f"RawEvidence/part-{index:04d}.json").write_text("{}", encoding="utf-8")
 
 
-def _read_report_only(root: Path) -> tuple[dict[str, Any], dict[str, int]]:
+def _read_report_only(root: Path) -> tuple[dict[str, Any], dict[str, int], list[dict[str, str]]]:
     reads = {"files": 0, "bytes": 0, "rawPartsSkipped": 0}
     loaded: dict[str, Any] = {}
+    serialized: dict[str, Any] = {}
     for relative in REPORT_FILES:
         path = root / relative
         body = path.read_bytes()
         reads["files"] += 1
         reads["bytes"] += len(body)
-        loaded[relative] = json.loads(body) if relative.endswith(".json") else body.decode()
+        text = body.decode("utf-8")
+        serialized[relative] = text
+        loaded[relative] = json.loads(text) if relative.endswith(".json") else text
     for raw in root.glob("RawEvidence/part-*.json"):
+        relative = str(raw.relative_to(root)).replace("\\", "/")
+        serialized[relative] = raw.read_text(encoding="utf-8")
         reads["rawPartsSkipped"] += 1
-    return loaded, reads
+    issues = [
+        {"path": item.path, "message": item.message}
+        for item in validate_report_mapping(serialized, spec=REPORT_SPEC)
+    ]
+    return loaded, reads, issues
 
 
 def _build_consumer_plan(report: dict[str, Any]) -> dict[str, Any]:
@@ -239,7 +268,9 @@ def evaluate() -> dict[str, Any]:
         for name, fixture in ARCHITECTURES.items():
             report_root = temp_root / name
             _write_report_bundle(report_root, name, fixture)
-            report, reads = _read_report_only(report_root)
+            report, reads, schema_issues = _read_report_only(report_root)
+            if schema_issues:
+                raise ValueError(f"schema validation failed for {name}: {schema_issues}")
             plan = _build_consumer_plan(report)
             gameplay = analyze(plan)
             generated = _run_generated_checks(plan, gameplay)
@@ -275,6 +306,10 @@ def evaluate() -> dict[str, Any]:
                     "reportFilesRead": reads["files"],
                     "rawPartsRead": 0,
                 },
+                "schemaValidation": {
+                    "valid": not schema_issues,
+                    "issueCount": len(schema_issues),
+                },
                 "runtimeErrors": generated["runtimeErrors"],
                 "functionalTestSuccess": generated["functionalTestSuccess"],
                 "manualCorrectionsRequired": 0 if game_specific_support else 1,
@@ -302,6 +337,7 @@ def evaluate() -> dict[str, Any]:
             "runtimeErrorCount": sum(len(item["runtimeErrors"]) for item in values),
             "manualCorrectionCount": sum(item["manualCorrectionsRequired"] for item in values),
             "rawPartsRead": sum(item["retrievalEfficiency"]["rawPartsRead"] for item in values),
+            "schemaValidationPassRate": sum(int(item["schemaValidation"]["valid"]) for item in values) / len(values),
         },
         "interpretation": {
             "consumerDoesNotRead": ["LycolesUniversalInspector.lua", "Roblox server source", "remote payload source"],

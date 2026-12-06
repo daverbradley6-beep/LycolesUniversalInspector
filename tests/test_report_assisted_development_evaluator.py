@@ -44,6 +44,12 @@ class ReportAssistedDevelopmentEvaluatorTests(unittest.TestCase):
         self.assertEqual(self.result["architectures"]["movement"]["manualCorrectionsRequired"], 0)
         self.assertEqual(self.result["aggregate"]["manualCorrectionCount"], 2)
 
+    def test_report_bundles_pass_central_schema_validation(self):
+        self.assertEqual(self.result["aggregate"]["schemaValidationPassRate"], 1.0)
+        for architecture in self.result["architectures"].values():
+            self.assertTrue(architecture["schemaValidation"]["valid"])
+            self.assertEqual(architecture["schemaValidation"]["issueCount"], 0)
+
     def test_evaluation_is_json_serializable_and_discloses_missing_information(self):
         rendered = json.dumps(self.result, sort_keys=True)
         self.assertIn("server_authority", rendered)

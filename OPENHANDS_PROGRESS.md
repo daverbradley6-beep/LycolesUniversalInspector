@@ -1,3 +1,51 @@
+## Update — 2026-12-06 — centralized report-format schema validation slice
+
+### Roadmap continuation scope
+
+Completed an incremental, non-breaking slice for **centralized JSON Schema validation** while preserving the bundled Lua artifact and existing runtime behavior.
+
+### Implemented
+
+- Added centralized validator module:
+  - `tools/report_format_spec.py`
+- The validator loads `docs/report-format-spec-v30.6.68.json` and validates:
+  - required package files,
+  - raw part pattern coverage (`RawEvidence/part-\d{4}.json`),
+  - `RuntimeObservations.json` schema,
+  - `RawEvidence/runtime-observations-canonical.json` schema,
+  - `ReportManifest.json` schema.
+- Added explicit fail-closed issue reporting (`path + message`) for deterministic diagnostics.
+
+### Integration
+
+- Integrated centralized validation into `tools/report_assisted_development_evaluator.py` fixture ingestion:
+  - report bundles now include all required package files from the spec,
+  - evaluator validates each synthesized report package before analysis,
+  - evaluation output now includes per-architecture `schemaValidation` and aggregate `schemaValidationPassRate`.
+
+### Regression coverage
+
+- Added `tests/test_report_format_spec.py` with:
+  - spec-version contract checks,
+  - required-file contract checks against Lua required-file declarations,
+  - fail-closed evidence-claims checks,
+  - validator acceptance/rejection paths.
+- Extended `tests/test_report_assisted_development_evaluator.py` to assert schema-validation pass status.
+
+### Validation
+
+- `python3 -m pytest -q tests/test_report_format_spec.py tests/test_report_assisted_development_evaluator.py` -> **11 passed**
+- `python3 -m pytest -q tests/test_report_format_spec.py tests/test_report_assisted_development_evaluator.py tests/test_ai_report_export_runtime.py tests/test_inspector_ui.py tests/test_receiver_worker_download.py` -> **111 passed**
+- `npm test --silent` -> **pass**
+
+### Roadmap status signal
+
+- Priority **#2 centralized JSON Schema validation**: now partially implemented with a reusable central validator and active consumer integration.
+- Priority **#1 incremental modularization**: advanced incrementally by moving report-format validation logic into a dedicated shared Python module without touching production Lua packaging flow.
+
+No production deployment, no paid API usage, and no `main` changes.
+
+
 ## Update — 2026-12-06 — Inspector output stream regression repaired
 
 ### Regression addressed

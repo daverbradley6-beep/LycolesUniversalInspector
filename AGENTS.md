@@ -18,6 +18,13 @@ Target experiences are third-party games that the user does not own and cannot o
 
 
 
+## Session notes — 2026-12-06 centralized report-format schema validation
+
+- Prefer one reusable Python validator module for report package contracts (`tools/report_format_spec.py`) rather than duplicating schemaVersion/required-file checks across tools.
+- Use the report-format JSON spec (`docs/report-format-spec-v30.6.68.json`) as the single source of truth for required files and schema constraints.
+- Validate both structural file presence and JSON-schema conformance (runtime observations, canonical runtime evidence, manifest) before downstream evaluation/analysis.
+- Keep validators fail-closed and deterministic: return path-scoped issue messages suitable for automated regression tests.
+
 ## Session notes — 2026-12-06 inspector output stream regression fix
 
 - The Inspector output viewport must be treated as a continuously refreshed runtime dashboard, not a write-once scan summary.
