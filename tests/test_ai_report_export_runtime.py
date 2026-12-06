@@ -1756,5 +1756,114 @@ class AiReportExportRuntimeTests(unittest.TestCase):
             2,
         )
 
+    def test_target_context_attribution_requires_confirmed_gui_and_existing_feature_evidence(self):
+        payload = run_luau_harness_json(
+            """
+            local api = (type(_G) == "table" and _G.LycolesAiReportDebug) or LycolesAiReportDebug
+            if type(api) ~= "table" then error("missing-debug-api") end
+
+            local shopsFeature, shopsSource, shopsEvidence = api.inferInputFeatureFromTargetMetadata({
+                clickTargetSummary = {
+                    classification = "confirmed-gui-target",
+                    topmostGuiPath = "PlayerGui.ShopNewMenu.BuyButton",
+                },
+            })
+            local ambiguousFeature, ambiguousSource = api.inferInputFeatureFromTargetMetadata({
+                clickTargetSummary = {
+                    classification = "ambiguous-target",
+                    topmostGuiPath = "PlayerGui.ShopNewMenu.BuyButton",
+                },
+            })
+            local unknownFeature, unknownSource = api.inferInputFeatureFromTargetMetadata({
+                clickTargetSummary = {
+                    classification = "confirmed-gui-target",
+                    topmostGuiPath = "PlayerGui.Main.Button",
+                },
+            })
+
+            print(encodeStage("attribution-fixture", {
+                shopsFeature = shopsFeature,
+                shopsSource = shopsSource,
+                shopsEvidence = shopsEvidence,
+                ambiguousFeature = ambiguousFeature,
+                ambiguousSource = ambiguousSource,
+                unknownFeature = unknownFeature,
+                unknownSource = unknownSource,
+            }))
+            """
+        )
+        self.assertEqual(payload["shopsFeature"], "shops")
+        self.assertEqual(payload["shopsSource"], "confirmed-gui-target-path")
+        self.assertEqual(payload["shopsEvidence"]["targetPath"], "PlayerGui.ShopNewMenu.BuyButton")
+        self.assertIsNone(payload.get("ambiguousFeature"))
+        self.assertIsNone(payload.get("ambiguousSource"))
+        self.assertIsNone(payload.get("unknownFeature"))
+        self.assertIsNone(payload.get("unknownSource"))
+
+    def test_privacy_filtered_ai_first_diagnostics_exclude_raw_runtime_records(self):
+        payload = run_luau_harness_json(
+            """
+            local api = (type(_G) == "table" and _G.LycolesAiReportDebug) or LycolesAiReportDebug
+            if type(api) ~= "table" then error("missing-debug-api") end
+            local summary = api.buildPrivacySafeInteractionDiagnostics({
+                callbacksFired = 2,
+                recentInteractions = {
+                    {path = "Workspace.PlayerName.PrivateControl", featureCandidate = "shops"},
+                },
+                clickTargetObservations = {
+                    {topmostGuiTarget = {path = "PlayerGui.PlayerName.Secret"}},
+                },
+                callbackAttributionBreakdown = {
+                    inputCallbacksAttributed = 2,
+                },
+            })
+            print(encodeStage("privacy-summary", summary))
+            """
+        )
+        self.assertTrue(payload["privacyFiltered"])
+        self.assertEqual(payload["callbacksFired"], 2)
+        self.assertNotIn("recentInteractions", payload)
+        self.assertNotIn("clickTargetObservations", payload)
+        self.assertIn("recentInteractions", payload["excludedFields"])
+        self.assertNotIn("PrivateControl", json.dumps(payload))
+
+    def test_canonical_relationship_ground_truth_requires_two_known_features_in_one_transaction(self):
+        payload = run_luau_harness_json(
+            """
+            local api = (type(_G) == "table" and _G.LycolesAiReportDebug) or LycolesAiReportDebug
+            if type(api) ~= "table" then error("missing-debug-api") end
+            local relationships, diagnostics = api.buildCanonicalRelationshipCandidates({
+                {transactionId = "tx-1", featureCandidate = "shops"},
+                {transactionId = "tx-1", featureCandidate = "inventory"},
+                {transactionId = "tx-2", featureCandidate = "shops"},
+                {transactionId = "tx-3", featureCandidate = "not-a-known-system"},
+            }, {
+                {systemId = "shops"},
+                {systemId = "inventory"},
+            })
+            local noPairRelationships, noPairDiagnostics = api.buildCanonicalRelationshipCandidates({
+                {transactionId = "tx-only", featureCandidate = "shops"},
+            }, {
+                {systemId = "shops"},
+                {systemId = "inventory"},
+            })
+            print(encodeStage("relationship-fixture", {
+                relationships = relationships,
+                diagnostics = diagnostics,
+                noPairRelationships = noPairRelationships,
+                noPairDiagnostics = noPairDiagnostics,
+            }))
+            """
+        )
+        self.assertEqual(len(payload["relationships"]), 1)
+        self.assertEqual(payload["relationships"][0]["fromSystem"], "inventory")
+        self.assertEqual(payload["relationships"][0]["toSystem"], "shops")
+        self.assertEqual(payload["relationships"][0]["sharedTransactions"], 1)
+        self.assertFalse(payload["relationships"][0]["causalVerification"])
+        self.assertEqual(payload["diagnostics"]["multiFeatureTransactions"], 1)
+        self.assertEqual(payload["noPairDiagnostics"]["zeroRelationshipReason"], "no-shared-transaction-feature-pairs")
+        self.assertIn(payload["noPairRelationships"], ({}, []))
+
+
 if __name__ == "__main__":
     unittest.main()

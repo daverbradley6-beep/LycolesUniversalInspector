@@ -1,3 +1,76 @@
+## Update — 2026-12-04 — runtime attribution quality, relationship evidence, privacy, and guidance
+
+### Live findings addressed
+
+The Matchmaking validation confirmed successful export-time preservation:
+- 47 canonical runtime interaction records,
+- 70 movement events,
+- 132 state snapshot calls,
+- 2,969 passive runtime samples,
+- zero unavailable/truncated collections.
+
+The remaining 28 unattributed-input and 19 input-context records were treated as evidence-quality findings, not event-count targets.
+
+### Attribution improvements
+
+- Confirmed GUI target paths can now promote an input to a feature only when:
+  - target classification is `confirmed-gui-target`, and
+  - the path matches an existing feature vocabulary unambiguously.
+- Every input record now carries `attributionProvenance` with:
+  - original/final feature candidate,
+  - target feature/path evidence,
+  - target classification,
+  - explicit promotion policy.
+- Added counters for:
+  - target-context attribution,
+  - action-context attribution,
+  - target/action conflicts,
+  - confirmed-target attribution unavailable.
+- Unattributed inputs remain retained evidence and are never promoted solely from event counts.
+
+### Relationship evidence improvements
+
+- Added canonical relationship candidate derivation from merged retained interaction records.
+- Relationship candidates require two known feature systems under one retained transaction ID.
+- Added explicit non-causal provenance and zero-result reasons such as:
+  - `no-canonical-runtime-interaction-records`,
+  - `no-feature-attributed-transaction-records`,
+  - `no-shared-transaction-feature-pairs`.
+- No server-authority or causal claims are introduced.
+
+### Privacy and interpretation improvements
+
+- `RuntimeObservations.json` now uses a privacy-filtered AI-first interaction diagnostics summary.
+- Raw interaction histories, click targets, positions, and runtime collections remain available only through canonical/raw evidence paths.
+- AI-first diagnostics explicitly list excluded fields and state that missing data must not be inferred.
+- Updated live-supplement guidance: no rescan is required for retained runtime evidence; a fresh scan is only needed if users specifically require duplicated numbered scan-snapshot parts.
+- Added object-callback diagnosis distinguishing:
+  - callbacks observed,
+  - listeners bound but no supported object activation observed,
+  - no supported object controls discovered.
+
+### Ground-truth fixture coverage
+
+Added deterministic tests covering:
+- confirmed GUI target attribution versus ambiguous/unknown targets,
+- privacy-filtered AI-first diagnostics excluding raw player/path records,
+- relationship candidate precision from known shared-transaction ground truth,
+- explicit zero-relationship explanation.
+
+### Validation
+
+- Combined Python regression bundle: **97 passed**
+- `npm test`: **pass**
+- Production untouched; paid APIs disabled; development branch only.
+
+### Remaining limitations
+
+- Confirmed GUI target attribution remains vocabulary/path-based and cannot prove intended gameplay semantics.
+- Zero object callbacks still cannot distinguish unsupported game control mechanisms from controls not activated during the session without developer-controlled instrumentation.
+- Relationships remain client-observed correlation only.
+
+
+
 ## Update — 2026-12-04 — canonical export-time runtime evidence records and consistent snapshot delivery
 
 ### Objective addressed

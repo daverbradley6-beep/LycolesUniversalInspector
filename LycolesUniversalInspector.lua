@@ -397,6 +397,8 @@ local observerStats = {
     objectInteractionCallbacksFired=0,inputInteractionCallbacksFired=0,
     objectCallbacksAttributed=0,objectCallbacksUnattributed=0,
     inputCallbacksAttributed=0,inputCallbacksUnattributed=0,
+    inputCallbacksTargetContextAttributed=0,inputCallbacksActionContextAttributed=0,
+    inputCallbacksAttributionConflicts=0,inputCallbacksTargetAttributionUnavailable=0,
     stateDeltaEvents=0, bindingErrors=0,
     sweepCompleted=false, sweepScanned=0, lastEventPath=nil,
     activationCount=0, deactivationCount=0, lastEnabledAt=nil,lastDisabledAt=nil,
@@ -8419,6 +8421,63 @@ local function scoredFeatureFromInteractionContext(obj,path)
     end
     return nil,#ranked,nil
 end
+
+  WORKFLOW_HELPERS = WORKFLOW_HELPERS or {}
+  local function inferInputFeatureFromTargetMetadata(metadata)
+      if type(metadata) ~= "table" or type(metadata.clickTargetSummary) ~= "table" then
+          return nil, nil, nil
+      end
+      local target = metadata.clickTargetSummary
+      if target.classification ~= "confirmed-gui-target" then
+          return nil, nil, nil
+      end
+
+      local scores = {}
+      local evidence = {}
+      local function add(feature, weight, signal)
+          if type(feature) ~= "string" or feature == "" then return end
+          scores[feature] = (scores[feature] or 0) + weight
+          evidence[feature] = evidence[feature] or {}
+          evidence[feature][#evidence[feature] + 1] = signal
+      end
+      local function scanPath(path, signalPrefix)
+          if type(path) ~= "string" or path == "" then return end
+          for segment in path:gmatch("[^%.]+") do
+              local lower = segment:lower()
+              local menuHint = MENU_FEATURE_HINTS[lower]
+              if menuHint then
+                  add(menuHint, 3, signalPrefix .. ":menu-hint:" .. lower)
+              end
+              local feature = EVIDENCE_HELPERS.featureForName(segment)
+              if feature then
+                  add(feature, 2, signalPrefix .. ":feature-name:" .. lower)
+              end
+          end
+      end
+
+      scanPath(target.topmostGuiPath, "topmost-gui")
+      scanPath(target.raycastPath, "raycast")
+      local ranked = {}
+      for feature, score in pairs(scores) do
+          ranked[#ranked + 1] = {feature = feature, score = score, evidence = evidence[feature]}
+      end
+      table.sort(ranked, function(left, right)
+          if left.score == right.score then return left.feature < right.feature end
+          return left.score > right.score
+      end)
+      local first, second = ranked[1], ranked[2]
+      if not first then return nil, nil, nil end
+      if first.score < 2 or (second and first.score <= second.score) then
+          return nil, "ambiguous-target-feature", ranked
+      end
+      return first.feature, "confirmed-gui-target-path", {
+          score = first.score,
+          evidence = first.evidence,
+          targetPath = target.topmostGuiPath or target.raycastPath,
+      }
+  end
+  WORKFLOW_HELPERS.inferInputFeatureFromTargetMetadata = inferInputFeatureFromTargetMetadata
+
 local function featureConsistentStateEvidence(feature, changes)
     if not feature then return nil end
     local matched={}
@@ -9681,6 +9740,10 @@ WORKFLOW_HELPERS.buildLiveObservationExport = function()
                 objectCallbacksUnattributed=observerStats.objectCallbacksUnattributed,
                 inputCallbacksAttributed=observerStats.inputCallbacksAttributed,
                 inputCallbacksUnattributed=observerStats.inputCallbacksUnattributed,
+                inputCallbacksTargetContextAttributed=observerStats.inputCallbacksTargetContextAttributed,
+                inputCallbacksActionContextAttributed=observerStats.inputCallbacksActionContextAttributed,
+                inputCallbacksAttributionConflicts=observerStats.inputCallbacksAttributionConflicts,
+                inputCallbacksTargetAttributionUnavailable=observerStats.inputCallbacksTargetAttributionUnavailable,
             },
             stateDeltaEvents=observerStats.stateDeltaEvents,
             pendingObservationEvents=pendingObservationEvents,
@@ -9932,6 +9995,36 @@ end
 WORKFLOW_HELPERS.recordUniversalInputInteractionHeavy = function(path,controlType,actionKind,metadata,featureCandidate,sourceObject)
     if not alive or not interactionObserveEnabled then return end
     if type(path)~="string" or path=="" then return end
+
+    local originalFeatureCandidate = featureCandidate
+    local targetFeature, targetAttributionSource, targetAttributionEvidence =
+        inferInputFeatureFromTargetMetadata(metadata)
+    local inputAttributionSource = featureCandidate and "input-context" or "unattributed-input"
+    if targetFeature then
+        if not featureCandidate then
+            featureCandidate = targetFeature
+            inputAttributionSource = targetAttributionSource
+            observerStats.inputCallbacksTargetContextAttributed =
+                observerStats.inputCallbacksTargetContextAttributed + 1
+        elseif featureCandidate == targetFeature then
+            inputAttributionSource = "input-context-and-target"
+            observerStats.inputCallbacksTargetContextAttributed =
+                observerStats.inputCallbacksTargetContextAttributed + 1
+        else
+            inputAttributionSource = "input-context-target-conflict"
+            observerStats.inputCallbacksAttributionConflicts =
+                observerStats.inputCallbacksAttributionConflicts + 1
+        end
+    elseif type(metadata) == "table" and type(metadata.clickTargetSummary) == "table"
+        and metadata.clickTargetSummary.classification == "confirmed-gui-target" then
+        observerStats.inputCallbacksTargetAttributionUnavailable =
+            observerStats.inputCallbacksTargetAttributionUnavailable + 1
+    end
+    if featureCandidate and inputAttributionSource == "input-context" then
+        observerStats.inputCallbacksActionContextAttributed =
+            observerStats.inputCallbacksActionContextAttributed + 1
+    end
+
     local activationClock=os.clock()
     local sessionElapsedSeconds=math.floor((activationClock-sessionStartedClock)*1000+0.5)/1000
     autoEvidenceLastInteraction=activationClock
@@ -9974,7 +10067,18 @@ WORKFLOW_HELPERS.recordUniversalInputInteractionHeavy = function(path,controlTyp
 
     local historyItem={
         path=path:sub(1,400),pathIdentity=nil,
-        featureCandidate=featureCandidate,attribution=featureCandidate and "input-context" or "unattributed-input",
+        featureCandidate=featureCandidate,attribution=inputAttributionSource,
+        attributionProvenance={
+            source=inputAttributionSource,
+            originalFeatureCandidate=originalFeatureCandidate,
+            finalFeatureCandidate=featureCandidate,
+            targetFeature=targetFeature,
+            targetEvidence=targetAttributionEvidence,
+            targetClassification=metadata and metadata.clickTargetSummary
+                and metadata.clickTargetSummary.classification or nil,
+            targetPath=targetAttributionEvidence and targetAttributionEvidence.targetPath or nil,
+            evidencePolicy="Target-path promotion requires confirmed GUI target and unambiguous existing feature vocabulary.",
+        },
         controlType=controlType,actionKind=actionKind,
         observedAt=observerStats.lastCallbackAt,sequence=observationSequence+1,
         sessionId=sessionId,sessionElapsedSeconds=sessionElapsedSeconds,
@@ -12352,6 +12456,12 @@ targetedPresetToggle.MouseButton1Click:Connect(function()
     else
         status.Text = "Targeted preset unavailable"
     end
+
+
+
+
+
+
 end)
 
 targetedCaptureToggle.MouseButton1Click:Connect(function()
@@ -12453,6 +12563,114 @@ function aiReportSafeComponent(value, fallback)
     if text == "" then text = fallback or "unknown" end
     if #text > 80 then text = text:sub(1, 80) end
     return text
+end
+
+function aiReportBuildPrivacySafeInteractionDiagnostics(diagnostics)
+    local source = type(diagnostics) == "table" and diagnostics or {}
+    local summary = {
+        schemaVersion = "30.6.ai-report.interaction-diagnostics-summary.1",
+        privacyFiltered = true,
+        privacyPolicy = "AI-first diagnostics exclude raw object paths, player identifiers, and full runtime collections; consult canonical/raw evidence when authorized.",
+        excludedFields = {
+            "recentInteractions",
+            "cursorObservationHistory",
+            "clickTargetObservations",
+            "clickOutcomeRelationships",
+            "inputGestureObservations",
+            "characterOrientationSamples",
+            "cameraOrientationSamples",
+            "playerPositionHistory",
+            "eventPositionSnapshots",
+            "spatialLocationHistory",
+            "targetedCaptureTimelineEvents",
+        },
+    }
+    local scalarKeys = {
+        "observerReady", "enabledAtExport", "listenersAttached", "callbacksFired",
+        "stateDeltaEvents", "pendingObservationEvents", "cumulativeChangeEvents",
+        "totalInteractionEvents", "attributedEvents", "unattributedEvents",
+        "interactionHistoryLimit", "historyTotal", "targetedCaptureTimelineEventsTotal",
+    }
+    for _, key in ipairs(scalarKeys) do
+        local value = source[key]
+        local valueType = type(value)
+        if valueType == "boolean" or valueType == "number" or valueType == "string" then
+            summary[key] = value
+        end
+    end
+    local nestedKeys = {
+        "callbackSourceBreakdown", "callbackAttributionBreakdown", "spatialStats",
+        "workflowStats", "workflowGenerationDiagnostics", "inputObserverState",
+    }
+    for _, key in ipairs(nestedKeys) do
+        if type(source[key]) == "table" then
+            local nested = {}
+            for nestedKey, value in pairs(source[key]) do
+                local valueType = type(value)
+                if valueType == "boolean" or valueType == "number" or valueType == "string" then
+                    nested[tostring(nestedKey)] = value
+                end
+            end
+            summary[key] = nested
+        end
+    end
+    return summary
+end
+
+function aiReportInferInputFeatureFromTargetMetadata(metadata)
+    if type(metadata) ~= "table" or type(metadata.clickTargetSummary) ~= "table" then
+        return nil, nil, nil
+    end
+    local target = metadata.clickTargetSummary
+    if target.classification ~= "confirmed-gui-target" then return nil, nil, nil end
+
+    local featureTerms = {
+        training = {"training", "gym", "strength", "agility", "treadmill"},
+        progression = {"progression", "bubble", "capacity", "blow", "farm"},
+        rebirth = {"rebirth"}, pets = {"pet", "hatch", "egg"},
+        shops = {"shop", "purchase", "store", "sell", "upgrade"},
+        travel = {"teleport", "portal"}, bosses = {"boss", "arena"},
+        quests = {"quest", "mission"}, combat = {"combat", "attack", "damage", "weapon", "gun", "ammo", "reload", "shoot"},
+        inventory = {"inventory", "equip"}, rewards = {"reward", "claim"},
+    }
+    local scores, evidence = {}, {}
+    local function add(feature, weight, signal)
+        scores[feature] = (scores[feature] or 0) + weight
+        evidence[feature] = evidence[feature] or {}
+        evidence[feature][#evidence[feature] + 1] = signal
+    end
+    local function scanPath(path)
+        if type(path) ~= "string" then return end
+        for segment in path:gmatch("[^%.]+") do
+            local lower = segment:lower()
+            for feature, terms in pairs(featureTerms) do
+                for _, term in ipairs(terms) do
+                    if lower:find(term, 1, true) then
+                        add(feature, 2, "target-path:" .. lower)
+                        break
+                    end
+                end
+            end
+        end
+    end
+    scanPath(target.topmostGuiPath)
+    local ranked = {}
+    for feature, score in pairs(scores) do
+        ranked[#ranked + 1] = {feature = feature, score = score, evidence = evidence[feature]}
+    end
+    table.sort(ranked, function(left, right)
+        if left.score == right.score then return left.feature < right.feature end
+        return left.score > right.score
+    end)
+    local first, second = ranked[1], ranked[2]
+    if not first or first.score < 2 or (second and first.score <= second.score) then
+        return nil, nil, nil
+    end
+    return first.feature, "confirmed-gui-target-path", {
+        score = first.score,
+        evidence = first.evidence,
+        targetPath = target.topmostGuiPath,
+    }
 end
 
 function aiReportDecodePendingParts()
@@ -13157,9 +13375,110 @@ function aiReportMergeRuntimeInteractionRecords(scanRecords, liveRecords)
         liveRetainedOnlyCount = liveRetainedOnly,
         scanSnapshotInputCount = #scanRecords,
         liveRetainedInputCount = #liveRecords,
+
+
         duplicateInputsSuppressed = duplicateInputsSuppressed,
     }
 end
+
+function aiReportBuildCanonicalRelationshipCandidates(records, systems)
+    if type(records) ~= "table" then records = {} end
+    local knownSystems = {}
+    if type(systems) == "table" then
+        for _, system in ipairs(systems) do
+            if type(system) == "table" and type(system.systemId) == "string" then
+                knownSystems[system.systemId] = true
+            end
+        end
+    end
+
+    local transactionFeatures = {}
+    local transactionCount = 0
+    for _, record in ipairs(records) do
+        if type(record) == "table" then
+            local transactionId = record.transactionId
+            local feature = record.featureCandidate
+            if transactionId ~= nil and type(feature) == "string" and feature ~= ""
+                and knownSystems[feature] then
+                local key = tostring(transactionId)
+                if not transactionFeatures[key] then
+                    transactionFeatures[key] = {}
+                    transactionCount = transactionCount + 1
+                end
+                transactionFeatures[key][feature] = true
+            end
+        end
+    end
+
+    local pairBuckets = {}
+    local multiFeatureTransactions = 0
+    local transactionsWithFeatureEvidence = 0
+    for transactionId, featureSet in pairs(transactionFeatures) do
+        local featureList = {}
+        for feature, _ in pairs(featureSet) do featureList[#featureList + 1] = feature end
+        table.sort(featureList)
+        if #featureList > 0 then transactionsWithFeatureEvidence = transactionsWithFeatureEvidence + 1 end
+        if #featureList >= 2 then
+            multiFeatureTransactions = multiFeatureTransactions + 1
+            for i = 1, #featureList do
+                for j = i + 1, #featureList do
+                    local pairKey = featureList[i] .. "->" .. featureList[j]
+                    local bucket = pairBuckets[pairKey]
+                    if not bucket then
+                        bucket = {
+                            fromSystem = featureList[i],
+                            toSystem = featureList[j],
+                            sharedTransactions = 0,
+                            sampleTransactionIds = {},
+                        }
+                        pairBuckets[pairKey] = bucket
+                    end
+                    bucket.sharedTransactions = bucket.sharedTransactions + 1
+                    if #bucket.sampleTransactionIds < 4 then
+                        bucket.sampleTransactionIds[#bucket.sampleTransactionIds + 1] = transactionId
+                    end
+                end
+            end
+        end
+    end
+
+    local relationships = {}
+    for _, relationship in pairs(pairBuckets) do
+        relationships[#relationships + 1] = {
+            fromSystem = relationship.fromSystem,
+            toSystem = relationship.toSystem,
+            relationshipType = "co-observed-in-canonical-export-transaction",
+            confidenceClass = "observed-client-transaction-link-non-causal",
+            evidenceBasis = "Both systems were observed under one retained runtime transaction ID. This is correlation evidence, not causality proof.",
+            sharedTransactions = relationship.sharedTransactions,
+            sampleTransactionIds = relationship.sampleTransactionIds,
+            causalVerification = false,
+            serverAuthorityVerified = false,
+            source = "canonical-runtime-export",
+        }
+    end
+    table.sort(relationships, function(left, right)
+        if left.sharedTransactions == right.sharedTransactions then
+            return left.fromSystem .. "->" .. left.toSystem < right.fromSystem .. "->" .. right.toSystem
+        end
+        return left.sharedTransactions > right.sharedTransactions
+    end)
+    while #relationships > 48 do table.remove(relationships) end
+
+    return relationships, {
+        recordCount = #records,
+        transactionCount = transactionCount,
+        transactionsWithFeatureEvidence = transactionsWithFeatureEvidence,
+        multiFeatureTransactions = multiFeatureTransactions,
+        relationshipCount = #relationships,
+        zeroRelationshipReason = #relationships > 0 and nil
+            or (#records == 0 and "no-canonical-runtime-interaction-records")
+            or (transactionsWithFeatureEvidence == 0 and "no-feature-attributed-transaction-records")
+            or (multiFeatureTransactions == 0 and "no-shared-transaction-feature-pairs")
+            or "no-relationship-candidate-passed-evidence-policy",
+    }
+end
+
 
 function aiReportCollectLiveInteractionHistoryRecords()
     local records = {}
@@ -13461,7 +13780,7 @@ function aiReportBuildPackage()
     if liveHistorySupplementApplied then
         interactionHistoryDiagnosis.status = "history-captured-live-supplement"
         interactionHistoryDiagnosis.likelyCause = "scan-snapshot-stale-runtime-observations-advanced-after-scan"
-        interactionHistoryDiagnosis.guidance = "A live observer supplement was attached at export time. Run a fresh scan after gameplay to persist the same interactions into canonical RawEvidence part files."
+        interactionHistoryDiagnosis.guidance = "Canonical export-time runtime records already preserve the retained live interactions; no rescan is required. Run a fresh scan only when you specifically need those interactions duplicated into numbered scan-snapshot parts."
     elseif historyChunkCount <= 0 or historyItemCount <= 0 then
         interactionHistoryDiagnosis.status = "history-not-captured"
         if effectiveInteractionEvents > 0 or effectiveHistoryTotal > 0 then
@@ -13504,6 +13823,21 @@ function aiReportBuildPackage()
         decoded.interactionHistoryRecords,
         liveRetainedHistoryRecords
     )
+    local canonicalRelationshipCandidates, canonicalRelationshipDiagnostics =
+        aiReportBuildCanonicalRelationshipCandidates(mergedRuntimeHistoryRecords, systems)
+    local existingRelationshipKeys = {}
+    for _, relationship in ipairs(systemRelationships) do
+        if type(relationship) == "table" then
+            existingRelationshipKeys[tostring(relationship.fromSystem) .. "->" .. tostring(relationship.toSystem)] = true
+        end
+    end
+    for _, relationship in ipairs(canonicalRelationshipCandidates) do
+        local key = tostring(relationship.fromSystem) .. "->" .. tostring(relationship.toSystem)
+        if not existingRelationshipKeys[key] then
+            systemRelationships[#systemRelationships + 1] = relationship
+            existingRelationshipKeys[key] = true
+        end
+    end
     local runtimeSampleCollections, runtimeSampleCollectionStatuses = aiReportCollectLiveRuntimeSampleCollections(targetedCaptureExport)
 
     local passiveSampleTotals = {}
@@ -13524,16 +13858,47 @@ function aiReportBuildPackage()
         end
     end
 
+    local objectCallbackCount = tonumber(observerStats.objectInteractionCallbacksFired) or 0
+    local objectListenerCount = tonumber(observerStats.listenersAttached) or 0
+    local objectCallbackDiagnosis = {
+        observedCallbacks = objectCallbackCount,
+        listenersAttached = objectListenerCount,
+        status = objectCallbackCount > 0 and "object-callbacks-observed"
+            or (objectListenerCount > 0 and "listeners-bound-no-object-activation-observed"
+                or "no-supported-object-controls-discovered"),
+        guidance = objectCallbackCount > 0
+            and "Object callback evidence is available for supported controls that fired during capture."
+            or (objectListenerCount > 0
+                and "Listeners were attached, but no supported GuiButton/ProximityPrompt/ClickDetector/Tool activation callback fired during this session. Input callbacks and passive samples remain separate evidence."
+                or "The observer did not discover supported object controls to bind; this does not prove that the game has no interactive controls."),
+    }
+    local attributionQuality = {
+        inputCallbacksTotal = tonumber(observerStats.inputInteractionCallbacksFired) or 0,
+        inputCallbacksAttributed = tonumber(observerStats.inputCallbacksAttributed) or 0,
+        inputCallbacksUnattributed = tonumber(observerStats.inputCallbacksUnattributed) or 0,
+        targetContextAttributed = tonumber(observerStats.inputCallbacksTargetContextAttributed) or 0,
+        actionContextAttributed = tonumber(observerStats.inputCallbacksActionContextAttributed) or 0,
+        attributionConflicts = tonumber(observerStats.inputCallbacksAttributionConflicts) or 0,
+        targetAttributionUnavailable = tonumber(observerStats.inputCallbacksTargetAttributionUnavailable) or 0,
+        objectCallbackDiagnosis = objectCallbackDiagnosis,
+        interpretation = "Input-context attribution is action/tool context; target-context attribution requires a confirmed GUI target and an unambiguous existing feature vocabulary. Unattributed input is retained as evidence but not promoted to a gameplay feature.",
+        evidencePolicy = "Counts measure classification evidence quality, not gameplay success, causality, or server authority.",
+    }
+
+
     local runtimeObservations = {
         schemaVersion = "30.6.ai-report.runtime-observations.2",
         generatedAt = os.date("!%Y-%m-%dT%H:%M:%SZ"),
-        interactionDiagnostics = pendingManifest.interactionDiagnostics,
+        interactionDiagnostics = aiReportBuildPrivacySafeInteractionDiagnostics(pendingManifest.interactionDiagnostics),
         automationDiagnostics = pendingManifest.automationDiagnostics,
         diagnosticCoverage = pendingManifest.diagnostics,
         interactionCaptureSummary = interactionHistoryDiagnosis,
         interactionFeatureSummary = decoded.interactionFeatureCounts,
         interactionTransactionCount = decoded.interactionTransactionCount,
         explicitRelationshipCandidates = decoded.explicitSystemRelationships,
+        canonicalRelationshipCandidates = canonicalRelationshipCandidates,
+        canonicalRelationshipDiagnostics = canonicalRelationshipDiagnostics,
+        attributionQuality = attributionQuality,
         observerLifecycleState = observerLifecycleState,
         liveObserverSnapshot = {
             capturedAt = liveObserverSnapshot.capturedAt,
@@ -13695,9 +14060,16 @@ function aiReportBuildPackage()
             .. ", shared=" .. tostring(mergedRuntimeHistoryStats.sharedCount) .. ")",
         "- Passive runtime samples exported: " .. tostring(passiveSampleExportedTotal),
         "- Passive runtime collections unavailable: " .. tostring(#passiveSampleUnavailable),
+        "- Input attribution (target-context/action-context/conflicts/unavailable): "
+            .. tostring(observerStats.inputCallbacksTargetContextAttributed or 0) .. "/"
+            .. tostring(observerStats.inputCallbacksActionContextAttributed or 0) .. "/"
+            .. tostring(observerStats.inputCallbacksAttributionConflicts or 0) .. "/"
+            .. tostring(observerStats.inputCallbacksTargetAttributionUnavailable or 0),
         "- Runtime diagnostics chunks: " .. tostring(#decoded.interactionDiagnosticsChunks),
         "- Snapshot stale at export: " .. tostring(snapshotStaleAtExport),
         "- Explicit system relationship candidates: " .. tostring(#decoded.explicitSystemRelationships),
+        "- Canonical relationship candidates: " .. tostring(#canonicalRelationshipCandidates),
+        "- Canonical relationship zero reason: " .. tostring(canonicalRelationshipDiagnostics.zeroRelationshipReason or "n/a"),
         "",
         "## Gameplay systems (evidence-backed)",
         (#systemLines > 0 and table.concat(systemLines, "\n") or "- None were classified by this snapshot."),
@@ -13768,6 +14140,9 @@ function aiReportBuildPackage()
         interactionRecords = {
             merged = mergedRuntimeHistoryRecords,
             summary = mergedRuntimeHistoryStats,
+            canonicalRelationshipCandidates = canonicalRelationshipCandidates,
+            canonicalRelationshipDiagnostics = canonicalRelationshipDiagnostics,
+            attributionQuality = attributionQuality,
             sourceSemantics = {
                 fromScanSnapshot = "Record was present in canonical scan snapshot interaction chunks.",
                 fromLiveObserver = "Record was retained by live observer state at export time.",
@@ -13836,6 +14211,8 @@ function aiReportBuildPackage()
             interactionHistoryItems = decoded.interactionHistoryItemCount or 0,
             interactionDiagnosticsChunks = #decoded.interactionDiagnosticsChunks,
             explicitSystemRelationshipCandidates = #decoded.explicitSystemRelationships,
+            canonicalRelationshipCandidates = #canonicalRelationshipCandidates,
+            canonicalRelationshipZeroReason = canonicalRelationshipDiagnostics.zeroRelationshipReason,
             canonicalRuntimeInteractionRecords = mergedRuntimeHistoryStats.mergedCount,
             scanSnapshotRuntimeInteractionRecords = mergedRuntimeHistoryStats.scanSnapshotInputCount,
             liveRetainedRuntimeInteractionRecords = mergedRuntimeHistoryStats.liveRetainedInputCount,
@@ -14587,6 +14964,9 @@ do
         buildObjectInventory = aiReportBuildObjectInventory,
         collectLiveObserverSnapshot = aiReportCollectLiveObserverSnapshot,
         runtimeFreshnessSignature = aiReportRuntimeFreshnessSignature,
+        inferInputFeatureFromTargetMetadata = aiReportInferInputFeatureFromTargetMetadata,
+        buildCanonicalRelationshipCandidates = aiReportBuildCanonicalRelationshipCandidates,
+        buildPrivacySafeInteractionDiagnostics = aiReportBuildPrivacySafeInteractionDiagnostics,
     }
     pcall(function()
         LycolesAiReportDebug = debugApi

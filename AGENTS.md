@@ -285,6 +285,11 @@ Target experiences are third-party games that the user does not own and cannot o
 - `aiReportBuildPackage` now builds a consistent export-time runtime snapshot by flushing queued input observations and capturing a targeted observation tick before decoding pending parts.
 - Runtime export caching now keys on `scanId:partCount:runtimeFreshnessSignature`; repeated exports automatically rebuild when retained runtime counters/history change.
 - Canonical runtime record semantics: merge scan-snapshot interaction chunks with live retained interaction history, dedupe by interaction record key, disclose unavailable/truncated passive collections explicitly, and keep passive samples separate from genuine observed interaction records.
+- Input target-context attribution is conservative: promote only confirmed GUI targets with an unambiguous existing feature vocabulary; retain `attributionProvenance` and never treat promotion as gameplay verification.
+- `RuntimeObservations.json` is an AI-first privacy-filtered diagnostics view; raw interaction paths, click targets, positions, and collections belong in canonical/raw evidence, not the summary.
+- Canonical relationship candidates require two known feature systems in one retained transaction and are always labeled non-causal/client-observed; expose zero-result reasons rather than implying missing relationships.
+- Live-supplement guidance must state that no rescan is needed for retained export-time runtime evidence; a fresh scan is only for duplicating evidence into numbered scan-snapshot parts.
+
 
 
 
