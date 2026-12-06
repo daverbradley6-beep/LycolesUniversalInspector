@@ -1,3 +1,48 @@
+## Update — 2026-12-04 — comprehensive capability audit and multi-architecture benchmark
+
+### Audit completed
+
+Audited the full `LycolesUniversalInspector.lua` implementation, runtime lifecycle, scan profiles, object inventory, report packaging, canonical runtime evidence, AI-first summaries, privacy filtering, generator boundaries, receiver delivery, dependencies, performance limits, and existing test/documentation coverage.
+
+Added:
+- `tools/inspector_capability_benchmark.py`
+- `tests/test_inspector_capability_benchmark.py`
+- `docs/inspector-capability-benchmark-v30.6.68.json`
+- `docs/inspector-capability-audit-v30.6.68.md`
+
+### Ground-truth benchmark
+
+Controlled architectures:
+- combat,
+- progression,
+- inventory,
+- shops,
+- movement.
+
+Measured against known system/action/state-transition/relationship ground truth:
+- system precision macro: **1.0**,
+- system recall macro: **1.0**,
+- system F1 macro: **1.0**,
+- action-role accuracy: **1.0**,
+- state-transition recovery: **1.0**,
+- relationship recovery: **1.0**,
+- claim-boundary compliance: **100%**.
+
+### Justified implementation improvement
+
+The benchmark initially exposed a genuine false-positive rule in `tools/understand_gameplay.py`: any numeric state change injected a generic `resource_progression` system, causing false positives for combat, shops, and inventory. The fallback now requires a progression/conversion action role before adding that generic system. Existing bubble/progression/loop tests remain passing.
+
+### Comprehensive validation
+
+- Full Python suite: **1817 passed, 17 skipped, 79 subtests passed**.
+- npm receiver/Luau suite: **pass**.
+- Root-local Potassium safety budget: **pass** after converting the new runtime attribution helper from a root local function to a workflow-table function.
+- Production untouched; paid APIs disabled; branch remains `openhands-development`.
+
+See `docs/inspector-capability-audit-v30.6.68.md` for the capability matrix, blind spots, evidence semantics, performance/dependency review, and remaining limitations.
+
+
+
 ## Update — 2026-12-04 — runtime attribution quality, relationship evidence, privacy, and guidance
 
 ### Live findings addressed

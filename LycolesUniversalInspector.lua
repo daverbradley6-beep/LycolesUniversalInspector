@@ -8423,7 +8423,7 @@ local function scoredFeatureFromInteractionContext(obj,path)
 end
 
   WORKFLOW_HELPERS = WORKFLOW_HELPERS or {}
-  local function inferInputFeatureFromTargetMetadata(metadata)
+  WORKFLOW_HELPERS.inferInputFeatureFromTargetMetadata = function(metadata)
       if type(metadata) ~= "table" or type(metadata.clickTargetSummary) ~= "table" then
           return nil, nil, nil
       end
@@ -8476,7 +8476,6 @@ end
           targetPath = target.topmostGuiPath or target.raycastPath,
       }
   end
-  WORKFLOW_HELPERS.inferInputFeatureFromTargetMetadata = inferInputFeatureFromTargetMetadata
 
 local function featureConsistentStateEvidence(feature, changes)
     if not feature then return nil end
@@ -9998,7 +9997,7 @@ WORKFLOW_HELPERS.recordUniversalInputInteractionHeavy = function(path,controlTyp
 
     local originalFeatureCandidate = featureCandidate
     local targetFeature, targetAttributionSource, targetAttributionEvidence =
-        inferInputFeatureFromTargetMetadata(metadata)
+        WORKFLOW_HELPERS.inferInputFeatureFromTargetMetadata(metadata)
     local inputAttributionSource = featureCandidate and "input-context" or "unattributed-input"
     if targetFeature then
         if not featureCandidate then

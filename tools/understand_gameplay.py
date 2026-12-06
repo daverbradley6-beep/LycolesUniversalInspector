@@ -690,7 +690,9 @@ def analyze(plan):
     systems,omitted_systems=_systems(features,history)
     resources=_resources(history)
     actions=_actions(history,resources)
-    if resources and not any(system["id"]=="resource_progression" for system in systems):
+    if (resources
+            and any(action.get("role") in {"generate_resource", "convert_resource"} for action in actions)
+            and not any(system["id"]=="resource_progression" for system in systems)):
         if len(systems)<MAX_SYSTEMS:
             systems.append({"id":"resource_progression","label":"Observable resources and progression state",
                 "sourceFeatures":[],"evidenceTier":"temporal_state_correlation",
