@@ -1,0 +1,215 @@
+{
+  "aggregate": {
+    "architectureCount": 5,
+    "evidenceSufficiency": 1.0,
+    "functionalTestSuccess": 1.0,
+    "generatedScriptCorrectness": 1.0,
+    "manualCorrectionCount": 2,
+    "rawPartsRead": 0,
+    "runtimeErrorCount": 0,
+    "unsupportedAssumptionCount": 0
+  },
+  "architectures": {
+    "combat": {
+      "evidenceSufficiency": {
+        "coverage": 1.0,
+        "expectedFeatures": [
+          "combat"
+        ],
+        "selectedFeatures": [
+          "combat"
+        ]
+      },
+      "functionalTestSuccess": true,
+      "generatedGameSpecificDiagnosticModuleSupported": true,
+      "generatedScriptCorrectness": {
+        "claimPolicyPass": true,
+        "guiContractPass": true,
+        "scriptSyntaxCheckedByHarness": true
+      },
+      "groundTruthBaseline": {
+        "expectedArchitecture": "combat",
+        "expectedFeatureCount": 1,
+        "gameSpecificDiagnosticModuleExpected": true
+      },
+      "manualCorrectionsRequired": 0,
+      "missingInformation": [
+        "server_authority",
+        "gameplay_causality",
+        "remote_payload_contract"
+      ],
+      "retrievalEfficiency": {
+        "bytes": 2474,
+        "files": 7,
+        "rawPartsRead": 0,
+        "rawPartsSkipped": 3,
+        "reportFilesRead": 7
+      },
+      "runtimeErrors": [],
+      "unsupportedAssumptions": []
+    },
+    "inventory": {
+      "evidenceSufficiency": {
+        "coverage": 1.0,
+        "expectedFeatures": [
+          "inventory"
+        ],
+        "selectedFeatures": [
+          "inventory"
+        ]
+      },
+      "functionalTestSuccess": true,
+      "generatedGameSpecificDiagnosticModuleSupported": true,
+      "generatedScriptCorrectness": {
+        "claimPolicyPass": true,
+        "guiContractPass": true,
+        "scriptSyntaxCheckedByHarness": true
+      },
+      "groundTruthBaseline": {
+        "expectedArchitecture": "inventory",
+        "expectedFeatureCount": 1,
+        "gameSpecificDiagnosticModuleExpected": true
+      },
+      "manualCorrectionsRequired": 0,
+      "missingInformation": [
+        "server_authority",
+        "gameplay_causality",
+        "remote_payload_contract"
+      ],
+      "retrievalEfficiency": {
+        "bytes": 2524,
+        "files": 7,
+        "rawPartsRead": 0,
+        "rawPartsSkipped": 3,
+        "reportFilesRead": 7
+      },
+      "runtimeErrors": [],
+      "unsupportedAssumptions": []
+    },
+    "movement": {
+      "evidenceSufficiency": {
+        "coverage": 1.0,
+        "expectedFeatures": [
+          "travel"
+        ],
+        "selectedFeatures": [
+          "travel"
+        ]
+      },
+      "functionalTestSuccess": true,
+      "generatedGameSpecificDiagnosticModuleSupported": true,
+      "generatedScriptCorrectness": {
+        "claimPolicyPass": true,
+        "guiContractPass": true,
+        "scriptSyntaxCheckedByHarness": true
+      },
+      "groundTruthBaseline": {
+        "expectedArchitecture": "movement",
+        "expectedFeatureCount": 1,
+        "gameSpecificDiagnosticModuleExpected": true
+      },
+      "manualCorrectionsRequired": 0,
+      "missingInformation": [
+        "server_authority",
+        "gameplay_causality",
+        "remote_payload_contract"
+      ],
+      "retrievalEfficiency": {
+        "bytes": 2428,
+        "files": 7,
+        "rawPartsRead": 0,
+        "rawPartsSkipped": 3,
+        "reportFilesRead": 7
+      },
+      "runtimeErrors": [],
+      "unsupportedAssumptions": []
+    },
+    "progression": {
+      "evidenceSufficiency": {
+        "coverage": 1.0,
+        "expectedFeatures": [
+          "training"
+        ],
+        "selectedFeatures": [
+          "training"
+        ]
+      },
+      "functionalTestSuccess": true,
+      "generatedGameSpecificDiagnosticModuleSupported": false,
+      "generatedScriptCorrectness": {
+        "claimPolicyPass": true,
+        "guiContractPass": true,
+        "scriptSyntaxCheckedByHarness": true
+      },
+      "groundTruthBaseline": {
+        "expectedArchitecture": "progression",
+        "expectedFeatureCount": 1,
+        "gameSpecificDiagnosticModuleExpected": false
+      },
+      "manualCorrectionsRequired": 1,
+      "missingInformation": [
+        "server_authority",
+        "gameplay_causality",
+        "remote_payload_contract"
+      ],
+      "retrievalEfficiency": {
+        "bytes": 2535,
+        "files": 7,
+        "rawPartsRead": 0,
+        "rawPartsSkipped": 3,
+        "reportFilesRead": 7
+      },
+      "runtimeErrors": [],
+      "unsupportedAssumptions": []
+    },
+    "shops": {
+      "evidenceSufficiency": {
+        "coverage": 1.0,
+        "expectedFeatures": [
+          "shops"
+        ],
+        "selectedFeatures": [
+          "shops"
+        ]
+      },
+      "functionalTestSuccess": true,
+      "generatedGameSpecificDiagnosticModuleSupported": false,
+      "generatedScriptCorrectness": {
+        "claimPolicyPass": true,
+        "guiContractPass": true,
+        "scriptSyntaxCheckedByHarness": true
+      },
+      "groundTruthBaseline": {
+        "expectedArchitecture": "shops",
+        "expectedFeatureCount": 1,
+        "gameSpecificDiagnosticModuleExpected": false
+      },
+      "manualCorrectionsRequired": 1,
+      "missingInformation": [
+        "server_authority",
+        "gameplay_causality",
+        "remote_payload_contract"
+      ],
+      "retrievalEfficiency": {
+        "bytes": 2467,
+        "files": 7,
+        "rawPartsRead": 0,
+        "rawPartsSkipped": 3,
+        "reportFilesRead": 7
+      },
+      "runtimeErrors": [],
+      "unsupportedAssumptions": []
+    }
+  },
+  "evaluation": "report-only-consumer-without-inspector-source-access",
+  "interpretation": {
+    "consumerDoesNotRead": [
+      "LycolesUniversalInspector.lua",
+      "Roblox server source",
+      "remote payload source"
+    ],
+    "functionalTestMeaning": "Offline harness lifecycle success is not live Roblox gameplay verification.",
+    "manualCorrectionMeaning": "A report-only consumer can generate safe diagnostic modules, but architecture-specific gameplay implementation remains unsupported when no bounded module contract exists."
+  },
+  "schemaVersion": "30.6.report-assisted-development-evaluation.1"
+}

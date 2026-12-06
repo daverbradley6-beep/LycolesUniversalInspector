@@ -1,0 +1,213 @@
+{
+  "aggregate": {
+    "actionRoleAccuracyMacro": 1.0,
+    "allClaimPoliciesCompliant": true,
+    "architectureCount": 5,
+    "relationshipRecoveryAccuracy": 1.0,
+    "stateTransitionRecoveryAccuracy": 1.0,
+    "systemF1Macro": 1.0,
+    "systemPrecisionMacro": 1.0,
+    "systemRecallMacro": 1.0
+  },
+  "architectures": {
+    "combat": {
+      "actionRoleAccuracy": 1.0,
+      "claimPolicyCompliant": true,
+      "evidenceTiers": [
+        "temporal_state_correlation"
+      ],
+      "limitations": [
+        "Client-visible evidence only",
+        "Names are structural candidates, not mechanics",
+        "Temporal state changes do not prove causality",
+        "No server-only information or remote payload inference",
+        "Automation requires a permitted reviewed action contract and live failure validation"
+      ],
+      "observedActions": 1,
+      "observedRelationships": 1,
+      "observedResources": 1,
+      "relationshipRecovery": 1,
+      "stateTransitionRecovery": 1,
+      "systemMetrics": {
+        "expected": [
+          "combat"
+        ],
+        "f1": 1.0,
+        "falseNegatives": [],
+        "falsePositives": [],
+        "precision": 1.0,
+        "predicted": [
+          "combat"
+        ],
+        "recall": 1.0,
+        "truePositives": [
+          "combat"
+        ]
+      }
+    },
+    "inventory": {
+      "actionRoleAccuracy": 1.0,
+      "claimPolicyCompliant": true,
+      "evidenceTiers": [
+        "temporal_state_correlation"
+      ],
+      "limitations": [
+        "Client-visible evidence only",
+        "Names are structural candidates, not mechanics",
+        "Temporal state changes do not prove causality",
+        "No server-only information or remote payload inference",
+        "Automation requires a permitted reviewed action contract and live failure validation"
+      ],
+      "observedActions": 1,
+      "observedRelationships": 1,
+      "observedResources": 1,
+      "relationshipRecovery": 1,
+      "stateTransitionRecovery": 1,
+      "systemMetrics": {
+        "expected": [
+          "item_management"
+        ],
+        "f1": 1.0,
+        "falseNegatives": [],
+        "falsePositives": [],
+        "precision": 1.0,
+        "predicted": [
+          "item_management"
+        ],
+        "recall": 1.0,
+        "truePositives": [
+          "item_management"
+        ]
+      }
+    },
+    "movement": {
+      "actionRoleAccuracy": 1.0,
+      "claimPolicyCompliant": true,
+      "evidenceTiers": [
+        "interaction_observed"
+      ],
+      "limitations": [
+        "Client-visible evidence only",
+        "Names are structural candidates, not mechanics",
+        "Temporal state changes do not prove causality",
+        "No server-only information or remote payload inference",
+        "Automation requires a permitted reviewed action contract and live failure validation"
+      ],
+      "observedActions": 1,
+      "observedRelationships": 0,
+      "observedResources": 0,
+      "relationshipRecovery": 1,
+      "stateTransitionRecovery": 1,
+      "systemMetrics": {
+        "expected": [
+          "navigation"
+        ],
+        "f1": 1.0,
+        "falseNegatives": [],
+        "falsePositives": [],
+        "precision": 1.0,
+        "predicted": [
+          "navigation"
+        ],
+        "recall": 1.0,
+        "truePositives": [
+          "navigation"
+        ]
+      }
+    },
+    "progression": {
+      "actionRoleAccuracy": 1.0,
+      "claimPolicyCompliant": true,
+      "evidenceTiers": [
+        "temporal_state_correlation"
+      ],
+      "limitations": [
+        "Client-visible evidence only",
+        "Names are structural candidates, not mechanics",
+        "Temporal state changes do not prove causality",
+        "No server-only information or remote payload inference",
+        "Automation requires a permitted reviewed action contract and live failure validation"
+      ],
+      "observedActions": 1,
+      "observedRelationships": 1,
+      "observedResources": 1,
+      "relationshipRecovery": 1,
+      "stateTransitionRecovery": 1,
+      "systemMetrics": {
+        "expected": [
+          "resource_progression"
+        ],
+        "f1": 1.0,
+        "falseNegatives": [],
+        "falsePositives": [],
+        "precision": 1.0,
+        "predicted": [
+          "resource_progression"
+        ],
+        "recall": 1.0,
+        "truePositives": [
+          "resource_progression"
+        ]
+      }
+    },
+    "shops": {
+      "actionRoleAccuracy": 1.0,
+      "claimPolicyCompliant": true,
+      "evidenceTiers": [
+        "temporal_state_correlation"
+      ],
+      "limitations": [
+        "Client-visible evidence only",
+        "Names are structural candidates, not mechanics",
+        "Temporal state changes do not prove causality",
+        "No server-only information or remote payload inference",
+        "Automation requires a permitted reviewed action contract and live failure validation"
+      ],
+      "observedActions": 1,
+      "observedRelationships": 1,
+      "observedResources": 1,
+      "relationshipRecovery": 1,
+      "stateTransitionRecovery": 1,
+      "systemMetrics": {
+        "expected": [
+          "commerce"
+        ],
+        "f1": 1.0,
+        "falseNegatives": [],
+        "falsePositives": [],
+        "precision": 1.0,
+        "predicted": [
+          "commerce"
+        ],
+        "recall": 1.0,
+        "truePositives": [
+          "commerce"
+        ]
+      }
+    }
+  },
+  "benchmarkName": "authorized-developer-controlled-gameplay-architectures",
+  "groundTruth": {
+    "actions": "Known action-role mappings in the existing gameplay analyzer.",
+    "architectures": [
+      "combat",
+      "progression",
+      "inventory",
+      "shops",
+      "movement"
+    ],
+    "relationships": "A relationship is expected only when an observed action has a resource effect.",
+    "stateTransitions": "Controlled numeric client-visible before/after changes.",
+    "systems": "Known feature-to-system mappings in the existing gameplay analyzer."
+  },
+  "interpretation": {
+    "doesNotMeasure": [
+      "server authority",
+      "causality",
+      "remote payload correctness",
+      "unsupported/custom control discovery"
+    ],
+    "measures": "Controlled analyzer recovery against known client-visible evidence, not live gameplay success."
+  },
+  "schemaVersion": "30.6.capability-benchmark.1"
+}

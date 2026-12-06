@@ -1,0 +1,452 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lycoles.dev/schemas/report-format-v30.6.68.json",
+  "title": "Lycoles Universal Inspector report format",
+  "description": "Central machine-readable contract for evidence-bounded client inspection reports.",
+  "version": "30.6.68",
+  "evidencePolicy": {
+    "clientVisibleOnly": true,
+    "runtimeVerifiedDefault": false,
+    "gameplayVerifiedDefault": false,
+    "causalityProvenDefault": false,
+    "serverAuthorityVerifiedDefault": false,
+    "rawEvidencePreserved": true,
+    "canonicalRuntimeEvidencePreserved": true,
+    "privacyFilteredAiFirstSummary": true
+  },
+  "package": {
+    "schemaVersion": "30.6.ai-report-package.1",
+    "requiredFiles": [
+      "AI_Instructions.md",
+      "GameOverview.md",
+      "GameplaySystems.json",
+      "ObjectInventory.json",
+      "RuntimeObservations.json",
+      "CapabilityAssessment.json",
+      "InspectionLimitations.md",
+      "ReportManifest.json",
+      "RawEvidence/manifest.json",
+      "RawEvidence/runtime-observations-canonical.json"
+    ],
+    "rawPartPattern": "RawEvidence/part-\\d{4}\\.json",
+    "completeObjectRecordsPreservedInRawParts": true,
+    "maxFileBytes": 8000000,
+    "maxPackageBytes": 64000000,
+    "maxRawParts": 2048
+  },
+  "schemas": {
+    "GameplaySystems": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "systems",
+        "relationships",
+        "featureEvidence",
+        "featureReadiness"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": "30.6.ai-report.gameplay-systems.1"
+        },
+        "generatedAt": {
+          "type": "string"
+        },
+        "systems": {
+          "type": "array"
+        },
+        "relationships": {
+          "type": "array"
+        },
+        "featureEvidence": {
+          "type": "object"
+        },
+        "featureReadiness": {
+          "type": "object"
+        },
+        "featureSnapshotDelta": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "relationshipCoverage": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "ObjectInventory": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "objectCount",
+        "classCounts",
+        "categoryCounts",
+        "rootCounts",
+        "rawEvidenceReference"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": "30.6.ai-report.object-inventory.2"
+        },
+        "generatedAt": {
+          "type": "string"
+        },
+        "inventoryMode": {
+          "type": "string"
+        },
+        "objectCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "classCounts": {
+          "type": "object"
+        },
+        "categoryCounts": {
+          "type": "object"
+        },
+        "rootCounts": {
+          "type": "object"
+        },
+        "topClasses": {
+          "type": "array"
+        },
+        "topRoots": {
+          "type": "array"
+        },
+        "hierarchyEdgesSample": {
+          "type": "array"
+        },
+        "hierarchyEdgesSampleTruncated": {
+          "type": "boolean"
+        },
+        "representativeObjectsSample": {
+          "type": "array"
+        },
+        "representativeObjectsSampleTruncated": {
+          "type": "boolean"
+        },
+        "rawEvidenceReference": {
+          "type": "object",
+          "required": [
+            "partPathPattern",
+            "completeObjectRecordsPreserved"
+          ],
+          "properties": {
+            "partPathPattern": {
+              "type": "string"
+            },
+            "expectedPartCount": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1
+            },
+            "completeObjectRecordsPreserved": {
+              "const": true
+            },
+            "retrievalHint": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "RuntimeObservations": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "interactionCaptureSummary",
+        "observationFreshness",
+        "relationshipEvidencePolicy",
+        "claims"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": "30.6.ai-report.runtime-observations.2"
+        },
+        "interactionCaptureSummary": {
+          "type": "object"
+        },
+        "observationFreshness": {
+          "type": "object"
+        },
+        "canonicalRelationshipDiagnostics": {
+          "type": "object"
+        },
+        "attributionQuality": {
+          "type": "object"
+        },
+        "claims": {
+          "$ref": "#/$defs/evidenceClaims"
+        }
+      },
+      "additionalProperties": true
+    },
+    "CanonicalRuntimeEvidence": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "exportMode",
+        "interactionRecords",
+        "passiveRuntimeSamples",
+        "unsupportedOrUnavailable"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": "30.6.ai-report.runtime-canonical.1"
+        },
+        "exportMode": {
+          "const": "consistent-export-time-snapshot"
+        },
+        "interactionRecords": {
+          "type": "object"
+        },
+        "passiveRuntimeSamples": {
+          "type": "object"
+        },
+        "unsupportedOrUnavailable": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": true
+    },
+    "CapabilityAssessment": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "readinessSummary",
+        "systems",
+        "relationships",
+        "confidencePolicy"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": "30.6.ai-report.capability-assessment.1"
+        },
+        "generatedAt": {
+          "type": "string"
+        },
+        "readinessSummary": {
+          "type": "object"
+        },
+        "systems": {
+          "type": "array"
+        },
+        "relationships": {
+          "type": "array"
+        },
+        "featureSnapshotDelta": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "confidencePolicy": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": true
+    },
+    "RawEvidenceManifest": {
+      "type": "object",
+      "required": [
+        "scanId"
+      ],
+      "properties": {
+        "scanId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "placeId": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "partCount": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": true
+    },
+    "ReportManifest": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "game",
+        "inspection",
+        "provenance",
+        "files"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": "30.6.ai-report-package.1"
+        },
+        "game": {
+          "type": "object",
+          "required": [
+            "placeId",
+            "scanId"
+          ],
+          "properties": {
+            "gameName": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "placeId": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "scanId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "inspectedAt": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": true
+        },
+        "inspection": {
+          "type": "object",
+          "required": [
+            "expectedParts",
+            "objectCount"
+          ],
+          "properties": {
+            "expectedParts": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "objectCount": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": true
+        },
+        "provenance": {
+          "type": "object"
+        },
+        "observationFreshness": {
+          "type": "object"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/packageFileEntry"
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "EvidenceNavigation": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "identity",
+        "fileReferences",
+        "observedFacts",
+        "inferredHypotheses",
+        "missingInformation",
+        "confidenceSummary",
+        "distinctionPolicy",
+        "provenance"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": "30.6.ai-report.evidence-navigation.1"
+        },
+        "generatedAt": {
+          "type": "string"
+        },
+        "identity": {
+          "type": "object",
+          "required": [
+            "placeId",
+            "scanId"
+          ],
+          "properties": {
+            "placeId": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "scanId": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": true
+        },
+        "fileReferences": {
+          "type": "object"
+        },
+        "observedFacts": {
+          "type": "array"
+        },
+        "inferredHypotheses": {
+          "type": "array"
+        },
+        "missingInformation": {
+          "type": "array"
+        },
+        "confidenceSummary": {
+          "type": "object"
+        },
+        "distinctionPolicy": {
+          "type": "object"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "$defs": {
+    "evidenceClaims": {
+      "type": "object",
+      "properties": {
+        "runtimeVerified": {
+          "const": false
+        },
+        "gameplayVerified": {
+          "const": false
+        },
+        "causalityProven": {
+          "const": false
+        },
+        "serverAuthorityVerified": {
+          "const": false
+        }
+      },
+      "additionalProperties": true
+    },
+    "packageFileEntry": {
+      "type": "object",
+      "required": [
+        "path",
+        "bytes"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}
