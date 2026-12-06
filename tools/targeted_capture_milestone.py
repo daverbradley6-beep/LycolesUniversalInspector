@@ -30,68 +30,27 @@ OVERLAY_VALIDATION_SCHEMA = "122.movement-overlay-validation.1"
 READINESS_UPDATE_SCHEMA = "122.capability-readiness-update.1"
 
 
-REQUEST_TEMPLATES: dict[str, dict[str, Any]] = {
-    "character-entity-observation": {
-        "featureIds": ["esp_player_overlay"],
-        "capabilityIds": ["esp_player_overlay.basic_entity_boxes", "esp_player_overlay.team_and_health_enhancements"],
-        "requiredEvidence": ["player_entity_set", "team_relationship_signal", "character_spatial_positions", "health_signal_count"],
-        "services": ["Players", "Teams", "Workspace"],
-        "classes": ["Player", "Model", "Humanoid", "HumanoidRootPart"],
-        "properties": ["Health", "MaxHealth", "Position", "Team", "TeamColor"],
-        "events": ["PlayerAdded", "PlayerRemoving", "CharacterAdded", "CharacterRemoving"],
-        "conditions": ["client-visible-only", "bounded", "non-authoritative"],
-        "sampling": {"intervalSeconds": 0.5, "maxSamples": 420},
-        "maxDurationSeconds": 240,
-        "expectedOutputSchema": "31.0.targeted-evidence-session.1.character-entities",
-        "completionCriteria": ["non-local-player-entity-observed", "team-signal-observed", "health-and-position-samples-captured"],
-        "failureConditions": ["no-character-entities", "session-duration-exceeded"],
-    },
-    "combat-camera-weapon-correlation": {
-        "featureIds": ["combat_recoil_assist", "combat_trigger_assist"],
-        "capabilityIds": ["combat_recoil_assist.recoil_camera_compensation", "combat_trigger_assist.crosshair_fire_condition"],
-        "requiredEvidence": ["camera_state_samples", "camera_movement_correlation", "weapon_state_signal", "weapon_equipped_signal", "mouse_primary_input"],
-        "services": ["Workspace", "UserInputService", "Players"],
-        "classes": ["Camera", "Tool", "Humanoid", "Backpack"],
-        "properties": ["CFrame", "LookVector", "Tool.Name", "MoveDirection"],
-        "events": ["InputBegan", "InputEnded", "Tool.Equipped", "Tool.Unequipped"],
-        "conditions": ["no-synthetic-fire-events", "no-remote-invocation", "non-authoritative"],
-        "sampling": {"intervalSeconds": 0.2, "maxSamples": 900},
-        "maxDurationSeconds": 240,
-        "expectedOutputSchema": "31.0.targeted-evidence-session.1.combat-camera",
-        "completionCriteria": ["camera-samples-captured", "primary-input-observed", "equipped-tool-state-observed", "temporal-correlation-sampled"],
-        "failureConditions": ["camera-unavailable", "session-duration-exceeded"],
-    },
-    "match-objective-state-observation": {
-        "featureIds": ["objective_status_dashboard"],
-        "capabilityIds": ["objective_status_dashboard.match_state_signals"],
-        "requiredEvidence": ["objective_hud_signals", "state_change_signals"],
-        "services": ["Players", "StarterGui"],
-        "classes": ["ScreenGui", "TextLabel", "TextButton"],
-        "properties": ["Text", "Visible", "Enabled"],
-        "events": ["PropertyChangedSignal.Text", "PropertyChangedSignal.Visible"],
-        "conditions": ["gui-state-observation-only", "non-authoritative"],
-        "sampling": {"intervalSeconds": 0.6, "maxSamples": 520},
-        "maxDurationSeconds": 240,
-        "expectedOutputSchema": "31.0.targeted-evidence-session.1.match-state",
-        "completionCriteria": ["objective-gui-signals-captured", "at-least-one-transition-observed"],
-        "failureConditions": ["no-objective-gui-signals", "session-duration-exceeded"],
-    },
-    "loadout-runtime-observation": {
-        "featureIds": ["loadout_information_suite"],
-        "capabilityIds": ["loadout_information_suite.loadout_gui_reader", "loadout_information_suite.runtime_weapon_state"],
-        "requiredEvidence": ["weapon_equipped_signal", "hud_weapon_indicators", "loadout_gui_structures"],
-        "services": ["Players", "ReplicatedStorage"],
-        "classes": ["Backpack", "Tool", "ScreenGui", "TextLabel"],
-        "properties": ["Tool.Name", "Tool.Attributes", "Text", "Visible"],
-        "events": ["Backpack.ChildAdded", "Backpack.ChildRemoved", "Tool.Equipped", "Tool.Unequipped"],
-        "conditions": ["client-visible-loadout-only", "non-authoritative"],
-        "sampling": {"intervalSeconds": 0.45, "maxSamples": 420},
-        "maxDurationSeconds": 240,
-        "expectedOutputSchema": "31.0.targeted-evidence-session.1.loadout-runtime",
-        "completionCriteria": ["backpack-or-equipped-tools-observed", "hud-weapon-label-observed"],
-        "failureConditions": ["no-tool-evidence", "session-duration-exceeded"],
-    },
-}
+REQUEST_TEMPLATE_SCHEMA = "30.6.targeted-request-templates.1"
+REQUEST_TEMPLATE_PATH = pathlib.Path(__file__).resolve().with_name("targeted_request_templates.json")
+
+
+def _load_request_templates(path: pathlib.Path = REQUEST_TEMPLATE_PATH) -> dict[str, dict[str, Any]]:
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict) or payload.get("schemaVersion") != REQUEST_TEMPLATE_SCHEMA:
+        raise ValueError(f"invalid request template schema: {path}")
+    templates = payload.get("templates")
+    if not isinstance(templates, dict):
+        raise ValueError(f"templates mapping missing in: {path}")
+    normalized: dict[str, dict[str, Any]] = {}
+    for key, value in templates.items():
+        if isinstance(key, str) and isinstance(value, dict):
+            normalized[key] = value
+    if not normalized:
+        raise ValueError(f"no request templates loaded from: {path}")
+    return normalized
+
+
+REQUEST_TEMPLATES = _load_request_templates()
 
 
 @dataclass

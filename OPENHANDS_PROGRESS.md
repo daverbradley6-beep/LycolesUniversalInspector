@@ -1,3 +1,103 @@
+## Update — 2026-12-06 — final automated release-readiness pass
+
+### 1) Optional domain harness-pack isolation (completed)
+
+- Isolated game-specific controlled egg trial logic into optional harness pack:
+  - `tools/harness_packs/egg_autofarm.py`
+  - `tools/harness_packs/__init__.py`
+- Retained compatibility entrypoint:
+  - `tools/controlled_egg_autofarm.py` now delegates to optional pack and fails closed with explicit message if pack is unavailable.
+- Added regressions:
+  - `tests/test_harness_packs.py`.
+
+### 2) Modularization status and safe extraction (completed)
+
+- Verified prior tooling supported segmentation/rebundle but lacked a committed maintained module source workspace.
+- Exported and committed maintained modules:
+  - `inspector_modules/current/*.lua`
+  - `inspector_modules/current/manifest.json`
+  - `inspector_modules/README.md`
+- Added committed-workspace parity regression in `tests/test_inspector_modularization.py`.
+- Verified rebundle parity:
+  - `sourceMatch=true`
+  - SHA-256: `58b2c9be3f4732d5c222c68c2289dca4af539dbd72d000fd6fe3b5a6e0b894cb`.
+
+### 3) Remaining game-specific assumptions audit + incremental de-hardcoding (completed for this pass)
+
+- Added audit tool: `tools/audit_game_specific_assumptions.py` (+ test coverage).
+- Audit summary over runtime/tools/tests in this environment:
+  - files scanned: `324`
+  - keyword matches: `1096`
+  - category counts:
+    - egg_hatching `280`
+    - economy `402`
+    - combat `368`
+    - questing `154`
+    - companions `39`
+    - travel `105`
+- Highest concentration files:
+  - `LycolesUniversalInspector.lua`
+  - `tools/receiver_generation_pipeline.py`
+  - `tools/evidence_reconciliation_milestone.py`
+- Externalized additional targeted-request assumptions from milestone pipeline:
+  - added `tools/targeted_request_templates.json`
+  - `tools/targeted_capture_milestone.py` now loads validated templates from external JSON.
+
+### 4) EvidenceNavigation reference integrity and robustness testing (completed)
+
+- Strengthened `EvidenceNavigation` schema in `docs/report-format-spec-v30.6.68.json`.
+- Extended centralized validator `tools/report_format_spec.py` with:
+  - navigation file reference resolution checks (including wildcard patterns),
+  - identity consistency checks vs `ReportManifest.game`,
+  - observed-vs-inferred contradiction detection,
+  - source-file reference resolution in observed/inferred entries.
+- Added regressions in `tests/test_report_format_spec.py` for:
+  - resolved reference acceptance,
+  - unresolved reference rejection,
+  - contradictory observed/inferred system rejection,
+  - incomplete navigation payload rejection,
+  - unseen synthetic architecture acceptance.
+
+### 5) Genuine exporter package compatibility + benchmark results (completed)
+
+- Added runtime exporter-path validation test in `tests/test_ai_report_export_runtime.py`:
+  - validates genuine `api.buildPackage()` output through centralized `validate_report_mapping()`.
+- Added report benchmark utility + tests:
+  - `tools/benchmark_report_package.py`
+  - `tests/test_benchmark_report_package.py`
+- Measured benchmark (current vs pre-navigation approximation):
+  - total bytes: `31485` vs `29509` (delta `+1976`)
+  - estimated tokens: `7872` vs `7378` (delta `+494`)
+  - navigation accuracy proxy: `0.875` vs `0.0` (delta `+0.875`)
+  - reference resolution ratio in current navigation: `1.0`.
+
+### 6) Skipped-tests investigation (completed)
+
+- Full suite skip reasons (`17` total) are all from `tests/test_controlled_luau_v108.py` with identical reason:
+  - **"official Luau runtime not installed"**
+- Classification:
+  - environment dependency, not product functionality regression.
+  - no additional outstanding feature implementation implied by these skips.
+
+### 7) Release reproducibility and hygiene verification (completed)
+
+- Explicit reproducibility checks:
+  - `tests/test_build_release.py::ReleaseBuilderTests::test_build_and_reproducibility` → pass
+  - `tests/test_release_pipeline_v104.py::Tests::test_reproducible` → pass
+  - `tests/test_release_pipeline_v104.py::Tests::test_deterministic` → pass
+- Workspace hygiene outcome:
+  - code/docs/tests changes staged separately from existing untracked `.tmp*`/artifact directories.
+  - no production/main modifications.
+
+### 8) Final validation results (this pass)
+
+- Focused changed-path suites: **54 passed**.
+- Explicit release reproducibility checks: **3 passed**.
+- Packaging/receiver suite: **86 passed, 22 subtests passed**.
+- Full Python regression: **1868 passed, 17 skipped, 79 subtests passed**.
+- Node/Luau compatibility suite: **4 passed**.
+- Python compile checks for modified files: **passed**.
+
 ## Update — 2026-12-06 — modularization + full-schema coverage + AI-first navigation
 
 ### 1) Incremental modularization (completed, validated)

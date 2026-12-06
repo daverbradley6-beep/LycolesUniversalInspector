@@ -55,7 +55,14 @@
           "type": "array"
         },
         "relationships": {
-          "type": "array"
+          "oneOf": [
+            {
+              "type": "array"
+            },
+            {
+              "type": "object"
+            }
+          ]
         },
         "featureEvidence": {
           "type": "object"
@@ -161,8 +168,7 @@
         "schemaVersion",
         "interactionCaptureSummary",
         "observationFreshness",
-        "relationshipEvidencePolicy",
-        "claims"
+        "relationshipEvidencePolicy"
       ],
       "properties": {
         "schemaVersion": {
@@ -237,7 +243,14 @@
           "type": "array"
         },
         "relationships": {
-          "type": "array"
+          "oneOf": [
+            {
+              "type": "array"
+            },
+            {
+              "type": "object"
+            }
+          ]
         },
         "featureSnapshotDelta": {
           "type": [
@@ -387,25 +400,267 @@
           "additionalProperties": true
         },
         "fileReferences": {
-          "type": "object"
+          "type": "object",
+          "required": [
+            "overview",
+            "instructions",
+            "systems",
+            "capability",
+            "runtime",
+            "canonicalRuntime",
+            "inventory",
+            "limitations",
+            "manifest",
+            "rawPartsPattern"
+          ],
+          "properties": {
+            "overview": {
+              "type": "string",
+              "minLength": 1
+            },
+            "instructions": {
+              "type": "string",
+              "minLength": 1
+            },
+            "systems": {
+              "type": "string",
+              "minLength": 1
+            },
+            "capability": {
+              "type": "string",
+              "minLength": 1
+            },
+            "runtime": {
+              "type": "string",
+              "minLength": 1
+            },
+            "canonicalRuntime": {
+              "type": "string",
+              "minLength": 1
+            },
+            "inventory": {
+              "type": "string",
+              "minLength": 1
+            },
+            "limitations": {
+              "type": "string",
+              "minLength": 1
+            },
+            "manifest": {
+              "type": "string",
+              "minLength": 1
+            },
+            "rawPartsPattern": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": true
         },
         "observedFacts": {
-          "type": "array"
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "systemId",
+                  "observationClass",
+                  "confidenceClass",
+                  "sourceFiles"
+                ],
+                "properties": {
+                  "systemId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "observationClass": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "confidenceClass": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "sourceFiles": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "additionalProperties": true
+              }
+            },
+            {
+              "type": "object"
+            }
+          ]
         },
         "inferredHypotheses": {
-          "type": "array"
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "systemId",
+                  "hypothesisClass",
+                  "confidenceClass",
+                  "sourceFiles"
+                ],
+                "properties": {
+                  "systemId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "hypothesisClass": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "confidenceClass": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "sourceFiles": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "additionalProperties": true
+              }
+            },
+            {
+              "type": "object"
+            }
+          ]
         },
         "missingInformation": {
-          "type": "array"
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "class",
+                  "detail",
+                  "blocking"
+                ],
+                "properties": {
+                  "class": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "detail": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "blocking": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": true
+              }
+            },
+            {
+              "type": "object"
+            }
+          ]
         },
         "confidenceSummary": {
-          "type": "object"
+          "type": "object",
+          "required": [
+            "observedStateChangeSystems",
+            "observedInteractionSystems",
+            "inferredOnlySystems",
+            "canonicalRuntimeRecords",
+            "causalVerification",
+            "serverAuthorityVerified",
+            "gameplayVerified",
+            "runtimeVerified"
+          ],
+          "properties": {
+            "observedStateChangeSystems": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "observedInteractionSystems": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "inferredOnlySystems": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "canonicalRuntimeRecords": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "causalVerification": {
+              "type": "boolean"
+            },
+            "serverAuthorityVerified": {
+              "type": "boolean"
+            },
+            "gameplayVerified": {
+              "type": "boolean"
+            },
+            "runtimeVerified": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": true
         },
         "distinctionPolicy": {
-          "type": "object"
+          "type": "object",
+          "required": [
+            "observedFactsDefinition",
+            "inferredHypothesesDefinition",
+            "evidenceOnly"
+          ],
+          "properties": {
+            "observedFactsDefinition": {
+              "type": "string",
+              "minLength": 1
+            },
+            "inferredHypothesesDefinition": {
+              "type": "string",
+              "minLength": 1
+            },
+            "evidenceOnly": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": true
         },
         "provenance": {
-          "type": "object"
+          "type": "object",
+          "required": [
+            "sourceMode",
+            "completeRawObjectEvidence",
+            "canonicalRuntimeEvidence"
+          ],
+          "properties": {
+            "sourceMode": {
+              "type": "string",
+              "minLength": 1
+            },
+            "completeRawObjectEvidence": {
+              "type": "string",
+              "minLength": 1
+            },
+            "canonicalRuntimeEvidence": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": true
         }
       },
       "additionalProperties": true

@@ -1,0 +1,108 @@
+{
+  "schemaVersion": "30.6.inspector-modularization-manifest.1",
+  "source": "LycolesUniversalInspector.lua",
+  "layout": "tools/inspector_modularization_layout.json",
+  "sourceSHA256": "58b2c9be3f4732d5c222c68c2289dca4af539dbd72d000fd6fe3b5a6e0b894cb",
+  "moduleCount": 9,
+  "modules": [
+    {
+      "index": 0,
+      "name": "shared_utilities",
+      "category": "shared-utilities",
+      "start": 0,
+      "end": 11515,
+      "byteCount": 11515,
+      "lineCount": 298,
+      "sha256": "c78224cd4f48013748e3d74647686d1e39294515811c81caeb3dedb15e4ea952",
+      "file": "00_shared_utilities.lua"
+    },
+    {
+      "index": 1,
+      "name": "diagnostics",
+      "category": "diagnostics",
+      "start": 11515,
+      "end": 21802,
+      "byteCount": 10287,
+      "lineCount": 214,
+      "sha256": "2c852e0ae313a66a90557d57f2f8ab2056c456b45305cef980b093c28ecb5b81",
+      "file": "01_diagnostics.lua"
+    },
+    {
+      "index": 2,
+      "name": "evidence_processing",
+      "category": "evidence-processing",
+      "start": 21802,
+      "end": 57552,
+      "byteCount": 35750,
+      "lineCount": 786,
+      "sha256": "a9d56e4f5bd9bbe756e8bfc1795313e38ccf913297fe92db2fe33aa05284e647",
+      "file": "02_evidence_processing.lua"
+    },
+    {
+      "index": 3,
+      "name": "gui_rendering_and_lifecycle",
+      "category": "gui-rendering-lifecycle",
+      "start": 57552,
+      "end": 193850,
+      "byteCount": 136298,
+      "lineCount": 2864,
+      "sha256": "6950137ddb6fa37308bee7368b76ce97cf0bb97094310f7a9630845f1cab7aa1",
+      "file": "03_gui_rendering_and_lifecycle.lua"
+    },
+    {
+      "index": 4,
+      "name": "report_transport_and_staging",
+      "category": "report-export",
+      "start": 193850,
+      "end": 231161,
+      "byteCount": 37311,
+      "lineCount": 802,
+      "sha256": "bd5c407e5125bac0cfd3a04712282b396fe56b531faeec903b15f9ea0b113516",
+      "file": "04_report_transport_and_staging.lua"
+    },
+    {
+      "index": 5,
+      "name": "static_inspection",
+      "category": "static-inspection",
+      "start": 231161,
+      "end": 232024,
+      "byteCount": 863,
+      "lineCount": 30,
+      "sha256": "a4ccdc897c5d406a94132886361111c0b0d0c7c8225383e63b207d9cf544dbe9",
+      "file": "05_static_inspection.lua"
+    },
+    {
+      "index": 6,
+      "name": "runtime_observation",
+      "category": "runtime-observation",
+      "start": 232024,
+      "end": 643893,
+      "byteCount": 411877,
+      "lineCount": 7953,
+      "sha256": "115a90baacf2f2e88580b97cde5ae6dc05485acd1a2c657a05cd35faebe96614",
+      "file": "06_runtime_observation.lua"
+    },
+    {
+      "index": 7,
+      "name": "report_construction",
+      "category": "report-construction",
+      "start": 643893,
+      "end": 730973,
+      "byteCount": 87080,
+      "lineCount": 1856,
+      "sha256": "1de22fe77d3acd2911e70ae376cb2dee0ec0116c78c9881922475903cd961192",
+      "file": "07_report_construction.lua"
+    },
+    {
+      "index": 8,
+      "name": "report_export",
+      "category": "report-export",
+      "start": 730973,
+      "end": 769151,
+      "byteCount": 38178,
+      "lineCount": 914,
+      "sha256": "be1d9c59e7f2ec9352cd26afa07dd80f668d2f6a8b29db24a5f6aba6a3d71f5d",
+      "file": "08_report_export.lua"
+    }
+  ]
+}

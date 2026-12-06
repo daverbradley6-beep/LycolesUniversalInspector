@@ -15,6 +15,19 @@ Target experiences are third-party games that the user does not own and cannot o
 - Do not merge into `main` without explicit authorization. Develop and push verified work on `openhands-development`.
 
 
+## Session notes — 2026-12-06 final release-readiness pass
+
+- Domain-specific controlled fixture logic is now isolated into optional harness packs under `tools/harness_packs/`; keep universal runtime/tooling independent from these packs.
+- `tools/controlled_egg_autofarm.py` is now a compatibility wrapper and should continue to fail closed if optional pack loading fails.
+- `inspector_modules/current/` is now a committed maintained module workspace; preserve byte-exact parity checks with `tools/inspector_modularization.py bundle ... --source-compare` and `tests/test_inspector_modularization.py`.
+- `EvidenceNavigation.json` validation now enforces reference resolution and observed-vs-inferred contradiction checks in `tools/report_format_spec.py`.
+- Genuine exporter-path schema acceptance is covered in `tests/test_ai_report_export_runtime.py::test_exported_package_files_pass_central_report_validator`; keep this test green when tightening report schemas.
+- Targeted request templates for milestone analysis are externalized in `tools/targeted_request_templates.json` and loaded by `tools/targeted_capture_milestone.py`; avoid re-embedding those assumptions in Python constants.
+- Game-specific assumption audit utility: `python3 tools/audit_game_specific_assumptions.py`.
+- Report package benchmark utility: `python3 tools/benchmark_report_package.py <report_root>` (baseline approximates pre-navigation format by removing `EvidenceNavigation.json`).
+- Current full-suite skip profile (`17` skips) is environment-only (`official Luau runtime not installed` in `tests/test_controlled_luau_v108.py`), not a known product-functionality regression.
+
+
 
 
 

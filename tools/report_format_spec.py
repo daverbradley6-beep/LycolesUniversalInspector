@@ -242,6 +242,99 @@ def _validate_manifest_consistency(
                 )
 
 
+def _reference_resolves(reference: str, report_files: Mapping[str, Any]) -> bool:
+    if "*" not in reference:
+        return reference in report_files
+    pattern = re.compile("^" + re.escape(reference).replace("\\*", ".*") + "$")
+    for path in report_files:
+        if isinstance(path, str) and pattern.fullmatch(path):
+            return True
+    return False
+
+
+def _validate_evidence_navigation(
+    report_files: Mapping[str, Any],
+    parsed: Mapping[str, Any],
+    issues: list[ReportFormatIssue],
+) -> None:
+    navigation = parsed.get("EvidenceNavigation.json")
+    if not isinstance(navigation, dict):
+        return
+
+    manifest = parsed.get("ReportManifest.json")
+    if isinstance(manifest, dict):
+        game = manifest.get("game") if isinstance(manifest.get("game"), dict) else {}
+        manifest_scan = game.get("scanId") if isinstance(game.get("scanId"), str) else None
+        manifest_place = game.get("placeId") if type(game.get("placeId")) is int else None
+        identity = navigation.get("identity") if isinstance(navigation.get("identity"), dict) else {}
+        nav_scan = identity.get("scanId") if isinstance(identity.get("scanId"), str) else None
+        nav_place = identity.get("placeId") if type(identity.get("placeId")) is int else None
+        if manifest_scan and nav_scan and manifest_scan != nav_scan:
+            issues.append(ReportFormatIssue(path="EvidenceNavigation.json:identity.scanId", message="scanId mismatches ReportManifest.game.scanId"))
+        if manifest_place and nav_place and manifest_place != nav_place:
+            issues.append(ReportFormatIssue(path="EvidenceNavigation.json:identity.placeId", message="placeId mismatches ReportManifest.game.placeId"))
+
+    refs = navigation.get("fileReferences")
+    if isinstance(refs, dict):
+        for key, value in refs.items():
+            if not isinstance(value, str) or not value:
+                continue
+            if not _reference_resolves(value, report_files):
+                issues.append(
+                    ReportFormatIssue(
+                        path=f"EvidenceNavigation.json:fileReferences.{key}",
+                        message=f"unresolved file reference: {value}",
+                    )
+                )
+
+    observed_ids: set[str] = set()
+    inferred_ids: set[str] = set()
+
+    observed = navigation.get("observedFacts") if isinstance(navigation.get("observedFacts"), list) else []
+    for index, item in enumerate(observed):
+        if not isinstance(item, dict):
+            continue
+        system_id = item.get("systemId")
+        if isinstance(system_id, str) and system_id:
+            observed_ids.add(system_id)
+        source_files = item.get("sourceFiles") if isinstance(item.get("sourceFiles"), list) else []
+        for ref_index, ref in enumerate(source_files):
+            if isinstance(ref, str) and ref and not _reference_resolves(ref, report_files):
+                issues.append(
+                    ReportFormatIssue(
+                        path=f"EvidenceNavigation.json:observedFacts[{index}].sourceFiles[{ref_index}]",
+                        message=f"unresolved source file reference: {ref}",
+                    )
+                )
+
+    inferred = navigation.get("inferredHypotheses") if isinstance(navigation.get("inferredHypotheses"), list) else []
+    for index, item in enumerate(inferred):
+        if not isinstance(item, dict):
+            continue
+        system_id = item.get("systemId")
+        if isinstance(system_id, str) and system_id:
+            inferred_ids.add(system_id)
+        source_files = item.get("sourceFiles") if isinstance(item.get("sourceFiles"), list) else []
+        for ref_index, ref in enumerate(source_files):
+            if isinstance(ref, str) and ref and not _reference_resolves(ref, report_files):
+                issues.append(
+                    ReportFormatIssue(
+                        path=f"EvidenceNavigation.json:inferredHypotheses[{index}].sourceFiles[{ref_index}]",
+                        message=f"unresolved source file reference: {ref}",
+                    )
+                )
+
+    overlap = sorted(observed_ids & inferred_ids)
+    if overlap:
+        issues.append(
+            ReportFormatIssue(
+                path="EvidenceNavigation.json",
+                message=f"systems cannot be both observed and inferred: {', '.join(overlap)}",
+            )
+        )
+
+
+
 def _validate_size_limits(
     report_files: Mapping[str, Any],
     loaded_spec: Mapping[str, Any],
@@ -312,6 +405,7 @@ def validate_report_mapping(
     parsed = _validate_schema_targets(report_files, loaded_spec, issues)
     raw_part_context = _validate_raw_part_payloads(report_files, raw_parts, issues)
     _validate_manifest_consistency(report_files, parsed, raw_parts, raw_part_context, issues)
+    _validate_evidence_navigation(report_files, parsed, issues)
     _validate_size_limits(report_files, loaded_spec, raw_parts, issues)
 
     return issues

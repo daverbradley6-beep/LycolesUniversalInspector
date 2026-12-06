@@ -203,5 +203,13 @@ class TargetedCaptureMilestoneTests(unittest.TestCase):
             self.assertEqual(stage5["status"], "passed")
 
 
+
+    def test_targeted_request_templates_are_loaded_from_external_json(self):
+        self.assertTrue(MODULE.REQUEST_TEMPLATE_PATH.is_file())
+        payload = json.loads(MODULE.REQUEST_TEMPLATE_PATH.read_text(encoding="utf-8"))
+        self.assertEqual(payload["schemaVersion"], MODULE.REQUEST_TEMPLATE_SCHEMA)
+        self.assertEqual(set(payload["templates"].keys()), set(MODULE.REQUEST_TEMPLATES.keys()))
+        self.assertIn("combat-camera-weapon-correlation", MODULE.REQUEST_TEMPLATES)
+
 if __name__ == "__main__":
     unittest.main()

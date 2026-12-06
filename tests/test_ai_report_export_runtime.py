@@ -1,11 +1,16 @@
 import json
 import pathlib
 import subprocess
+import sys
 import tempfile
 import textwrap
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+
+from report_format_spec import validate_report_mapping  # noqa: E402
+
 SOURCE_PATH = ROOT / "LycolesUniversalInspector.lua"
 SOURCE_TEXT = SOURCE_PATH.read_text(encoding="utf-8")
 LUAU_BIN = ROOT / "build" / "luau-0.744" / "luau"
@@ -278,6 +283,48 @@ class AiReportExportRuntimeTests(unittest.TestCase):
         self.assertEqual(parts[0], "4")
         self.assertEqual(parts[1], "2")
         self.assertEqual(parts[2], "1")
+
+
+    def test_exported_package_files_pass_central_report_validator(self):
+        mapping = run_luau_harness_json(
+            """
+            local partPayload = {
+                scanId = "scan-schema-live-1",
+                placeId = 292439477,
+                partIndex = 1,
+                partCount = 1,
+                scanStats = {complete = true, profile = "full"},
+                objects = {
+                    {path = "Workspace.Terminal.Action", class = "TextButton", category = "gui"},
+                },
+                interactionDiagnostics = {recentInteractions = {}},
+            }
+            local rawPart = encodeStage("raw-validator-part", partPayload)
+            register_decode(rawPart, partPayload)
+            pendingParts = {rawPart}
+            pendingManifest = {
+                gameName = "Schema Validation Fixture",
+                placeId = 292439477,
+                scanId = "scan-schema-live-1",
+                inspectedAt = "2026-12-06T00:00:00Z",
+                scanStats = {complete = true, profile = "full"},
+                featureEvidence = {shops = {status = "candidate-needs-verification", confidence = "object-name-candidate-only"}},
+                featureReadiness = {shops = {discovered = true, observed = true, observedStateChange = false, readiness = "needs-observed-interaction"}},
+                interactionDiagnostics = {recentInteractions = {}},
+                automationDiagnostics = {limitations = {"Read-only client observation"}},
+                diagnostics = {knownLimitations = {"No server-side authority"}},
+                reportTransport = {uploadStatus = "not-attempted"},
+                localExport = {status = "not-attempted"},
+            }
+            local api = (type(_G) == "table" and _G.LycolesAiReportDebug) or LycolesAiReportDebug
+            if type(api) ~= "table" then error("missing-debug-api") end
+            local package, err = api.buildPackage()
+            if not package then error("build-failed:" .. tostring(err)) end
+            print(encodeStage("validator-package", package.files))
+            """
+        )
+        issues = validate_report_mapping(mapping)
+        self.assertEqual(issues, [])
 
     def test_build_package_handles_thousands_of_fragments(self):
         out = run_luau_harness(

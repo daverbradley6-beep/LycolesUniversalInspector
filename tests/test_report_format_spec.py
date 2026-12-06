@@ -111,6 +111,65 @@ class ReportFormatSpecTests(unittest.TestCase):
         })
         return mapping
 
+
+    def _navigation_payload(self, system_id="shops", unresolved_ref=None):
+        refs = {
+            "overview": "GameOverview.md",
+            "instructions": "AI_Instructions.md",
+            "systems": "GameplaySystems.json",
+            "capability": "CapabilityAssessment.json",
+            "runtime": "RuntimeObservations.json",
+            "canonicalRuntime": "RawEvidence/runtime-observations-canonical.json",
+            "inventory": "ObjectInventory.json",
+            "limitations": "InspectionLimitations.md",
+            "manifest": "ReportManifest.json",
+            "rawPartsPattern": "RawEvidence/part-*.json",
+        }
+        if unresolved_ref is not None:
+            refs["capability"] = unresolved_ref
+        return {
+            "schemaVersion": "30.6.ai-report.evidence-navigation.1",
+            "identity": {"placeId": 292439477, "scanId": "schema-test"},
+            "fileReferences": refs,
+            "observedFacts": [{
+                "systemId": system_id,
+                "observationClass": "observed-client-interaction",
+                "confidenceClass": "observed-client-interaction",
+                "sourceFiles": ["GameplaySystems.json", "RuntimeObservations.json"],
+            }],
+            "inferredHypotheses": [{
+                "systemId": "inventory",
+                "hypothesisClass": "inferred-from-static-or-partial-client-evidence",
+                "confidenceClass": "candidate-needs-verification",
+                "sourceFiles": ["ObjectInventory.json"],
+            }],
+            "missingInformation": [{
+                "class": "known-limitation",
+                "detail": "Server authority unavailable in client capture.",
+                "blocking": True,
+            }],
+            "confidenceSummary": {
+                "observedStateChangeSystems": 0,
+                "observedInteractionSystems": 1,
+                "inferredOnlySystems": 1,
+                "canonicalRuntimeRecords": 0,
+                "causalVerification": False,
+                "serverAuthorityVerified": False,
+                "gameplayVerified": False,
+                "runtimeVerified": False,
+            },
+            "distinctionPolicy": {
+                "observedFactsDefinition": "Observed facts require explicit client-visible runtime interaction evidence.",
+                "inferredHypothesesDefinition": "Inferred hypotheses are non-authoritative deductions from partial/static client-visible evidence.",
+                "evidenceOnly": True,
+            },
+            "provenance": {
+                "sourceMode": "local-multipart",
+                "completeRawObjectEvidence": "RawEvidence/part-*.json",
+                "canonicalRuntimeEvidence": "RawEvidence/runtime-observations-canonical.json",
+            },
+        }
+
     def test_spec_declares_current_package_and_runtime_versions(self):
         self.assertEqual(self.spec["version"], "30.6.68")
         self.assertEqual(self.spec["package"]["schemaVersion"], "30.6.ai-report-package.1")
@@ -192,6 +251,59 @@ class ReportFormatSpecTests(unittest.TestCase):
         issues = validate_report_mapping(mapping, spec=oversized)
         text = "\n".join(f"{item.path}: {item.message}" for item in issues)
         self.assertIn("file exceeds max bytes", text)
+
+    def test_validator_accepts_navigation_when_references_resolve(self):
+        mapping = self._minimal_valid_mapping()
+        mapping["EvidenceNavigation.json"] = json.dumps(self._navigation_payload())
+        issues = validate_report_mapping(mapping, spec=self.spec)
+        self.assertEqual(issues, [])
+
+    def test_validator_rejects_navigation_with_unresolved_reference(self):
+        mapping = self._minimal_valid_mapping()
+        mapping["EvidenceNavigation.json"] = json.dumps(
+            self._navigation_payload(unresolved_ref="CapabilityAssessment-missing.json")
+        )
+        issues = validate_report_mapping(mapping, spec=self.spec)
+        text = "\n".join(f"{item.path}: {item.message}" for item in issues)
+        self.assertIn("EvidenceNavigation.json:fileReferences.capability", text)
+        self.assertIn("unresolved file reference", text)
+
+    def test_validator_rejects_navigation_with_observed_inferred_conflict(self):
+        mapping = self._minimal_valid_mapping()
+        payload = self._navigation_payload(system_id="combat")
+        payload["inferredHypotheses"] = [{
+            "systemId": "combat",
+            "hypothesisClass": "inferred-from-static-or-partial-client-evidence",
+            "confidenceClass": "candidate-needs-verification",
+            "sourceFiles": ["ObjectInventory.json"],
+        }]
+        mapping["EvidenceNavigation.json"] = json.dumps(payload)
+        issues = validate_report_mapping(mapping, spec=self.spec)
+        text = "\n".join(f"{item.path}: {item.message}" for item in issues)
+        self.assertIn("systems cannot be both observed and inferred", text)
+
+    def test_validator_rejects_incomplete_navigation_payload(self):
+        mapping = self._minimal_valid_mapping()
+        payload = self._navigation_payload()
+        del payload["confidenceSummary"]
+        mapping["EvidenceNavigation.json"] = json.dumps(payload)
+        issues = validate_report_mapping(mapping, spec=self.spec)
+        text = "\n".join(f"{item.path}: {item.message}" for item in issues)
+        self.assertIn("EvidenceNavigation.json", text)
+        self.assertIn("confidenceSummary", text)
+
+    def test_validator_accepts_navigation_for_unseen_synthetic_architecture(self):
+        mapping = self._minimal_valid_mapping()
+        payload = self._navigation_payload(system_id="synchronised-rail-network")
+        payload["inferredHypotheses"] = [{
+            "systemId": "phase-gated-resource-weave",
+            "hypothesisClass": "inferred-from-static-or-partial-client-evidence",
+            "confidenceClass": "candidate-needs-verification",
+            "sourceFiles": ["ObjectInventory.json"],
+        }]
+        mapping["EvidenceNavigation.json"] = json.dumps(payload)
+        issues = validate_report_mapping(mapping, spec=self.spec)
+        self.assertEqual(issues, [])
 
 
 if __name__ == "__main__":

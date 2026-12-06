@@ -1,3 +1,39 @@
+## v30.6.38 — Final release-readiness automation pass (optional harness packs, module workspace, navigation robustness)
+
+- **Domain-specific controlled fixture isolation (optional harness packs):**
+  - Added optional pack registry and loader: `tools/harness_packs/__init__.py`.
+  - Moved egg-specific controlled fixture logic into `tools/harness_packs/egg_autofarm.py`.
+  - Converted `tools/controlled_egg_autofarm.py` into compatibility wrapper that delegates to optional pack while failing closed when unavailable.
+  - Added harness-pack regression coverage: `tests/test_harness_packs.py`.
+
+- **Modularization maturity (independently maintained module workspace):**
+  - Exported committed maintained module slices to `inspector_modules/current/` with manifest.
+  - Added `inspector_modules/README.md` maintenance/sync workflow.
+  - Expanded regression coverage to enforce committed module workspace rebundle parity against `LycolesUniversalInspector.lua`.
+
+- **EvidenceNavigation and centralized validation hardening:**
+  - Expanded `EvidenceNavigation` schema detail in `docs/report-format-spec-v30.6.68.json`.
+  - Added cross-file reference resolution, identity consistency, and observed-vs-inferred contradiction checks in `tools/report_format_spec.py`.
+  - Added navigation regressions for resolved references, unresolved references, incomplete payloads, contradictory facts/hypotheses, and unseen synthetic architectures.
+  - Added exporter-path compatibility validation test using genuine runtime package output in `tests/test_ai_report_export_runtime.py`.
+
+- **Externalized additional game/request assumptions in analysis pipeline:**
+  - Added versioned template contract: `tools/targeted_request_templates.json`.
+  - Refactored `tools/targeted_capture_milestone.py` to load validated request templates from external JSON.
+  - Added loader regression in `tests/test_targeted_capture_milestone.py`.
+
+- **Audit and benchmarking tooling:**
+  - Added game-assumption audit tool: `tools/audit_game_specific_assumptions.py` + regression coverage.
+  - Added report package benchmark utility: `tools/benchmark_report_package.py` + regression coverage.
+
+- **Validation evidence:**
+  - Focused changed-path suites: **54 passed**.
+  - Explicit release reproducibility checks: **3 passed**.
+  - Full Python regression: **1868 passed, 17 skipped, 79 subtests passed**.
+  - Node/Luau compatibility: **4 passed**.
+  - Packaging/receiver suite: **86 passed, 22 subtests passed**.
+  - Inspector module workspace rebundle parity: `sourceMatch=true`, SHA-256 `58b2c9be3f4732d5c222c68c2289dca4af539dbd72d000fd6fe3b5a6e0b894cb`.
+
 ## v30.6.37 — Incremental modularization tooling, de-hardcoded request rules, and AI-first report navigation
 
 - **Incremental modularization with single-file reproducibility (non-disruptive):**

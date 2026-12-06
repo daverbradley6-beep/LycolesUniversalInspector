@@ -6,6 +6,7 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+MODULE_WORKSPACE = ROOT / "inspector_modules" / "current"
 
 from inspector_modularization import (  # noqa: E402
     DEFAULT_LAYOUT,
@@ -62,6 +63,16 @@ class InspectorModularizationTests(unittest.TestCase):
         self.assertEqual(payload["schemaVersion"], "30.6.inspector-modularization-manifest.1")
         self.assertEqual(payload["source"], "LycolesUniversalInspector.lua")
         self.assertEqual(payload["layout"], "tools/inspector_modularization_layout.json")
+
+    def test_committed_module_workspace_rebundles_exactly(self):
+        self.assertTrue((MODULE_WORKSPACE / "manifest.json").is_file())
+        with tempfile.TemporaryDirectory() as temp:
+            output = pathlib.Path(temp) / "LycolesUniversalInspector.lua"
+            result = bundle_modules(MODULE_WORKSPACE, output, DEFAULT_SOURCE)
+            rebuilt = output.read_text(encoding="utf-8")
+        self.assertTrue(result["sourceMatch"])
+        self.assertEqual(rebuilt, DEFAULT_SOURCE.read_text(encoding="utf-8"))
+
 
 
 if __name__ == "__main__":
