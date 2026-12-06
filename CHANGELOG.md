@@ -1,3 +1,30 @@
+## v30.6.40 — Quality-first evidence-assisted generation benchmark and prompt-contract hardening
+
+- Added comprehensive controlled benchmark workflow:
+  - `tools/generation_quality_benchmark.py`
+  - `tests/test_generation_quality_benchmark.py`
+- Benchmark now evaluates 12 developer-controlled architecture categories with ground-truth interfaces/transitions:
+  - resource management, progression, inventory, shops/upgrades, quests, navigation,
+    combat mechanics, abilities, character state, user interfaces, event-driven systems,
+    complex interconnected systems.
+- Added deterministic quality review and structured revision-feedback generation per architecture:
+  - functional coverage, completeness, accuracy, reliability, compatibility, code-quality checks,
+    Luau compile validation, defect extraction, and revision instructions.
+- Added explicit limitation classification output with confirmed vs hypothesis buckets across:
+  - evidence sufficiency/organization,
+  - interpretation/understanding,
+  - feasibility/planning,
+  - dependency visibility,
+  - script validation coverage.
+- Upgraded external-AI evidence packaging in `tools/lycoles_generation_service.py`:
+  - expanded `_bundle_prompt_summary()` to include request scope, generated capabilities,
+    unavailable behavior dependencies, feature evidence alignment, workflow planning diagnostics,
+    verification-policy guardrails, and feature-evidence snapshots.
+  - strengthened OpenAI-compatible and Anthropic prompt instructions to require:
+    dependency handling, unsupported-feature signaling, and evidence-to-code traceability.
+- Added service prompt-summary regressions:
+  - `PromptSummaryPackagingTests` in `tests/test_lycoles_generation_service.py`.
+
 ## v30.6.39 — Official Luau runtime gating removal for controlled v108 suite
 
 - Reused existing official Luau `0.744` runtime binary at `build/luau-0.744/luau` (no reinstall required).

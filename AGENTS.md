@@ -32,6 +32,13 @@ Target experiences are third-party games that the user does not own and cannot o
   3. legacy fallback remains `/tmp/luau-0.744/luau`.
 - Validation command for previously skipped suite:
   - `python3 -m pytest -q tests/test_controlled_luau_v108.py::ControlledLuauV108Tests -rs`
+- Script quality benchmark command:
+  - `python3 tools/generation_quality_benchmark.py --output build/generation-quality-benchmark.json`
+- Benchmark output schema: `30.6.generation-quality-benchmark.1` and includes confirmed vs hypothesis limitation buckets.
+- The benchmark is deterministic and architecture-controlled; it does not claim runtime/gameplay/server-authority verification.
+- `tools/lycoles_generation_service.py::_bundle_prompt_summary` now carries request scope, generated capabilities, unavailable dependency blocks, feature-alignment evidence, workflow diagnostics, and verification policy for external AI prompts.
+- Prompt-summary regressions live in `tests/test_lycoles_generation_service.py::PromptSummaryPackagingTests`.
+
 
 
 

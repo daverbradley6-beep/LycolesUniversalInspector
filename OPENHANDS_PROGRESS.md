@@ -1,3 +1,120 @@
+## Update — 2026-12-06 — script-quality-first generation audit and benchmark
+
+### Scope change applied
+
+- Postponed additional Claude/API integration and GUI/provider expansion work.
+- Prioritized evidence-assisted generation quality, benchmark coverage, and repeatable validation workflows.
+- Paid generation APIs remain disabled.
+
+### Confirmed generation limitations (current pipeline)
+
+Confirmed by controlled benchmark + deterministic review output:
+
+1. **Weak feature feasibility assessment in complex requests**
+   - Every architecture currently scored `functionality=0.75` in this benchmark model due workflow-feasibility mismatch signals.
+   - Complex multi-step categories did not produce expected `mixed-action-workflow-trial` capability kind despite linked transaction evidence.
+
+2. **Incomplete gameplay understanding/completeness for implementation planning context**
+   - `completeness=0.5` across benchmark fixtures under transition/interface coverage criteria.
+   - Indicates missing depth in implementation-readiness context emitted to downstream generation layers.
+
+3. **Incorrect interpretation on interconnected/event-driven scenarios**
+   - `accuracy=0.5` on:
+     - `event-driven-systems`
+     - `complex-interconnected`
+   - Observed as mismatch between expected combined workflow capability and produced capability composition.
+
+4. **Script validation coverage still insufficient for full functional proof**
+   - Deterministic review defects remained on the two multi-step architectures above.
+   - Functional correctness cannot be proven by syntax-only or deterministic static checks.
+
+### Hypothesis-only limitations (not yet confirmed)
+
+- External AI behavior variance may still persist despite improved evidence/instruction packaging.
+- Hidden server-side dependencies may remain unobservable from client evidence.
+- Independent AI/live validation remains required for gameplay-outcome confirmation.
+
+### New benchmark and validation workflow
+
+Added:
+- `tools/generation_quality_benchmark.py`
+- `tests/test_generation_quality_benchmark.py`
+
+Benchmark characteristics:
+- 12 developer-controlled architecture categories with known interfaces/transitions/reference mechanics:
+  - resource management
+  - progression
+  - inventory
+  - shops/upgrades
+  - quests
+  - navigation
+  - combat mechanics
+  - abilities
+  - character state
+  - user interfaces
+  - event-driven systems
+  - complex interconnected gameplay systems
+- Deterministic evaluation dimensions:
+  - functionality
+  - completeness
+  - accuracy
+  - reliability
+  - compatibility
+  - code-quality
+  - performance proxies
+- Includes defect extraction + structured revision feedback per architecture.
+
+### Evidence packaging and instruction improvements for external AI
+
+Updated `tools/lycoles_generation_service.py`:
+- Expanded `_bundle_prompt_summary()` to include:
+  - request scope/status and supported subset,
+  - generated capability details and unavailable behavior dependency blocks,
+  - request-feature evidence alignment and explicit blockers,
+  - workflow planning diagnostics and candidate summaries,
+  - verification-policy guardrails,
+  - feature evidence snapshots and overlay warning context.
+- Strengthened OpenAI-compatible and Anthropic prompts to require:
+  - explicit dependency handling,
+  - unsupported-feature signaling,
+  - evidence-to-code traceability,
+  - no fabricated remotes/hidden APIs.
+
+Added regressions:
+- `PromptSummaryPackagingTests` in `tests/test_lycoles_generation_service.py`.
+
+### Measured benchmark results (final run)
+
+From `build/generation-quality-benchmark.json`:
+- architecture count: `12`
+- functionality: `0.75`
+- completeness: `0.5`
+- accuracy: `0.916667`
+- reliability: `1.0`
+- compatibility: `1.0`
+- code quality: `0.857143`
+- avg render time: `5.301833 ms`
+- avg script size: `45323.75 bytes`
+- avg script lines: `1101.0`
+
+### Regression validation
+
+- Focused new/changed suites:
+  - `tests/test_generation_quality_benchmark.py`
+  - `tests/test_lycoles_generation_service.py::PromptSummaryPackagingTests`
+  - **6 passed**
+- Broader generation suites:
+  - `tests/test_generate_script.py`
+  - `tests/test_generation_readiness.py`
+  - `tests/test_lycoles_generation_service.py`
+  - `tests/test_lycoles_generation_service_provider.py`
+  - `tests/test_receiver_generation_pipeline.py`
+  - **124 passed, 3 subtests passed**
+- Full Python regression:
+  - **1891 passed, 84 subtests passed, 0 skipped**
+- Node/Luau compatibility:
+  - **4 passed**
+
 ## Update — 2026-12-06 — Luau runtime unskip completion
 
 ### Runtime availability investigation

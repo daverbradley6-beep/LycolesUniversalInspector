@@ -1117,22 +1117,194 @@ def _strip_lua_fences(text: str) -> str:
     return cleaned.strip()
 
 
+def _bounded_text(value: Any, max_len: int = 240) -> Optional[str]:
+    if not isinstance(value, str):
+        return None
+    normalized = " ".join(value.split())
+    if not normalized:
+        return None
+    return normalized[:max_len]
+
+
+
+def _bounded_string_list(values: Any, *, limit: int, max_len: int = 120) -> list[str]:
+    if not isinstance(values, list):
+        return []
+    result: list[str] = []
+    seen: set[str] = set()
+    for item in values:
+        text = _bounded_text(item, max_len)
+        if text is None:
+            continue
+        lowered = text.casefold()
+        if lowered in seen:
+            continue
+        seen.add(lowered)
+        result.append(text)
+        if len(result) >= limit:
+            break
+    return result
+
+
+
 def _bundle_prompt_summary(bundle: EvidenceBundle) -> dict[str, Any]:
     summary: dict[str, Any] = {
         "mode": bundle.mode,
         "placeId": bundle.place_id,
         "scanId": bundle.scan_id,
+        "verificationPolicy": {
+            "runtimeVerified": False,
+            "gameplayVerified": False,
+            "serverAuthorityVerified": False,
+            "causalityProven": False,
+            "actionOutcomesVerified": False,
+        },
+        "observationOverlays": {
+            "normalizedOverlayFileCount": len(bundle.normalized_observation_paths),
+            "overlayWarnings": _bounded_string_list(bundle.warnings, limit=8, max_len=180),
+        },
     }
+
+    release_manifest = bundle.release_manifest if isinstance(bundle.release_manifest, dict) else {}
+    feature_evidence = release_manifest.get("featureEvidence") if isinstance(release_manifest.get("featureEvidence"), dict) else {}
+    if feature_evidence:
+        snapshot = {}
+        for feature_name in sorted(feature_evidence)[:24]:
+            value = feature_evidence.get(feature_name)
+            if not isinstance(value, dict):
+                continue
+            snapshot[feature_name] = {
+                "status": _bounded_text(value.get("status"), 80),
+                "confidence": _bounded_text(value.get("confidence"), 120),
+            }
+        if snapshot:
+            summary["featureEvidenceSnapshot"] = snapshot
+
     if bundle.generation_readiness:
         readiness = bundle.generation_readiness
-        summary["request"] = readiness.get("request")
-        summary["generatedCapabilities"] = readiness.get("generatedCapabilities")
-        summary["unavailableRequestedBehavior"] = readiness.get("unavailableRequestedBehavior")
-        summary["workflowSelection"] = readiness.get("workflowSelection")
+        request = readiness.get("request") if isinstance(readiness.get("request"), dict) else {}
+        request_feature = (
+            readiness.get("requestFeatureReadiness")
+            if isinstance(readiness.get("requestFeatureReadiness"), dict)
+            else {}
+        )
+        workflow_evidence = (
+            request_feature.get("workflowEvidence")
+            if isinstance(request_feature.get("workflowEvidence"), dict)
+            else {}
+        )
+
+        generated = []
+        for capability in readiness.get("generatedCapabilities") or []:
+            if not isinstance(capability, dict):
+                continue
+            generated.append({
+                "id": _bounded_text(capability.get("id"), 80),
+                "kind": _bounded_text(capability.get("kind"), 80),
+                "targetLabel": _bounded_text(capability.get("targetLabel"), 120),
+                "targetPath": _bounded_text(capability.get("targetPath"), 220),
+                "targetFeature": _bounded_text(capability.get("targetFeature"), 80),
+                "selectedOutcomeKey": _bounded_text(capability.get("selectedOutcomeKey"), 160),
+                "expectedChange": _bounded_text(capability.get("expectedChange"), 180),
+                "commands": _bounded_string_list(capability.get("commands"), limit=8, max_len=80),
+            })
+            if len(generated) >= 12:
+                break
+
+        unavailable = []
+        for item in readiness.get("unavailableRequestedBehavior") or []:
+            if not isinstance(item, dict):
+                continue
+            unavailable.append({
+                "id": _bounded_text(item.get("id"), 120),
+                "reason": _bounded_text(item.get("reason"), 220),
+                "missingDependencies": _bounded_string_list(item.get("missingDependencies"), limit=8, max_len=120),
+                "suggestedEvidence": _bounded_string_list(item.get("suggestedEvidence"), limit=8, max_len=120),
+            })
+            if len(unavailable) >= 12:
+                break
+
+        feature_evidence_summary = []
+        feature_evidence_block = (
+            request_feature.get("featureEvidence")
+            if isinstance(request_feature.get("featureEvidence"), dict)
+            else {}
+        )
+        for item in feature_evidence_block.get("matchedFeatures") or []:
+            if not isinstance(item, dict):
+                continue
+            feature_evidence_summary.append({
+                "feature": _bounded_text(item.get("feature"), 80),
+                "evidenceClassification": _bounded_text(item.get("evidenceClassification"), 120),
+                "representativeTargetPath": _bounded_text(item.get("representativeTargetPath"), 220),
+                "observedControlTypes": _bounded_string_list(item.get("observedControlTypes"), limit=6, max_len=80),
+                "requestActionSemanticsAligned": item.get("requestActionSemanticsAligned") is True,
+                "observableOutcomeCandidates": int(item.get("observableOutcomeCandidates") or 0),
+                "featureStateCorrelations": int(item.get("featureStateCorrelations") or 0),
+            })
+            if len(feature_evidence_summary) >= 10:
+                break
+
+        workflow_selection = readiness.get("workflowSelection") if isinstance(readiness.get("workflowSelection"), dict) else {}
+        candidate_summaries = []
+        for candidate in workflow_selection.get("candidates") or []:
+            if not isinstance(candidate, dict):
+                continue
+            candidate_summaries.append({
+                "candidateId": _bounded_text(candidate.get("candidateId"), 120),
+                "selected": candidate.get("selected") is True,
+                "executionMode": _bounded_text(candidate.get("executionMode"), 80),
+                "stepCount": int(candidate.get("stepCount") or 0),
+                "requestMatchScore": int(candidate.get("requestMatchScore") or 0),
+                "requestMatchedTerms": _bounded_string_list(candidate.get("requestMatchedTerms"), limit=8, max_len=80),
+                "selectionReason": _bounded_text(candidate.get("selectionReason"), 120),
+            })
+            if len(candidate_summaries) >= 6:
+                break
+
+        summary["request"] = {
+            "status": _bounded_text(request.get("status"), 100),
+            "requestText": _bounded_text(request.get("request"), 220),
+            "supportedSubset": _bounded_string_list(request.get("supportedSubset"), limit=12, max_len=120),
+            "fullRequestImplemented": request.get("fullRequestImplemented") is True,
+            "runtimeVerified": request.get("runtimeVerified") is True,
+            "gameplayVerified": request.get("gameplayVerified") is True,
+        }
+        summary["generationCapabilities"] = {
+            "generated": generated,
+            "unavailableRequestedBehavior": unavailable,
+            "discoveryOnlyCount": len(readiness.get("discoveryOnlyCapabilities") or []),
+        }
+        summary["requestFeatureEvidence"] = {
+            "status": _bounded_text(request_feature.get("status"), 120),
+            "requestedTerms": _bounded_string_list(request_feature.get("requestedTerms"), limit=24, max_len=80),
+            "explicitBlockers": _bounded_string_list(request_feature.get("explicitBlockers"), limit=20, max_len=120),
+            "matchedFeatures": feature_evidence_summary,
+            "nameMatchingSufficientForImplementation": request_feature.get("nameMatchingSufficientForImplementation") is True,
+            "temporalCorrelationSufficientForImplementation": request_feature.get("temporalCorrelationSufficientForImplementation") is True,
+        }
+        summary["workflowPlanning"] = {
+            "available": workflow_selection.get("available") is True,
+            "selectedCandidateId": _bounded_text(workflow_selection.get("selectedCandidateId"), 120),
+            "totalCandidates": int(workflow_selection.get("totalCandidates") or 0),
+            "shownCandidates": int(workflow_selection.get("shownCandidates") or 0),
+            "omittedCandidates": int(workflow_selection.get("omittedCandidates") or 0),
+            "candidates": candidate_summaries,
+            "executionContractValid": workflow_evidence.get("executionContractValid") is True,
+            "readyForControlledTesting": workflow_evidence.get("readyForControlledTesting") is True,
+        }
     elif bundle.manifest_readiness:
         readiness = bundle.manifest_readiness
-        summary["generationReadiness"] = readiness.get("generationReadiness")
-        summary["outcomeCandidates"] = readiness.get("outcomeCandidates")
+        generation_readiness = (
+            readiness.get("generationReadiness")
+            if isinstance(readiness.get("generationReadiness"), dict)
+            else {}
+        )
+        summary["manifestReadiness"] = {
+            "status": _bounded_text(generation_readiness.get("status"), 120),
+            "blockers": _bounded_string_list(generation_readiness.get("blockers"), limit=24, max_len=120),
+            "outcomeCandidates": _bounded_string_list(readiness.get("outcomeCandidates"), limit=20, max_len=120),
+        }
     return summary
 
 
@@ -1243,11 +1415,15 @@ class OpenAICompatibleProvider(BaseLLMProvider):
     def analyze(self, bundle: EvidenceBundle, model: str) -> tuple[Optional[dict[str, Any]], dict[str, Any]]:
         system_prompt = (
             "You are Lycoles feature-analysis AI. Return only one JSON object. "
-            "Never claim runtime/gameplay/server authority verification."
+            "Never claim runtime/gameplay/server authority verification. "
+            "Use only supplied evidence and separate confirmed observations from hypotheses."
         )
         user_prompt = (
-            "Analyze this Roblox inspection evidence summary and return JSON with keys: "
-            "candidateFeatures (array of short strings), risks (array), and notes (array).\n"
+            "Analyze this Roblox inspection evidence package and return JSON with keys: "
+            "candidateFeatures (array of short strings), risks (array), notes (array), "
+            "dependencies (array), unsupportedFeatures (array), and evidenceTraceability "
+            "(array of objects with feature and evidencePath).\n"
+            "Treat explicit blockers and unavailableRequestedBehavior as hard constraints.\n"
             f"Evidence:\n{json.dumps(_bundle_prompt_summary(bundle), ensure_ascii=False)}"
         )
         payload, meta = self._call_responses_api(model, system_prompt, user_prompt)
@@ -1258,11 +1434,15 @@ class OpenAICompatibleProvider(BaseLLMProvider):
     def generate(self, bundle: EvidenceBundle, analysis: dict[str, Any], model: str) -> tuple[Optional[str], dict[str, Any]]:
         system_prompt = (
             "You are Lycoles script-generation AI. Output only Lua/Luau source code. "
-            "Do not fabricate server-authoritative capabilities."
+            "Do not fabricate server-authoritative capabilities. "
+            "Preserve explicit unsupported-feature notices whenever evidence is insufficient."
         )
         user_prompt = (
-            "Generate a Roblox Lua/Luau script with a functional GUI from this evidence summary. "
-            "Include duplicate-execution protection, nil-safe lookups, and explicit unsupported-feature notices.\n"
+            "Generate a Roblox Lua/Luau script with a functional GUI from this evidence package. "
+            "Include duplicate-execution protection, nil-safe lookups, and fail-closed guards. "
+            "Use only observed interfaces and workflow contracts in evidence. "
+            "Do not invent remotes, hidden APIs, or missing dependencies. "
+            "Add short traceability comments that map major behaviors to observed evidence paths.\n"
             f"Evidence:\n{json.dumps(_bundle_prompt_summary(bundle), ensure_ascii=False)}\n"
             f"Analysis:\n{json.dumps(analysis, ensure_ascii=False)}"
         )
@@ -1392,11 +1572,15 @@ class AnthropicClaudeProvider(BaseLLMProvider):
         del model
         system_prompt = (
             "You are Lycoles feature-analysis AI. Return only one JSON object. "
-            "Never claim runtime/gameplay/server authority verification."
+            "Never claim runtime/gameplay/server authority verification. "
+            "Use only supplied evidence and separate confirmed observations from hypotheses."
         )
         user_prompt = (
-            "Analyze this Roblox inspection evidence summary and return JSON with keys: "
-            "candidateFeatures (array of short strings), risks (array), and notes (array).\n"
+            "Analyze this Roblox inspection evidence package and return JSON with keys: "
+            "candidateFeatures (array of short strings), risks (array), notes (array), "
+            "dependencies (array), unsupportedFeatures (array), and evidenceTraceability "
+            "(array of objects with feature and evidencePath).\n"
+            "Treat explicit blockers and unavailableRequestedBehavior as hard constraints.\n"
             f"Evidence:\n{json.dumps(_bundle_prompt_summary(bundle), ensure_ascii=False)}"
         )
         payload, meta = self._call_messages_api(system_prompt, user_prompt)
@@ -1407,11 +1591,15 @@ class AnthropicClaudeProvider(BaseLLMProvider):
         del model
         system_prompt = (
             "You are Lycoles script-generation AI. Output only Lua/Luau source code. "
-            "Do not fabricate server-authoritative capabilities."
+            "Do not fabricate server-authoritative capabilities. "
+            "Preserve explicit unsupported-feature notices whenever evidence is insufficient."
         )
         user_prompt = (
-            "Generate a Roblox Lua/Luau script with a functional GUI from this evidence summary. "
-            "Include duplicate-execution protection, nil-safe lookups, and explicit unsupported-feature notices.\n"
+            "Generate a Roblox Lua/Luau script with a functional GUI from this evidence package. "
+            "Include duplicate-execution protection, nil-safe lookups, and fail-closed guards. "
+            "Use only observed interfaces and workflow contracts in evidence. "
+            "Do not invent remotes, hidden APIs, or missing dependencies. "
+            "Add short traceability comments that map major behaviors to observed evidence paths.\n"
             f"Evidence:\n{json.dumps(_bundle_prompt_summary(bundle), ensure_ascii=False)}\n"
             f"Analysis:\n{json.dumps(analysis, ensure_ascii=False)}"
         )

@@ -1856,5 +1856,107 @@ class SessionBackendContractTests(unittest.TestCase):
                 server.shutdown()
                 server.server_close()
 
+
+
+class PromptSummaryPackagingTests(unittest.TestCase):
+    def test_bundle_prompt_summary_includes_dependencies_and_traceability(self):
+        readiness = {
+            "request": {
+                "status": "generated-bounded-subset",
+                "request": "Attack with observed sword",
+                "supportedSubset": ["activate observed tool"],
+                "fullRequestImplemented": False,
+                "runtimeVerified": False,
+                "gameplayVerified": False,
+            },
+            "generatedCapabilities": [{
+                "id": "tool-activation-trial",
+                "kind": "official-tool-activation-trial",
+                "targetLabel": "Training Sword",
+                "targetPath": "LocalPlayer.Backpack.Training Sword",
+                "targetFeature": "combat",
+                "selectedOutcomeKey": "Data.Hits:4->5",
+                "expectedChange": "Data.Hits changed 4 -> 5",
+                "commands": ["interaction"],
+            }],
+            "unavailableRequestedBehavior": [{
+                "id": "auto-game-mode",
+                "reason": "mode semantics not observed",
+                "missingDependencies": ["mode semantics"],
+                "suggestedEvidence": ["mode selector interaction history"],
+            }],
+            "discoveryOnlyCapabilities": [{"family": "combat-tool-action"}],
+            "requestFeatureReadiness": {
+                "status": "evidence-aligned-no-generated-contract",
+                "requestedTerms": ["attack", "sword"],
+                "explicitBlockers": ["mode_semantics"],
+                "nameMatchingSufficientForImplementation": False,
+                "temporalCorrelationSufficientForImplementation": False,
+                "featureEvidence": {
+                    "matchedFeatures": [{
+                        "feature": "combat",
+                        "evidenceClassification": "observable-outcome-candidate-unverified",
+                        "representativeTargetPath": "LocalPlayer.Backpack.Training Sword",
+                        "observedControlTypes": ["Tool.Activated"],
+                        "requestActionSemanticsAligned": True,
+                        "observableOutcomeCandidates": 1,
+                        "featureStateCorrelations": 1,
+                    }],
+                },
+                "workflowEvidence": {
+                    "executionContractValid": False,
+                    "readyForControlledTesting": False,
+                },
+            },
+            "workflowSelection": {
+                "available": False,
+                "selectedCandidateId": None,
+                "totalCandidates": 0,
+                "shownCandidates": 0,
+                "omittedCandidates": 0,
+                "candidates": [],
+            },
+        }
+        bundle = MODULE.EvidenceBundle(
+            mode="multipart",
+            place_id=123,
+            scan_id="prompt-summary-scan",
+            output_dir=ROOT / "build",
+            release_manifest={"featureEvidence": {"combat": {"status": "interaction-observed", "confidence": "fixture"}}},
+            generation_readiness=readiness,
+            warnings=["sample warning"],
+            normalized_observation_paths=(),
+        )
+
+        summary = MODULE._bundle_prompt_summary(bundle)
+        self.assertIn("request", summary)
+        self.assertIn("generationCapabilities", summary)
+        self.assertIn("requestFeatureEvidence", summary)
+        self.assertIn("workflowPlanning", summary)
+        self.assertIn("featureEvidenceSnapshot", summary)
+        self.assertIn("verificationPolicy", summary)
+        self.assertFalse(summary["verificationPolicy"]["runtimeVerified"])
+        self.assertEqual(summary["generationCapabilities"]["generated"][0]["id"], "tool-activation-trial")
+        self.assertEqual(summary["generationCapabilities"]["unavailableRequestedBehavior"][0]["id"], "auto-game-mode")
+
+    def test_bundle_prompt_summary_manifest_mode_exposes_blockers(self):
+        bundle = MODULE.EvidenceBundle(
+            mode="manifest-only",
+            place_id=321,
+            scan_id="manifest-summary-scan",
+            output_dir=ROOT / "build",
+            manifest_readiness={
+                "generationReadiness": {
+                    "status": "unsupported-by-current-evidence",
+                    "blockers": ["missing interaction history", "missing state transitions"],
+                },
+                "outcomeCandidates": ["Data.Stage", "Data.Coins"],
+            },
+        )
+        summary = MODULE._bundle_prompt_summary(bundle)
+        self.assertIn("manifestReadiness", summary)
+        self.assertEqual(summary["manifestReadiness"]["status"], "unsupported-by-current-evidence")
+        self.assertIn("missing interaction history", summary["manifestReadiness"]["blockers"])
+
 if __name__ == "__main__":
     unittest.main()
