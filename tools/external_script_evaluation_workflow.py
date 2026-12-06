@@ -45,11 +45,15 @@ local function __resolve_path(path)
   root = game:GetService("Players").LocalPlayer
  elseif parts[1] == "PlayerGui" then
   root = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
-  index = 1
+  index = 2
  elseif parts[1] == "Workspace" then
   root = workspace
  elseif parts[1] == "Players" then
   root = game:GetService("Players")
+  if parts[2] == "LocalPlayer" then
+   root = game:GetService("Players").LocalPlayer
+   index = 3
+  end
  else
   root = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
   index = 1
@@ -65,13 +69,32 @@ end
 if __readable then
  __readable.Triggered = true
  __readable.Activated = true
+ __readable.MouseButton1Click = true
 end
+
+local function __merge_fixture_local_player_children()
+ local players = game:GetService("Players")
+ local liveLocalPlayer = players.LocalPlayer
+ local fixtureLocalPlayer = players:FindFirstChild("LocalPlayer")
+ if fixtureLocalPlayer and fixtureLocalPlayer ~= liveLocalPlayer then
+  for _,child in ipairs(fixtureLocalPlayer:GetChildren()) do
+   child.Parent = liveLocalPlayer
+  end
+  fixtureLocalPlayer:Destroy()
+ end
+end
+
+__merge_fixture_local_player_children()
+
 
 local __original_new = Instance.new
 Instance.new = function(className)
  local object = __original_new(className)
  if className == "TextButton" and object.Activated == nil then
   object.__properties.Activated = __signal("Activated")
+ end
+ if className == "TextButton" and object.MouseButton1Click == nil then
+  object.__properties.MouseButton1Click = __signal("MouseButton1Click")
  end
  if className == "Tool" and object.Activated == nil then
   object.__properties.Activated = __signal("Activated")
@@ -95,6 +118,9 @@ local function __attach_signals(node)
  if node.ClassName == "TextButton" and node.Activated == nil then
   rawget(node, "__properties").Activated = __signal("Activated")
  end
+ if node.ClassName == "TextButton" and node.MouseButton1Click == nil then
+  rawget(node, "__properties").MouseButton1Click = __signal("MouseButton1Click")
+ end
  for _,child in ipairs(node:GetChildren()) do
   __attach_signals(child)
  end
@@ -102,6 +128,7 @@ end
 
 __attach_signals(workspace)
 __attach_signals(game:GetService("Players"))
+__attach_signals(game:GetService("Players").LocalPlayer)
 '''
 
 DRIVER = r'''
@@ -127,12 +154,15 @@ end
 local __interfaces = __EVAL_CONTRACT.interfaces or {}
 local __transitions = __EVAL_CONTRACT.transitions or {}
 
-local __script_ok, __script_err = pcall(function()
- __EXTERNAL_SCRIPT_BODY
-end)
-
-if not __script_ok then
- __emit("SCRIPT_ERROR", "_", __script_err)
+local __script_ok = true
+for _ = 1, __SCRIPT_RUNS do
+ local __ok, __err = pcall(function()
+  __EXTERNAL_SCRIPT_BODY
+ end)
+ if not __ok then
+  __script_ok = false
+  __emit("SCRIPT_ERROR", "_", __err)
+ end
 end
 
 for _, iface in ipairs(__interfaces) do
@@ -147,16 +177,16 @@ for _, iface in ipairs(__interfaces) do
  end
  if present then
   if iface.kind == "gui" then
-   for _ = 1, 2 do
+   for _ = 1, __EVENT_FIRES do
     if node.Activated then node.Activated:Fire() fired = true end
     if node.MouseButton1Click then node.MouseButton1Click:Fire() fired = true end
    end
   elseif iface.kind == "prompt" then
-   for _ = 1, 2 do
+   for _ = 1, __EVENT_FIRES do
     if node.Triggered then node.Triggered:Fire() fired = true end
    end
   elseif iface.kind == "tool" then
-   for _ = 1, 2 do
+   for _ = 1, __EVENT_FIRES do
     if node.Activated then node.Activated:Fire() fired = true end
    end
   end
@@ -382,7 +412,51 @@ def _security_scan(source: str) -> dict[str, Any]:
     return {"findings": findings, "ok": len(findings) == 0}
 
 
-def _evaluate_once(script_source: str, package: dict[str, Any], luau_binary: Path) -> dict[str, Any]:
+def _scalar_from_text(value: str) -> Any:
+    text = value.strip()
+    lower = text.lower()
+    if lower == "true":
+        return True
+    if lower == "false":
+        return False
+    try:
+        if "." in text:
+            return float(text)
+        return int(text)
+    except ValueError:
+        return text
+
+
+def _values_match(observed: Any, expected: Any) -> bool:
+    if expected is None:
+        return True
+    if type(expected) in (int, float):
+        if type(observed) in (int, float):
+            return float(observed) == float(expected)
+        try:
+            return float(str(observed)) == float(expected)
+        except ValueError:
+            return False
+    if isinstance(expected, bool):
+        if isinstance(observed, bool):
+            return observed is expected
+        return str(observed).strip().lower() == ("true" if expected else "false")
+    return str(observed) == str(expected)
+
+
+def _evaluate_once(
+    script_source: str,
+    package: dict[str, Any],
+    luau_binary: Path,
+    *,
+    script_runs: int = 1,
+    event_fires: int = 1,
+    timeout_seconds: float = 3.0,
+) -> dict[str, Any]:
+    if type(script_runs) is not int or script_runs < 1:
+        raise ValueError("invalid script run count")
+    if type(event_fires) is not int or event_fires < 1:
+        raise ValueError("invalid event fire count")
     place_id = int(package["manifest"].get("placeId") or package["manifest"].get("requiredPlaceId") or 85896571713843)
     fixture = _build_fixture(package)
     eval_contract = {
@@ -392,15 +466,17 @@ def _evaluate_once(script_source: str, package: dict[str, Any], luau_binary: Pat
             "key": item.get("key"),
             "path": item.get("path") if isinstance(item.get("path"), str) and item.get("path") else f"Workspace.RuntimeState.{str(item.get('key', '')).replace('.', '_')}",
             "before": item.get("before"),
+            "after": item.get("after"),
             "expectedDirection": item.get("expectedDirection"),
         } for item in package["transitions"] if isinstance(item, dict)],
     }
 
     prelude = CONTROLLED.STUBS.replace("__FIXTURE", CONTROLLED._luau(fixture), 1).replace("__RUNTIME_PLACE", str(place_id), 1)
-    program = prelude + "\n" + PATCH + "\nlocal __EVAL_CONTRACT = " + _render_contract(eval_contract) + "\n" + DRIVER.replace("__EXTERNAL_SCRIPT_BODY", script_source)
+    driver = DRIVER.replace("__EXTERNAL_SCRIPT_BODY", script_source).replace("__SCRIPT_RUNS", str(script_runs)).replace("__EVENT_FIRES", str(event_fires))
+    program = prelude + "\n" + PATCH + "\nlocal __EVAL_CONTRACT = " + _render_contract(eval_contract) + "\n" + driver
 
     started = time.perf_counter()
-    stdout = CONTROLLED.run_bounded_program(program, luau_binary, timeout_seconds=3.0)
+    stdout = CONTROLLED.run_bounded_program(program, luau_binary, timeout_seconds=timeout_seconds)
     runtime_ms = (time.perf_counter() - started) * 1000.0
     parsed = _parse(stdout)
 
@@ -439,13 +515,30 @@ def _evaluate_once(script_source: str, package: dict[str, Any], luau_binary: Pat
             })
             continue
         details, observed_direction = payload.split("|", 1) if "|" in payload else (payload, "unknown")
+        observed_before = None
+        observed_after = None
+        if "->" in details:
+            before_text, after_text = details.split("->", 1)
+            observed_before = _scalar_from_text(before_text)
+            observed_after = _scalar_from_text(after_text)
+        direction_ok = observed_direction == transition.get("expectedDirection")
+        outcome_ok = _values_match(observed_after, transition.get("after"))
+        delta = None
+        if type(observed_before) in (int, float) and type(observed_after) in (int, float):
+            delta = float(observed_after) - float(observed_before)
         transition_results.append({
             "id": transition["id"],
             "key": transition["key"],
             "observed": details,
             "observedDirection": observed_direction,
             "expectedDirection": transition.get("expectedDirection"),
-            "pass": observed_direction == transition.get("expectedDirection"),
+            "expectedAfter": transition.get("after"),
+            "observedBefore": observed_before,
+            "observedAfter": observed_after,
+            "delta": delta,
+            "directionOk": direction_ok,
+            "outcomeOk": outcome_ok,
+            "pass": direction_ok and outcome_ok,
         })
 
     return {
@@ -456,25 +549,35 @@ def _evaluate_once(script_source: str, package: dict[str, Any], luau_binary: Pat
     }
 
 
-def _acceptance_result(package: dict[str, Any], interface_results: list[dict[str, Any]], transition_results: list[dict[str, Any]]) -> dict[str, Any]:
+def _acceptance_result(
+    package: dict[str, Any],
+    interface_results: list[dict[str, Any]],
+    transition_results: list[dict[str, Any]],
+    additional_checks: dict[str, bool] | None = None,
+) -> dict[str, Any]:
     pass_map = {}
     for item in interface_results:
         pass_map[item["id"]] = item["pass"]
     for item in transition_results:
         pass_map[item["id"]] = item["pass"]
 
+    additional_checks = additional_checks or {}
+
     rows = []
     for criterion in package["acceptance"]:
         refs = criterion.get("evidenceRefs") if isinstance(criterion, dict) else []
         refs = refs if isinstance(refs, list) else []
+        criterion_id = criterion.get("id") if isinstance(criterion, dict) else None
         if refs:
             checks = [pass_map.get(ref_id, False) for ref_id in refs]
             passed = all(checks)
+        elif isinstance(criterion_id, str) and criterion_id in additional_checks:
+            passed = bool(additional_checks[criterion_id])
         else:
             passed = True
         rows.append({
-            "id": criterion.get("id"),
-            "criterion": criterion.get("criterion"),
+            "id": criterion_id,
+            "criterion": criterion.get("criterion") if isinstance(criterion, dict) else None,
             "passed": passed,
             "evidenceRefs": refs,
         })
@@ -492,15 +595,113 @@ def _revision_package(issues: list[dict[str, Any]]) -> dict[str, Any]:
     requirements = []
     for issue in issues:
         requirements.append({
-            "id": issue["id"],
-            "category": issue["category"],
-            "requiredChange": issue["requiredChange"],
+            "id": issue.get("id"),
+            "category": issue.get("category"),
+            "failedRequirement": issue.get("failedRequirement"),
+            "expectedBehavior": issue.get("expectedBehavior"),
+            "actualObservedBehavior": issue.get("actualObservedBehavior"),
+            "relevantEvidence": issue.get("relevantEvidence", []),
+            "probableRootCause": issue.get("probableRootCause"),
+            "requiredCorrection": issue.get("requiredCorrection") or issue.get("requiredChange"),
+            "acceptanceTest": issue.get("acceptanceTest"),
         })
     return {
         "schemaVersion": SCHEMA_VERSION,
         "revisionRequirements": requirements,
-        "revisionPrompt": "Address every revision requirement, keep unsupported assumptions fail-closed, and do not claim unverified gameplay/server outcomes.",
+        "revisionPrompt": "Address every revision requirement with observable evidence-backed corrections; keep unsupported assumptions fail-closed and do not claim unverified gameplay/server outcomes.",
     }
+
+
+def _make_defect(
+    *,
+    defect_id: str,
+    category: str,
+    failed_requirement: str,
+    expected_behavior: str,
+    actual_behavior: str,
+    relevant_evidence: list[dict[str, Any]],
+    probable_root_cause: str,
+    required_correction: str,
+    acceptance_test: str,
+) -> dict[str, Any]:
+    return {
+        "id": defect_id,
+        "category": category,
+        "failedRequirement": failed_requirement,
+        "expectedBehavior": expected_behavior,
+        "actualObservedBehavior": actual_behavior,
+        "relevantEvidence": relevant_evidence,
+        "probableRootCause": probable_root_cause,
+        "requiredCorrection": required_correction,
+        "acceptanceTest": acceptance_test,
+        "requiredChange": required_correction,
+    }
+
+
+def _criterion_evidence(
+    criterion: dict[str, Any],
+    interface_by_id: dict[str, dict[str, Any]],
+    transition_by_id: dict[str, dict[str, Any]],
+) -> list[dict[str, Any]]:
+    evidence = []
+    refs = criterion.get("evidenceRefs") if isinstance(criterion, dict) else []
+    refs = refs if isinstance(refs, list) else []
+    for ref_id in refs:
+        if ref_id in interface_by_id:
+            row = interface_by_id[ref_id]
+            evidence.append({
+                "type": "interface",
+                "id": ref_id,
+                "path": row.get("path"),
+                "present": row.get("present"),
+                "actionFired": row.get("actionFired"),
+            })
+        if ref_id in transition_by_id:
+            row = transition_by_id[ref_id]
+            evidence.append({
+                "type": "transition",
+                "id": ref_id,
+                "key": row.get("key"),
+                "observed": row.get("observed"),
+                "expectedDirection": row.get("expectedDirection"),
+                "observedDirection": row.get("observedDirection"),
+                "expectedAfter": row.get("expectedAfter"),
+                "observedAfter": row.get("observedAfter"),
+            })
+    return evidence
+
+
+def _duplicate_execution_regressions(
+    primary: dict[str, Any],
+    duplicate: dict[str, Any],
+) -> list[dict[str, Any]]:
+    regressions = []
+    by_id = {item.get("id"): item for item in primary.get("transitions", []) if isinstance(item, dict)}
+    duplicate_by_id = {item.get("id"): item for item in duplicate.get("transitions", []) if isinstance(item, dict)}
+    for key, base in by_id.items():
+        if key not in duplicate_by_id:
+            continue
+        later = duplicate_by_id[key]
+        base_delta = base.get("delta")
+        later_delta = later.get("delta")
+        if type(base_delta) in (int, float) and type(later_delta) in (int, float):
+            if abs(float(later_delta)) > abs(float(base_delta)) + 1e-9 and abs(float(base_delta)) > 0:
+                regressions.append({
+                    "id": key,
+                    "key": base.get("key"),
+                    "baseDelta": base_delta,
+                    "duplicateDelta": later_delta,
+                    "reason": "duplicate-run amplification",
+                })
+        elif base.get("observedAfter") != later.get("observedAfter") and base.get("pass"):
+            regressions.append({
+                "id": key,
+                "key": base.get("key"),
+                "baseAfter": base.get("observedAfter"),
+                "duplicateAfter": later.get("observedAfter"),
+                "reason": "duplicate-run outcome divergence",
+            })
+    return regressions
 
 
 def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: Path, *, include_negative_examples: bool = True) -> dict[str, Any]:
@@ -512,32 +713,49 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
 
     runtime_harness_errors: list[str] = []
 
-    try:
-        first = _evaluate_once(script_source, package, luau_binary)
-    except Exception as exc:  # bounded runtime timeout/error remains structured
-        runtime_harness_errors.append(str(exc))
-        first = {
-            "runtimeMs": 0.0,
-            "parsed": {
-                "interfaces": {},
-                "states": {},
-                "scriptOk": False,
-                "unsupported": [],
-                "unsupportedCount": 0,
-                "scriptErrors": [str(exc)],
-                "raw": "",
-            },
-            "interfaces": [],
-            "transitions": [],
-        }
+    def _safe_eval(*, script_runs: int, event_fires: int, timeout_seconds: float = 3.0) -> dict[str, Any]:
+        try:
+            return _evaluate_once(
+                script_source,
+                package,
+                luau_binary,
+                script_runs=script_runs,
+                event_fires=event_fires,
+                timeout_seconds=timeout_seconds,
+            )
+        except Exception as exc:  # bounded runtime timeout/error remains structured
+            runtime_harness_errors.append(str(exc))
+            return {
+                "runtimeMs": 0.0,
+                "parsed": {
+                    "interfaces": {},
+                    "states": {},
+                    "scriptOk": False,
+                    "unsupported": [],
+                    "unsupportedCount": 0,
+                    "scriptErrors": [str(exc)],
+                    "raw": "",
+                },
+                "interfaces": [],
+                "transitions": [],
+            }
 
-    try:
-        second = _evaluate_once(script_source, package, luau_binary)
-    except Exception as exc:
-        runtime_harness_errors.append(str(exc))
-        second = first
+    first = _safe_eval(script_runs=1, event_fires=1)
+    second = _safe_eval(script_runs=1, event_fires=1)
+    duplicate_run = _safe_eval(script_runs=2, event_fires=1)
+    burst_run = _safe_eval(script_runs=1, event_fires=2)
 
-    acceptance = _acceptance_result(package, first["interfaces"], first["transitions"])
+    has_evaluable_contracts = bool(first["interfaces"] or first["transitions"])
+    fail_closed_checks: dict[str, bool] = {}
+    for criterion in package["acceptance"]:
+        if not isinstance(criterion, dict):
+            continue
+        criterion_id = criterion.get("id")
+        criterion_text = str(criterion.get("criterion") or "").lower()
+        if isinstance(criterion_id, str) and ("fail closed" in criterion_text or "fail-closed" in criterion_text):
+            fail_closed_checks[criterion_id] = bool(first["parsed"].get("scriptOk")) and int(first["parsed"].get("unsupportedCount") or 0) == 0 and bool(security.get("ok"))
+
+    acceptance = _acceptance_result(package=package, interface_results=first["interfaces"], transition_results=first["transitions"], additional_checks=fail_closed_checks)
 
     deterministic_hash = hashlib.sha256(json.dumps({
         "interfaces": first["interfaces"],
@@ -552,19 +770,45 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
         "unsupported": second["parsed"]["unsupported"],
     }, sort_keys=True).encode("utf-8")).hexdigest()
 
+    duplicate_regressions = _duplicate_execution_regressions(first, duplicate_run)
+
     reliability = {
         "deterministic": deterministic_hash == second_hash,
         "firstHash": deterministic_hash,
         "secondHash": second_hash,
+        "duplicateExecutionRegressions": duplicate_regressions,
     }
+
+    transition_rows = [item for item in first["transitions"] if isinstance(item, dict)]
+    interface_rows = [item for item in first["interfaces"] if isinstance(item, dict)]
+    transition_count = len(transition_rows)
+    interface_count = len(interface_rows)
+    transition_pass = sum(1 for item in transition_rows if item.get("pass"))
+    transition_outcome_pass = sum(1 for item in transition_rows if item.get("outcomeOk"))
+    interface_pass = sum(1 for item in interface_rows if item.get("pass"))
 
     functional_correctness = {
-        "interfacePassRate": round((sum(1 for item in first["interfaces"] if item["pass"]) / len(first["interfaces"])) if first["interfaces"] else 0.0, 6),
-        "transitionPassRate": round((sum(1 for item in first["transitions"] if item["pass"]) / len(first["transitions"])) if first["transitions"] else 0.0, 6),
+        "interfacePassRate": round((interface_pass / interface_count) if interface_count else 0.0, 6),
+        "transitionPassRate": round((transition_pass / transition_count) if transition_count else 0.0, 6),
+        "outcomeCorrectnessRate": round((transition_outcome_pass / transition_count) if transition_count else 0.0, 6),
     }
 
-    has_evaluable_contracts = bool(first["interfaces"] or first["transitions"])
-    gui_growth_alerts = [item for item in first["interfaces"] if item.get("kind") == "gui" and int(item.get("guiDelta") or 0) > 1]
+    gui_growth_alerts = [item for item in interface_rows if item.get("kind") == "gui" and int(item.get("guiDelta") or 0) > 1]
+    cleanup_findings = [item for item in security.get("findings", []) if isinstance(item, dict) and item.get("category") == "cleanup_risk"]
+
+    behavior_validation = {
+        "initialization": bool(first["parsed"].get("scriptOk")) and interface_count > 0,
+        "stateManagement": all(item.get("pass") for item in transition_rows) if transition_rows else True,
+        "eventHandling": all(item.get("actionFired") for item in interface_rows) if interface_rows else True,
+        "dependencyHandling": bool(first["parsed"].get("scriptOk")) and int(first["parsed"].get("unsupportedCount") or 0) == 0,
+        "multiStageTransitions": all(item.get("pass") for item in transition_rows) if len(transition_rows) >= 2 else True,
+        "asynchronousOperations": bool(first["parsed"].get("scriptOk")) and all(item.get("pass") for item in burst_run.get("transitions", [])),
+        "errorRecovery": bool(first["parsed"].get("scriptOk")) and not first["parsed"].get("scriptErrors"),
+        "resourceCleanup": not gui_growth_alerts and not cleanup_findings,
+        "duplicateExecutionHandling": not duplicate_regressions,
+        "outcomeCorrectness": all(item.get("outcomeOk") for item in transition_rows) if transition_rows else True,
+        "requirementCompleteness": acceptance["completeness"] == 1.0,
+    }
 
     unsupported_assumptions = []
     if not has_evaluable_contracts:
@@ -572,45 +816,149 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
             "type": "insufficient_contract_evidence",
             "detail": "No interface or transition contracts were available for executable validation.",
         })
-    for interface in first["interfaces"]:
-        if not interface["pass"]:
+    for interface in interface_rows:
+        if not interface.get("pass"):
             unsupported_assumptions.append({
                 "type": "missing_or_nonfunctional_interface",
-                "id": interface["id"],
-                "path": interface["path"],
+                "id": interface.get("id"),
+                "path": interface.get("path"),
             })
         if interface.get("kind") == "gui" and int(interface.get("guiDelta") or 0) > 1:
             unsupported_assumptions.append({
                 "type": "possible_gui_resource_leak",
-                "id": interface["id"],
-                "path": interface["path"],
+                "id": interface.get("id"),
+                "path": interface.get("path"),
                 "guiDelta": int(interface.get("guiDelta") or 0),
             })
-    for transition in first["transitions"]:
-        if not transition["pass"]:
+    for transition in transition_rows:
+        if not transition.get("pass"):
             unsupported_assumptions.append({
                 "type": "missing_or_incorrect_state_transition",
-                "id": transition["id"],
-                "key": transition["key"],
+                "id": transition.get("id"),
+                "key": transition.get("key"),
             })
-    for item in first["parsed"]["unsupported"]:
+    for item in first["parsed"].get("unsupported", []):
         unsupported_assumptions.append({"type": "unsupported_api_usage", "detail": item})
 
-    issues = []
+    for item in duplicate_regressions:
+        unsupported_assumptions.append({
+            "type": "duplicate_execution_risk",
+            "id": item.get("id"),
+            "key": item.get("key"),
+            "detail": item.get("reason"),
+        })
+
+    defects: list[dict[str, Any]] = []
     if compile_result.get("available") and not compile_result.get("ok"):
-        issues.append({"id": "syntax", "category": "syntax-compatibility", "requiredChange": "Fix Luau compile failures."})
+        defects.append(_make_defect(
+            defect_id="syntax",
+            category="syntax-compatibility",
+            failed_requirement="Luau syntax compatibility",
+            expected_behavior="Script compiles successfully with official Luau compiler.",
+            actual_behavior=f"Compile failed (return code={compile_result.get('returnCode')}): {compile_result.get('stderr') or compile_result.get('stdout')}",
+            relevant_evidence=[{"section": "syntaxCompatibility", "value": compile_result}],
+            probable_root_cause="Invalid Luau syntax or unsupported language construct.",
+            required_correction="Fix all Luau compile errors and preserve runtime behavior.",
+            acceptance_test="Run luau-compile and confirm successful exit code before re-evaluation.",
+        ))
+
     if not has_evaluable_contracts:
-        issues.append({"id": "contracts", "category": "evidence-coverage", "requiredChange": "Provide executable interface/transition contracts before independent script evaluation."})
-    if not first["parsed"]["scriptOk"]:
-        issues.append({"id": "runtime", "category": "reliability", "requiredChange": "Eliminate runtime errors during controlled execution."})
-    if acceptance["completeness"] < 1.0:
-        issues.append({"id": "acceptance", "category": "functional-correctness", "requiredChange": "Satisfy all functional acceptance criteria."})
-    if gui_growth_alerts:
-        issues.append({"id": "cleanup", "category": "cleanup", "requiredChange": "Prevent repeated GUI growth/resource leaks across repeated interactions."})
-    if not security["ok"]:
-        issues.append({"id": "security", "category": "security-privacy", "requiredChange": "Remove or justify unsafe network/dynamic execution patterns."})
+        defects.append(_make_defect(
+            defect_id="contracts",
+            category="evidence-coverage",
+            failed_requirement="Executable functional validation availability",
+            expected_behavior="Evaluator has interface/transition contracts to execute functional checks.",
+            actual_behavior="No executable interface/transition contracts were available.",
+            relevant_evidence=[{"section": "acceptance", "value": acceptance}],
+            probable_root_cause="Package lacked executable contract evidence.",
+            required_correction="Provide interface and transition contracts or classify requirement as unavailable pending evidence.",
+            acceptance_test="Re-run evaluation after adding executable contracts and verify non-empty interface/transition checks.",
+        ))
+
+    if runtime_harness_errors or not first["parsed"].get("scriptOk"):
+        defects.append(_make_defect(
+            defect_id="runtime",
+            category="reliability",
+            failed_requirement="Runtime execution stability",
+            expected_behavior="Script executes without runtime exceptions in bounded controlled harness.",
+            actual_behavior=f"Script/harness errors observed: {runtime_harness_errors + list(first['parsed'].get('scriptErrors', []))}",
+            relevant_evidence=[{"section": "runtimeCompatibility", "value": {"harnessErrors": runtime_harness_errors, "scriptErrors": first["parsed"].get("scriptErrors", [])}}],
+            probable_root_cause="Unhandled runtime path, missing dependency guard, or blocking loop.",
+            required_correction="Add fail-closed dependency checks and runtime-safe control flow.",
+            acceptance_test="Re-run controlled evaluation; runtimeCompatibility.scriptOk must be true with no harness/script errors.",
+        ))
+
+    interface_by_id = {item.get("id"): item for item in interface_rows if isinstance(item.get("id"), str)}
+    transition_by_id = {item.get("id"): item for item in transition_rows if isinstance(item.get("id"), str)}
+    for criterion in acceptance.get("criteria", []):
+        if not isinstance(criterion, dict) or criterion.get("passed"):
+            continue
+        criterion_id = str(criterion.get("id") or "unknown")
+        criterion_text = str(criterion.get("criterion") or "")
+        evidence = _criterion_evidence(criterion, interface_by_id, transition_by_id)
+        defects.append(_make_defect(
+            defect_id=f"criterion-{criterion_id}",
+            category="functional-correctness",
+            failed_requirement=criterion_id,
+            expected_behavior=criterion_text or "Criterion must pass using referenced evidence contracts.",
+            actual_behavior="Criterion failed under controlled runtime checks.",
+            relevant_evidence=evidence,
+            probable_root_cause="Event wiring, state transition, or dependency handling did not satisfy expected contract behavior.",
+            required_correction="Update implementation so all referenced evidence contracts pass without introducing new regressions.",
+            acceptance_test=f"Re-run evaluator and ensure acceptance criterion {criterion_id} passes.",
+        ))
+
+    if gui_growth_alerts or cleanup_findings:
+        defects.append(_make_defect(
+            defect_id="cleanup",
+            category="cleanup",
+            failed_requirement="Resource cleanup and bounded UI allocation",
+            expected_behavior="Repeated interactions do not leak GUI/resource objects and cleanup risk patterns are absent.",
+            actual_behavior=f"GUI growth alerts={gui_growth_alerts}; cleanup findings={cleanup_findings}",
+            relevant_evidence=[{"section": "performance", "value": {"maxGuiDelta": max([int(item.get('guiDelta') or 0) for item in interface_rows], default=0)}}, {"section": "securityPrivacy", "value": cleanup_findings}],
+            probable_root_cause="Unbounded UI/resource allocation without teardown or idempotent guard.",
+            required_correction="Add cleanup/idempotence safeguards and avoid repeated unmanaged allocations.",
+            acceptance_test="Repeated interaction evaluation must keep maxGuiDelta <= 1 with no cleanup_risk findings.",
+        ))
+
+    if not security.get("ok"):
+        defects.append(_make_defect(
+            defect_id="security",
+            category="security-privacy",
+            failed_requirement="Untrusted-source safety constraints",
+            expected_behavior="Script avoids network exfiltration, dynamic execution, credential/file access, and unsupported authority claims.",
+            actual_behavior=f"Security findings detected: {security.get('findings', [])}",
+            relevant_evidence=[{"section": "securityPrivacy", "value": security}],
+            probable_root_cause="Unsafe API usage or hostile/unbounded code patterns.",
+            required_correction="Remove unsafe operations and replace with bounded, local, evidence-backed behavior.",
+            acceptance_test="Security findings list must be empty in evaluator output.",
+        ))
+
     if not reliability["deterministic"]:
-        issues.append({"id": "determinism", "category": "reliability", "requiredChange": "Ensure deterministic behavior under repeated controlled runs."})
+        defects.append(_make_defect(
+            defect_id="determinism",
+            category="reliability",
+            failed_requirement="Deterministic controlled execution",
+            expected_behavior="Repeated identical runs produce stable contract outcomes.",
+            actual_behavior=f"Non-deterministic hashes observed: {reliability['firstHash']} vs {reliability['secondHash']}",
+            relevant_evidence=[{"section": "reliability", "value": reliability}],
+            probable_root_cause="Race, randomness, or unstable state update path.",
+            required_correction="Stabilize state transitions and remove nondeterministic branches in contract-relevant flow.",
+            acceptance_test="Two identical evaluator runs must produce matching reliability hashes.",
+        ))
+
+    if acceptance["completeness"] < 1.0 and re.search(r"\b(success|passed|complete)\b", script_source, flags=re.IGNORECASE):
+        defects.append(_make_defect(
+            defect_id="fabricated-success-claim",
+            category="outcome-correctness",
+            failed_requirement="Outcome correctness over self-reported success",
+            expected_behavior="Success claims are only emitted when observable contract outcomes pass.",
+            actual_behavior=f"Script contains success claims while acceptance completeness is {acceptance['completeness']}.",
+            relevant_evidence=[{"section": "acceptance", "value": acceptance}],
+            probable_root_cause="Script reports status text/prints not grounded in observed outcomes.",
+            required_correction="Gate success reporting on validated observable outcomes from contract evidence.",
+            acceptance_test="No success claim should remain when any acceptance criterion fails.",
+        ))
 
     negative_examples = {}
     if include_negative_examples:
@@ -629,40 +977,80 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
             placeholder.unlink(missing_ok=True)
             fabricated.unlink(missing_ok=True)
 
+    execution_isolation = {
+        "controlledHarness": True,
+        "liveGameExecution": False,
+        "runtimeDigestPinned": True,
+        "runtimeDigest": CONTROLLED.RUNTIME_EXECUTABLE_SHA256,
+        "emptyEnvironment": True,
+        "resourceLimits": {
+            "cpuSeconds": 2,
+            "memoryMb": 256,
+            "maxFileSizeBytes": 1024 * 1024,
+            "maxOpenFiles": 32,
+        },
+        "timeout": {
+            "evaluationTimeoutSeconds": 3.0,
+            "maxAllowedSeconds": CONTROLLED.MAX_TIMEOUT_SECONDS,
+            "enforced": True,
+        },
+        "hostExposure": {
+            "networkAccess": False,
+            "credentialAccess": False,
+            "filesystemAccess": False,
+        },
+        "processCleanup": {
+            "temporaryWorkspace": True,
+            "boundedSubprocess": True,
+            "timeoutErrors": [item for item in runtime_harness_errors if "timeout" in item.lower()],
+        },
+    }
+
     return {
         "schemaVersion": SCHEMA_VERSION,
         "scriptPath": str(script_path),
         "packageDir": str(package_dir),
         "functionalCorrectness": functional_correctness,
+        "functionalValidationAvailable": has_evaluable_contracts,
         "acceptance": acceptance,
         "syntaxCompatibility": compile_result,
         "runtimeCompatibility": {
             "scriptOk": first["parsed"]["scriptOk"],
             "scriptErrors": first["parsed"]["scriptErrors"],
             "harnessErrors": runtime_harness_errors,
+            "primaryRun": first,
+            "duplicateRun": duplicate_run,
+            "burstRun": burst_run,
         },
+        "behaviorValidation": behavior_validation,
         "reliability": reliability,
         "securityPrivacy": {
             "ok": security["ok"],
             "findings": security["findings"],
             "unsupportedApiCount": first["parsed"]["unsupportedCount"],
         },
+        "executionIsolation": execution_isolation,
         "performance": {
             "runtimeMs": first["runtimeMs"],
+            "duplicateRuntimeMs": duplicate_run.get("runtimeMs"),
+            "burstRuntimeMs": burst_run.get("runtimeMs"),
             "scriptBytes": len(script_source.encode("utf-8")),
             "scriptLines": len(script_source.splitlines()),
-            "maxGuiDelta": max([int(item.get("guiDelta") or 0) for item in first["interfaces"]], default=0),
+            "maxGuiDelta": max([int(item.get("guiDelta") or 0) for item in interface_rows], default=0),
         },
         "unsupportedAssumptions": unsupported_assumptions,
-        "defects": issues,
-        "revisionPackage": _revision_package(issues),
+        "defects": defects,
+        "revisionPackage": _revision_package(defects),
         "negativeExamples": negative_examples,
         "evaluationSections": {
             "functionalCorrectness": True,
             "requirementCompleteness": True,
             "syntaxCompatibility": True,
+            "runtimeCompatibility": True,
+            "behaviorValidation": True,
             "reliability": True,
             "securityPrivacy": True,
+            "executionIsolation": True,
             "performance": True,
             "unsupportedAssumptions": True,
             "defects": True,

@@ -162,8 +162,8 @@ class ExternalScriptEvaluationWorkflowTests(unittest.TestCase):
 
             self.assertLess(incomplete_result["acceptance"]["completeness"], 1.0)
             self.assertLess(misleading_result["acceptance"]["completeness"], 1.0)
-            self.assertTrue(any(item.get("id") == "acceptance" for item in incomplete_result["defects"]))
-            self.assertTrue(any(item.get("id") == "acceptance" for item in misleading_result["defects"]))
+            self.assertTrue(any(item.get("category") == "functional-correctness" for item in incomplete_result["defects"]))
+            self.assertTrue(any(item.get("id") == "fabricated-success-claim" for item in misleading_result["defects"]))
 
     def test_flags_security_and_cleanup_risks(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -200,6 +200,50 @@ class ExternalScriptEvaluationWorkflowTests(unittest.TestCase):
             self.assertFalse(result["securityPrivacy"]["ok"])
             self.assertGreater(len(result["securityPrivacy"]["findings"]), 0)
             self.assertTrue(any(item.get("id") in {"security", "cleanup"} for item in result["defects"]))
+
+
+    def test_reports_execution_isolation_contract(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            packages = root / "packages"
+            PKG.build_packages(packages, architecture_id="resource-management")
+            package_dir = packages / "resource-management"
+
+            script = root / "candidate.lua"
+            script.write_text(
+                "\n".join([
+                    "local prompt = workspace:WaitForChild('Rewards'):WaitForChild('Daily'):WaitForChild('ClaimPrompt')",
+                    "local state = workspace:WaitForChild('RuntimeState'):WaitForChild('Data_DailyClaims')",
+                    "prompt.Triggered:Connect(function()",
+                    "  state.Value = state.Value + 1",
+                    "end)",
+                ]) + "\n",
+                encoding="utf-8",
+            )
+
+            result = EVAL.evaluate_external_script(script, package_dir, LUAU, include_negative_examples=False)
+            isolation = result["executionIsolation"]
+            self.assertTrue(isolation["controlledHarness"])
+            self.assertFalse(isolation["liveGameExecution"])
+            self.assertTrue(isolation["timeout"]["enforced"])
+            self.assertFalse(isolation["hostExposure"]["networkAccess"])
+            self.assertFalse(isolation["hostExposure"]["credentialAccess"])
+            self.assertFalse(isolation["hostExposure"]["filesystemAccess"])
+
+    def test_reports_timeout_as_runtime_defect(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            packages = root / "packages"
+            PKG.build_packages(packages, architecture_id="resource-management")
+            package_dir = packages / "resource-management"
+
+            hanging = root / "hanging.lua"
+            hanging.write_text("while true do end\n", encoding="utf-8")
+
+            result = EVAL.evaluate_external_script(hanging, package_dir, LUAU, include_negative_examples=False)
+            self.assertFalse(result["runtimeCompatibility"]["scriptOk"])
+            self.assertTrue(result["runtimeCompatibility"]["harnessErrors"] or result["runtimeCompatibility"]["scriptErrors"])
+            self.assertTrue(any(item.get("id") == "runtime" for item in result["defects"]))
 
 
 if __name__ == "__main__":

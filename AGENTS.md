@@ -97,6 +97,19 @@ Target experiences are third-party games that the user does not own and cannot o
   - Python: `1907 passed, 84 subtests passed`.
   - Node compatibility: receiver pass + Luau parser `4/4` pass.
 
+- Post-`b97e56a` hardening completion artifact:
+  - `build/script-quality-workflow-hardened/workflow-result.json`
+  - mutation stats now: total `13`, meaningful `12`, detected `12`, surviving meaningful `0`, equivalent `1`, detection rate `1.0`.
+- Twelve-architecture mutation campaign artifact:
+  - `build/architecture-campaign-latest/summary.json`
+  - meaningful detection `144/144` (`1.0`), surviving meaningful `0`, accepted valid implementations `24/24`, false-positive rejection `0.0`.
+- External evaluator/runtime harness specifics now required for stable cross-architecture behavior:
+  - attach signals for `Activated`, `Triggered`, and `MouseButton1Click`, including LocalPlayer-owned fixture trees,
+  - treat duplicate-execution amplification as advisory unsupported-assumption evidence (not immediate defect),
+  - report `functionalValidationAvailable` and force workflow `supportedRequirementFulfilment=0.0` when executable contracts are unavailable.
+- Genuine exporter-package validation evidence:
+  - `build/report-package-validation/summary.json` confirms no-contract packages are marked unavailable (`functionalValidationAvailable=false`) rather than silently successful.
+
 ## Session notes — 2026-12-06 autonomous script-quality improvement phase
 
 - Preserve `tools/generation_quality_benchmark_legacy.py` as immutable baseline-comparability benchmark logic.

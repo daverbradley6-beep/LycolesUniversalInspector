@@ -234,6 +234,7 @@ class ScriptQualityAssuranceWorkflowTests(unittest.TestCase):
                 [("v1", initial_script), ("v2", revised_script)],
                 "Implement reward claim behavior from observed evidence.",
                 strict_validation=True,
+                include_architecture_campaign=False,
             )
 
             self.assertEqual(result["schemaVersion"], "30.6.script-quality-workflow.1")
@@ -254,6 +255,9 @@ class ScriptQualityAssuranceWorkflowTests(unittest.TestCase):
             metrics = result["qualityMetrics"]
             self.assertIn("packageSize", metrics)
             self.assertGreater(metrics["packageSize"]["estimatedTokens"], 0)
+            self.assertEqual(result["selectedMutationBaseline"]["label"], "v2")
+            self.assertEqual(result["architectureCampaign"]["architectureCount"], 0)
+
 
     def test_strict_validation_rejects_invalid_report(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -274,6 +278,7 @@ class ScriptQualityAssuranceWorkflowTests(unittest.TestCase):
                     [("v1", script)],
                     "Test request",
                     strict_validation=True,
+                    include_architecture_campaign=False,
                 )
 
 

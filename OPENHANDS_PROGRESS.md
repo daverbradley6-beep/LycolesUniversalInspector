@@ -1,3 +1,52 @@
+## Update — 2026-12-06 — evaluator hardening completion (post-`b97e56a`)
+
+### Scope completed in this pass
+
+- Finalized hardening of external evaluator/runtime and unified QA workflow:
+  - robust LocalPlayer/PlayerGui fixture synchronization and nested path resolution,
+  - tool/prompt/gui signal instrumentation in controlled harness (`Activated`, `Triggered`, `MouseButton1Click`),
+  - strict directional+outcome transition validation with scalar parsing,
+  - explicit `functionalValidationAvailable` reporting when executable contracts are absent,
+  - availability-aware quality metric (`supportedRequirementFulfilment=0.0` when functional validation is unavailable),
+  - improved mutation generation so meaningful state-management mutations are always behavior-altering.
+- Extended regression coverage:
+  - added execution-isolation and timeout/runtime-defect assertions in `tests/test_external_script_evaluation_workflow.py`,
+  - updated workflow tests for architecture-campaign toggling and baseline selection.
+
+### Measured outcomes (new)
+
+- Hardened workflow artifact:
+  - `build/script-quality-workflow-hardened/workflow-result.json`
+- Baseline workflow comparison:
+  - prior (`build/script-quality-workflow-demo/workflow-result.json`) meaningful mutation detection: `6/12` (`0.5`), survivors: `6` (`M01,M02,M04,M08,M09,M10`)
+  - hardened meaningful mutation detection: `12/12` (`1.0`), survivors: `0`
+- Twelve-architecture mutation campaign (full):
+  - output: `build/architecture-campaign-latest/summary.json`
+  - meaningful mutations: `144`
+  - detected meaningful mutations: `144`
+  - surviving meaningful mutations: `0`
+  - detection rate: `1.0`
+  - valid alternative acceptance rate: `1.0`
+  - false-positive rejection rate: `0.0`
+  - negative-example detection rate: `1.0`
+
+### Genuine exporter-package validation
+
+- Validation artifacts: `build/report-package-validation/summary.json`
+- No-contract exporter package:
+  - `functionalValidationAvailable=false`
+  - `supportedRequirementFulfilment=0.0`
+  - `contracts` defect present (unavailable executable validation correctly reported)
+- Contract-bearing exporter package:
+  - runtime events extracted (`1`), functional validation executed (`functionalValidationAvailable=true`)
+
+### Regression evidence (this pass)
+
+- `python3 -m pytest -q tests/test_external_script_evaluation_workflow.py tests/test_script_quality_assurance_workflow.py tests/test_independent_ai_generation_package.py tests/test_functional_quality_suite.py tests/test_validate_report_package.py tests/test_report_format_spec.py`
+  - Result: `29 passed`
+
+
+
 ## Update — 2026-12-06 — unified script QA workflow + revision lifecycle hardening
 
 ### Delivered scope

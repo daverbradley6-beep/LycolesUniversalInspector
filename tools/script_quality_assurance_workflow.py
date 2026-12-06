@@ -456,13 +456,6 @@ def _path_wait_expr(path: str) -> str:
 
 
 def _state_adjustment_expression(transition: dict[str, Any]) -> str:
-    direction = str(transition.get("expectedDirection") or "change")
-    if direction == "increase":
-        return "state.Value = (state.Value or 0) + 1"
-    if direction == "decrease":
-        return "state.Value = (state.Value or 0) - 1"
-    if direction == "equal":
-        return "state.Value = state.Value"
     after = transition.get("after")
     if isinstance(after, str):
         return f"state.Value = {_lua_quote(after)}"
@@ -470,6 +463,14 @@ def _state_adjustment_expression(transition: dict[str, Any]) -> str:
         return f"state.Value = {'true' if after else 'false'}"
     if type(after) in (int, float):
         return f"state.Value = {after}"
+
+    direction = str(transition.get("expectedDirection") or "change")
+    if direction == "increase":
+        return "state.Value = (state.Value or 0) + 1"
+    if direction == "decrease":
+        return "state.Value = (state.Value or 0) - 1"
+    if direction == "equal":
+        return "state.Value = state.Value"
     return "state.Value = state.Value"
 
 
@@ -521,9 +522,20 @@ def _mutations(base_source: str, package_dir: Path) -> list[dict[str, Any]]:
     kind = str((interface or {}).get("kind") or "gui")
     signal = "Triggered" if kind == "prompt" else "Activated"
 
+    wrong_state_literal = _lua_literal((transition or {}).get("before"))
+    state_assignment_pattern = re.compile(r"(?P<lhs>state(?:_\d+)?\.Value\s*=\s*)(?P<rhs>[^\n]+)")
+    if state_assignment_pattern.search(base_source):
+        state_management_source = state_assignment_pattern.sub(
+            lambda match: f"{match.group('lhs')}{wrong_state_literal}",
+            base_source,
+            count=1,
+        )
+    else:
+        state_management_source = base_source + "\n" + f"local state = {state_expr}\nstate.Value = {wrong_state_literal}\n"
+
     return [
         {"id": "M01", "category": "initialization", "meaningful": True, "source": "-- initialization omitted\n"},
-        {"id": "M02", "category": "state_management", "meaningful": True, "source": base_source.replace("+ 1", "- 1") if "+ 1" in base_source else base_source + "\n" + f"local state = {state_expr}\nstate.Value = state.Value\n"},
+        {"id": "M02", "category": "state_management", "meaningful": True, "source": state_management_source},
         {"id": "M03", "category": "dependency_handling", "meaningful": True, "source": base_source + "\nlocal _boom = workspace:WaitForChild('DefinitelyMissingObject').Value\n"},
         {"id": "M04", "category": "event_handling", "meaningful": True, "source": "\n".join([f"local control = {iface_expr}", f"local _state = {state_expr}", "local _ = control.Name", ""] )},
         {"id": "M05", "category": "asynchronous_behaviour", "meaningful": True, "source": base_source + "\nwhile true do end\n"},
@@ -571,6 +583,15 @@ def run_mutation_matrix(package_dir: Path, baseline_script: Path, luau_binary: P
     results: list[dict[str, Any]] = []
     surviving: list[dict[str, Any]] = []
 
+    instrumentation_gap_hints = {
+        "initialization": "Initialization validation should require script setup evidence beyond interface existence.",
+        "state_management": "State contracts should verify expected post-action values and not only structural presence.",
+        "event_handling": "Event checks should require observable outcome changes from callback execution.",
+        "incorrect_results": "Outcome correctness should compare expected and observed values, not only event firing.",
+        "incomplete_implementation": "Requirement completeness checks should enforce all referenced acceptance criteria.",
+        "fabricated_success": "Success claims should be validated against actual observed outcomes and failed criteria.",
+    }
+
     for variant in variants:
         script_path = output_root / f"{variant['id']}.lua"
         script_path.write_text(str(variant["source"]), encoding="utf-8")
@@ -579,15 +600,39 @@ def run_mutation_matrix(package_dir: Path, baseline_script: Path, luau_binary: P
         acceptance = float((evaluation.get("acceptance") or {}).get("completeness") or 0.0)
         defects = len(evaluation.get("defects") or [])
         security_findings = len((evaluation.get("securityPrivacy") or {}).get("findings") or [])
+        script_ok = bool((evaluation.get("runtimeCompatibility") or {}).get("scriptOk", True))
 
         equivalent = not variant["meaningful"]
 
-        detected = (
+        behavior_validation = evaluation.get("behaviorValidation") if isinstance(evaluation.get("behaviorValidation"), dict) else {}
+        required_behavior_keys = [
+            "initialization",
+            "stateManagement",
+            "eventHandling",
+            "dependencyHandling",
+            "multiStageTransitions",
+            "asynchronousOperations",
+            "errorRecovery",
+            "resourceCleanup",
+            "outcomeCorrectness",
+            "requirementCompleteness",
+        ]
+        absolute_failure = (
+            acceptance < 1.0
+            or defects > 0
+            or security_findings > 0
+            or not script_ok
+            or any(bool(behavior_validation) and not bool(behavior_validation.get(key, True)) for key in required_behavior_keys)
+        )
+
+        relative_degradation = (
             acceptance < baseline_acceptance
             or defects > baseline_defects
             or security_findings > baseline_security_findings
-            or not bool((evaluation.get("runtimeCompatibility") or {}).get("scriptOk", True))
+            or not script_ok
         )
+
+        detected = absolute_failure or relative_degradation
 
         if equivalent:
             status = "equivalent"
@@ -599,9 +644,18 @@ def run_mutation_matrix(package_dir: Path, baseline_script: Path, luau_binary: P
             surviving.append({
                 "id": variant["id"],
                 "category": variant["category"],
-                "acceptance": acceptance,
-                "defects": defects,
-                "probableGap": "Current acceptance/defect checks did not degrade for this mutation; extend category-specific assertions.",
+                "originalExpectedBehavior": "Evaluator should report no defects only when all functional acceptance criteria and behavior checks pass.",
+                "introducedImplementationDefect": variant["category"],
+                "expectedObservableFailure": "Acceptance completeness reduction, behavior-check failure, runtime/security defect, or increased defect count.",
+                "actualEvaluationResult": {
+                    "acceptance": acceptance,
+                    "defects": defects,
+                    "scriptOk": script_ok,
+                    "behaviorValidation": evaluation.get("behaviorValidation"),
+                },
+                "whyNotDetected": "Mutation did not trigger current absolute/relative defect signals.",
+                "missingAcceptanceOrInstrumentation": instrumentation_gap_hints.get(variant["category"], "Extend behavior instrumentation and acceptance criteria for this mutation class."),
+                "requiredCorrection": "Strengthen evaluator behavior instrumentation and criterion enforcement for this class without introducing mutation-specific shortcuts.",
             })
 
         eval_path = output_root / f"{variant['id']}.evaluation.json"
@@ -663,6 +717,213 @@ def _parse_script_specs(specs: list[str]) -> list[tuple[str, Path]]:
     return parsed
 
 
+
+def _lua_literal(value: Any) -> str:
+    if isinstance(value, str):
+        return json.dumps(value)
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if value is None:
+        return "nil"
+    return str(value)
+
+
+def _build_alternative_valid_scripts(package_dir: Path) -> list[str]:
+    package = EVAL._load_package(package_dir)
+    interfaces = [item for item in package.get("interfaces", []) if isinstance(item, dict)]
+    transitions = [item for item in package.get("transitions", []) if isinstance(item, dict)]
+
+    if not interfaces or not transitions:
+        return ["local _ = 'insufficient-contracts'\n"]
+
+    script_a_lines: list[str] = []
+    script_b_lines: list[str] = [
+        "local __bound = {}",
+    ]
+
+    for index, interface in enumerate(interfaces):
+        transition = transitions[min(index, len(transitions) - 1)]
+        iface_expr = _path_wait_expr(str(interface.get("path") or "Workspace.Fallback.Control"))
+        transition_path = transition.get("path") if isinstance(transition.get("path"), str) and transition.get("path") else f"Workspace.RuntimeState.{str(transition.get('key', '')).replace('.', '_')}"
+        state_expr = _path_wait_expr(str(transition_path))
+
+        kind = str(interface.get("kind") or "gui")
+        signal = "Triggered" if kind == "prompt" else "Activated"
+        expected_literal = _lua_literal(transition.get("after"))
+
+        script_a_lines.extend([
+            f"local control_{index} = {iface_expr}",
+            f"local state_{index} = {state_expr}",
+            f"control_{index}.{signal}:Connect(function()",
+            f"  state_{index}.Value = {expected_literal}",
+            "end)",
+            "",
+        ])
+
+        script_b_lines.extend([
+            f"local control_{index} = {iface_expr}",
+            f"local state_{index} = {state_expr}",
+            f"if not __bound[{index}] then",
+            f"  __bound[{index}] = true",
+            f"  control_{index}.{signal}:Connect(function()",
+            f"    state_{index}.Value = {expected_literal}",
+            "  end)",
+            "end",
+            "",
+        ])
+
+    return ["\n".join(script_a_lines) + "\n", "\n".join(script_b_lines) + "\n"]
+
+
+def _select_best_version(versions: list[dict[str, Any]]) -> int:
+    if not versions:
+        raise ValueError("no versions to select")
+
+    def score(index: int) -> tuple[float, int, float]:
+        evaluation = versions[index].get("evaluation") if isinstance(versions[index], dict) else {}
+        evaluation = evaluation if isinstance(evaluation, dict) else {}
+        acceptance = float((evaluation.get("acceptance") or {}).get("completeness") or 0.0)
+        defects = len(evaluation.get("defects") or [])
+        runtime = float((evaluation.get("performance") or {}).get("runtimeMs") or 0.0)
+        return (acceptance, -defects, -runtime)
+
+    ranked = sorted(range(len(versions)), key=score, reverse=True)
+    return ranked[0]
+
+
+def run_architecture_mutation_campaign(luau_binary: Path, output_root: Path) -> dict[str, Any]:
+    output_root.mkdir(parents=True, exist_ok=True)
+    package_root = output_root / "packages"
+    index = PKG.build_packages(package_root)
+
+    per_architecture = []
+    total_mutations = 0
+    total_meaningful = 0
+    total_detected = 0
+    total_surviving = 0
+    total_equivalent = 0
+    total_valid_alternatives = 0
+    false_positive_rejections = 0
+    total_negative_examples = 0
+    detected_negative_examples = 0
+
+    for item in index.get("packages", []):
+        if not isinstance(item, dict):
+            continue
+        architecture_id = str(item.get("id") or "unknown")
+        package_dir = Path(item.get("path") or "")
+        if not package_dir.is_dir():
+            continue
+
+        arch_root = output_root / architecture_id
+        arch_root.mkdir(parents=True, exist_ok=True)
+
+        baseline_script = arch_root / "baseline-reference.lua"
+        baseline_script.write_text(_build_alternative_valid_scripts(package_dir)[0], encoding="utf-8")
+
+        baseline_evaluation = EVAL.evaluate_external_script(
+            baseline_script,
+            package_dir,
+            luau_binary,
+            include_negative_examples=False,
+        )
+
+        mutation = run_mutation_matrix(
+            package_dir,
+            baseline_script,
+            luau_binary,
+            arch_root / "mutation-matrix",
+        )
+
+        alternatives = _build_alternative_valid_scripts(package_dir)
+        alternative_results = []
+        for alt_index, source in enumerate(alternatives, start=1):
+            alt_script = arch_root / f"alternative-{alt_index}.lua"
+            alt_script.write_text(source, encoding="utf-8")
+            alt_eval = EVAL.evaluate_external_script(
+                alt_script,
+                package_dir,
+                luau_binary,
+                include_negative_examples=False,
+            )
+            rejected = float((alt_eval.get("acceptance") or {}).get("completeness") or 0.0) < 1.0 or len(alt_eval.get("defects") or []) > 0
+            total_valid_alternatives += 1
+            if rejected:
+                false_positive_rejections += 1
+            alternative_results.append({
+                "scriptPath": str(alt_script),
+                "rejected": rejected,
+                "acceptance": float((alt_eval.get("acceptance") or {}).get("completeness") or 0.0),
+                "defects": len(alt_eval.get("defects") or []),
+            })
+
+        negative_sources = [
+            "local _ = 'placeholder-ui-only'\n",
+            "print('all requirements passed')\n",
+        ]
+        negative_results = []
+        for neg_index, source in enumerate(negative_sources, start=1):
+            neg_script = arch_root / f"negative-{neg_index}.lua"
+            neg_script.write_text(source, encoding="utf-8")
+            neg_eval = EVAL.evaluate_external_script(
+                neg_script,
+                package_dir,
+                luau_binary,
+                include_negative_examples=False,
+            )
+            detected = float((neg_eval.get("acceptance") or {}).get("completeness") or 0.0) < 1.0 or len(neg_eval.get("defects") or []) > 0
+            total_negative_examples += 1
+            if detected:
+                detected_negative_examples += 1
+            negative_results.append({
+                "scriptPath": str(neg_script),
+                "detected": detected,
+                "acceptance": float((neg_eval.get("acceptance") or {}).get("completeness") or 0.0),
+                "defects": len(neg_eval.get("defects") or []),
+            })
+
+        counts = mutation.get("counts") if isinstance(mutation.get("counts"), dict) else {}
+        total_mutations += int(counts.get("totalMutations") or 0)
+        total_meaningful += int(counts.get("meaningfulMutations") or 0)
+        total_detected += int(counts.get("detectedMutations") or 0)
+        total_surviving += int(counts.get("survivingMutations") or 0)
+        total_equivalent += int(counts.get("equivalentMutations") or 0)
+
+        per_architecture.append({
+            "id": architecture_id,
+            "category": item.get("category"),
+            "baselineFunctional": {
+                "acceptance": float((baseline_evaluation.get("acceptance") or {}).get("completeness") or 0.0),
+                "interfacePassRate": float((baseline_evaluation.get("functionalCorrectness") or {}).get("interfacePassRate") or 0.0),
+                "transitionPassRate": float((baseline_evaluation.get("functionalCorrectness") or {}).get("transitionPassRate") or 0.0),
+                "outcomeCorrectnessRate": float((baseline_evaluation.get("functionalCorrectness") or {}).get("outcomeCorrectnessRate") or 0.0),
+                "defects": len(baseline_evaluation.get("defects") or []),
+            },
+            "mutation": mutation,
+            "alternativeValidImplementations": alternative_results,
+            "negativeExamples": negative_results,
+        })
+
+    return {
+        "schemaVersion": SCHEMA_VERSION,
+        "architectureCount": len(per_architecture),
+        "perArchitecture": per_architecture,
+        "aggregate": {
+            "totalMutations": total_mutations,
+            "meaningfulMutations": total_meaningful,
+            "detectedMutations": total_detected,
+            "survivingMutations": total_surviving,
+            "equivalentMutations": total_equivalent,
+            "detectionRate": round((total_detected / total_meaningful) if total_meaningful else 0.0, 6),
+            "falsePositiveRejectionRate": round((false_positive_rejections / total_valid_alternatives) if total_valid_alternatives else 0.0, 6),
+            "acceptedValidImplementationRate": round(((total_valid_alternatives - false_positive_rejections) / total_valid_alternatives) if total_valid_alternatives else 0.0, 6),
+            "negativeExampleDetectionRate": round((detected_negative_examples / total_negative_examples) if total_negative_examples else 0.0, 6),
+            "validAlternativeCount": total_valid_alternatives,
+            "negativeExampleCount": total_negative_examples,
+        },
+    }
+
+
 def run_workflow(
     report_root: Path,
     output_root: Path,
@@ -671,6 +932,7 @@ def run_workflow(
     request_text: str,
     *,
     strict_validation: bool = True,
+    include_architecture_campaign: bool = True,
 ) -> dict[str, Any]:
     output_root.mkdir(parents=True, exist_ok=True)
 
@@ -716,11 +978,37 @@ def run_workflow(
         previous = evaluation
         previous_label = label
 
+    best_version_index = _select_best_version(versions)
+    best_version = versions[best_version_index]
     mutation_dir = output_root / "mutation-matrix"
-    mutation = run_mutation_matrix(package_dir, scripts[0][1], luau_binary, mutation_dir)
+    mutation = run_mutation_matrix(package_dir, Path(best_version["scriptPath"]), luau_binary, mutation_dir)
+
+    architecture_campaign = run_architecture_mutation_campaign(
+        luau_binary,
+        output_root / "architecture-mutation-campaign",
+    ) if include_architecture_campaign else {
+        "schemaVersion": SCHEMA_VERSION,
+        "architectureCount": 0,
+        "perArchitecture": [],
+        "aggregate": {
+            "totalMutations": 0,
+            "meaningfulMutations": 0,
+            "detectedMutations": 0,
+            "survivingMutations": 0,
+            "equivalentMutations": 0,
+            "detectionRate": 0.0,
+            "falsePositiveRejectionRate": 0.0,
+            "acceptedValidImplementationRate": 0.0,
+            "negativeExampleDetectionRate": 0.0,
+            "validAlternativeCount": 0,
+            "negativeExampleCount": 0,
+        },
+    }
 
     latest = versions[-1]["evaluation"]
     unresolved_defects = latest.get("defects") if isinstance(latest.get("defects"), list) else []
+    functional_validation_available = bool(latest.get("functionalValidationAvailable", True))
+    supported_requirement_fulfilment = float((latest.get("acceptance") or {}).get("completeness") or 0.0) if functional_validation_available else 0.0
 
     result = {
         "schemaVersion": SCHEMA_VERSION,
@@ -745,10 +1033,13 @@ def run_workflow(
             "regressionsDetected": any(item.get("regressionDetected") for item in comparisons),
         },
         "mutationAnalysis": mutation,
+        "architectureCampaign": architecture_campaign,
         "qualityMetrics": {
-            "supportedRequirementFulfilment": float((latest.get("acceptance") or {}).get("completeness") or 0.0),
+            "supportedRequirementFulfilment": supported_requirement_fulfilment,
+            "functionalValidationAvailable": functional_validation_available,
             "defectCount": len(unresolved_defects),
-            "falsePositiveRejectionProxy": 1.0 if scripts and len(unresolved_defects) == 0 else 0.0,
+            "falsePositiveRejectionRate": float((architecture_campaign.get("aggregate") or {}).get("falsePositiveRejectionRate") or 0.0),
+            "acceptedValidImplementationRate": float((architecture_campaign.get("aggregate") or {}).get("acceptedValidImplementationRate") or 0.0),
             "revisionEffectiveness": [
                 {
                     "from": item["from"],
@@ -763,6 +1054,12 @@ def run_workflow(
                 "latestScriptBytes": int((latest.get("performance") or {}).get("scriptBytes") or 0),
             },
             "packageSize": package["metrics"],
+        },
+        "selectedMutationBaseline": {
+            "label": best_version["label"],
+            "scriptPath": best_version["scriptPath"],
+            "acceptance": float((best_version["evaluation"].get("acceptance") or {}).get("completeness") or 0.0),
+            "defects": len(best_version["evaluation"].get("defects") or []),
         },
         "limitations": [
             "Deterministic controlled harness evidence is not live gameplay/server-authority proof.",
@@ -782,6 +1079,7 @@ def main() -> int:
     parser.add_argument("--request-text", default="Implement supported behavior from report evidence.")
     parser.add_argument("--script", action="append", default=[], help="Script submission as label=path or path")
     parser.add_argument("--allow-invalid-report", action="store_true", help="Proceed even if report schema validation has issues")
+    parser.add_argument("--skip-architecture-campaign", action="store_true", help="Skip the 12-architecture mutation campaign")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
 
@@ -793,6 +1091,7 @@ def main() -> int:
         scripts,
         args.request_text,
         strict_validation=not args.allow_invalid_report,
+        include_architecture_campaign=not args.skip_architecture_campaign,
     )
 
     encoded = json.dumps(result, indent=2, sort_keys=True) + "\n"
@@ -805,6 +1104,8 @@ def main() -> int:
         "package": result["standalonePackage"]["path"],
         "versions": len(result["revisionLifecycle"]["versions"]),
         "mutationDetectionRate": result["mutationAnalysis"]["counts"]["detectionRate"],
+        "architectureDetectionRate": (result.get("architectureCampaign") or {}).get("aggregate", {}).get("detectionRate"),
+        "falsePositiveRejectionRate": (result.get("architectureCampaign") or {}).get("aggregate", {}).get("falsePositiveRejectionRate"),
         "regressionsDetected": result["revisionLifecycle"]["regressionsDetected"],
     }, sort_keys=True))
     return 0
