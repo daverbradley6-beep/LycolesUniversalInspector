@@ -1,3 +1,39 @@
+## Update — 2026-12-04 — report-only AI-assisted development evaluation
+
+### End-to-end validation added
+
+Added a deterministic report-only consumer and evaluator:
+- `tools/report_assisted_development_evaluator.py`
+- `tests/test_report_assisted_development_evaluator.py`
+- `docs/report-assisted-development-evaluation-v30.6.68.md`
+- `docs/report-assisted-development-evaluation-v30.6.68.json`
+
+The consumer reads only exported report files and canonical runtime evidence. It does not read `LycolesUniversalInspector.lua`, server source, or remote payload source.
+
+### Controlled results across five architectures
+
+Architectures: combat, progression, inventory, shops, movement.
+
+- Evidence sufficiency: **1.0**
+- Generated script correctness: **1.0**
+- Offline functional harness success: **1.0**
+- Runtime errors: **0**
+- Unsupported assumptions emitted: **0**
+- Numbered raw parts read for initial planning: **0**
+- Manual corrections required: **2** (progression and shops remain correctly unsupported for gameplay actions without reviewed action contracts)
+
+### Actual downstream failure fixed
+
+The report-only evaluator exposed that explicit `travel` evidence was not recognized by the generator’s movement telemetry evidence mapper. Added `travel`, `navigation`, `teleport`, and `portal` feature/path recognition. Movement now requires zero manual correction in the controlled evaluation while retaining all no-gameplay-automation and no-server-authority boundaries.
+
+### Validation
+
+- Full Python suite: **1822 passed, 17 skipped, 79 subtests passed**.
+- npm receiver/Luau suite: **pass**.
+- No paid AI calls, production writes, deployments, or changes to `main`.
+
+
+
 ## Update — 2026-12-04 — comprehensive capability audit and multi-architecture benchmark
 
 ### Audit completed

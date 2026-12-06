@@ -539,7 +539,8 @@ def _module_evidence_snapshot(plan):
                     if path not in loadout_hint_seen:
                         loadout_hint_seen.add(path)
                         loadout_hint_paths.append(path)
-                if tokens&{"move","movement","sprint","jump","velocity","air","ground"}:
+                if (feature_candidate in {"travel","navigation"}
+                        or tokens&{"move","movement","sprint","jump","velocity","air","ground","travel","teleport","portal"}):
                     if path not in movement_path_seen:
                         movement_path_seen.add(path)
                         movement_signal_paths.append(path)

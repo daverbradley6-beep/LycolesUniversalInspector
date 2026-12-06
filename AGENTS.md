@@ -293,7 +293,11 @@ Target experiences are third-party games that the user does not own and cannot o
 - Comprehensive audit artifact: `docs/inspector-capability-audit-v30.6.68.md`; deterministic five-architecture benchmark: `tools/inspector_capability_benchmark.py` and `docs/inspector-capability-benchmark-v30.6.68.json`.
 - Benchmark ground truth covers combat, progression, inventory, shops, and movement; current analyzer metrics are system precision/recall/F1 1.0, action-role accuracy 1.0, state-transition recovery 1.0, and relationship recovery 1.0 on controlled fixtures only.
 - Do not infer `resource_progression` merely from arbitrary numeric state changes; generic fallback now requires observed `generate_resource` or `convert_resource` action evidence to avoid combat/shop/inventory false positives.
-- Full repository validation after the audit: 1817 Python tests passed, 17 skipped, 79 subtests passed; npm receiver/Luau suite passed.
+- Full repository validation after the report-only evaluation: 1822 Python tests passed, 17 skipped, 79 subtests passed; npm receiver/Luau suite passed.
+
+- Report-only development evaluator: `tools/report_assisted_development_evaluator.py`; it must consume only exported report files/canonical runtime evidence and never import/read inspector implementation during consumption.
+- Controlled report-only evaluation currently measures evidence sufficiency 1.0, safe generated-script correctness 1.0, offline functional harness success 1.0, zero runtime errors/unsupported assumptions, zero raw numbered parts read initially, and two intentional manual corrections for unsupported progression/shop gameplay actions.
+- Generator movement evidence mapping recognizes `travel`, `navigation`, `teleport`, and `portal`; this was fixed after the report-only evaluator exposed a real downstream omission.
 
 
 
