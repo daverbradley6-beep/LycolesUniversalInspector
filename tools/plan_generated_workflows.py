@@ -7,6 +7,18 @@ import math
 import re
 import unicodedata
 
+try:
+    from workflow_request_rules import load_request_rules
+except ModuleNotFoundError:
+    import importlib.util
+    import pathlib
+
+    _rules_source=pathlib.Path(__file__).with_name("workflow_request_rules.py")
+    _rules_spec=importlib.util.spec_from_file_location("workflow_request_rules",_rules_source)
+    _rules_module=importlib.util.module_from_spec(_rules_spec)
+    _rules_spec.loader.exec_module(_rules_module)
+    load_request_rules=_rules_module.load_request_rules
+
 SCHEMA="114.generated-workflow-plan.1"
 MAX_EVENTS=2000
 MAX_WORKFLOW_STEPS=64
@@ -23,19 +35,9 @@ def _text(value,limit):
 def _scalar(value):
     return type(value) in (int,float,str,bool) and len(str(value))<=200
 
-_STOP_WORDS={"a","an","and","auto","automate","automated","automatic",
-    "automatically","complete","do","for","from","in","of","observed","please",
-    "the","to","with","workflow","flow"}
-_TOKEN_ALIASES={
-    "attacking":"attack","attacked":"attack","buying":"buy",
-    "claiming":"claim","claimed":"claim","collecting":"collect",
-    "collected":"collect","fighting":"fight","hatching":"hatch",
-    "hatched":"hatch","purchasing":"purchase","purchased":"purchase",
-    "rebirthing":"rebirth","selling":"sell","sold":"sell",
-    "training":"train","trained":"train","traveling":"travel",
-    "travelled":"travel","travelling":"travel","upgrading":"upgrade",
-    "upgraded":"upgrade",
-}
+_REQUEST_RULES=load_request_rules()
+_STOP_WORDS=set(_REQUEST_RULES["stopWords"])
+_TOKEN_ALIASES=dict(_REQUEST_RULES["tokenAliases"])
 
 
 def _token_forms(token):

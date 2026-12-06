@@ -1,0 +1,54 @@
+{
+  "schemaVersion": "30.6.workflow-request-rules.1",
+  "version": "30.6.workflow-request-rules.2026-12-06",
+  "stopWords": [
+    "a", "an", "and", "auto", "automate", "automated", "automatic", "automatically",
+    "complete", "do", "for", "from", "in", "of", "observed", "please", "the", "to",
+    "with", "workflow", "flow"
+  ],
+  "tokenAliases": {
+    "attacking": "attack",
+    "attacked": "attack",
+    "buying": "buy",
+    "claiming": "claim",
+    "claimed": "claim",
+    "collecting": "collect",
+    "collected": "collect",
+    "fighting": "fight",
+    "hatching": "hatch",
+    "hatched": "hatch",
+    "purchasing": "purchase",
+    "purchased": "purchase",
+    "rebirthing": "rebirth",
+    "selling": "sell",
+    "sold": "sell",
+    "shoot": "fire",
+    "shooting": "fire",
+    "shot": "fire",
+    "firing": "fire",
+    "fired": "fire",
+    "switching": "switch",
+    "switched": "switch",
+    "reloading": "reload",
+    "reloaded": "reload",
+    "training": "train",
+    "trained": "train",
+    "traveling": "travel",
+    "travelled": "travel",
+    "travelling": "travel",
+    "upgrading": "upgrade",
+    "upgraded": "upgrade"
+  },
+  "combatRequestTokens": [
+    "combat", "attack", "fight", "fire", "reload", "weapon", "gun", "rifle", "pistol",
+    "shotgun", "sniper", "ammo", "arsenal", "switch", "enemy"
+  ],
+  "combatInputActionTokens": ["fire", "reload", "switch", "equip", "unequip", "aim-adjust", "combat-animation"],
+  "automaticRequestTokens": ["auto", "automate", "automatic", "automatically", "autofarm", "farm", "loop", "repeat", "grind", "afk"],
+  "pickupTerms": ["pickup", "collect", "coin", "coins", "currency", "gem", "gems", "orb", "token", "loot", "drop", "farm", "bubble", "egg"],
+  "claimTerms": ["claim", "collect", "reward", "rewards", "daily", "gift", "redeem", "prize"],
+  "gameplayTerms": [
+    "hatch", "egg", "sell", "shop", "reward", "claim", "rebirth", "upgrade", "travel",
+    "teleport", "quest", "battle", "combat", "pet", "farm", "bubble", "craft", "enchant", "currency"
+  ]
+}

@@ -14411,6 +14411,110 @@ function aiReportBuildPackage()
         end
     end
 
+
+    local observedFacts = {}
+    local inferredHypotheses = {}
+    for _, system in ipairs(systems) do
+        local systemId = tostring(system.systemId or "unknown-system")
+        local confidenceClass = tostring(system.confidenceClass or "not-classified")
+        if system.observedStateChange == true then
+            observedFacts[#observedFacts + 1] = {
+                systemId = systemId,
+                observationClass = "observed-client-state-change",
+                confidenceClass = confidenceClass,
+                sourceFiles = {"GameplaySystems.json", "CapabilityAssessment.json", "RuntimeObservations.json"},
+            }
+        elseif system.observed == true then
+            observedFacts[#observedFacts + 1] = {
+                systemId = systemId,
+                observationClass = "observed-client-interaction",
+                confidenceClass = confidenceClass,
+                sourceFiles = {"GameplaySystems.json", "CapabilityAssessment.json", "RuntimeObservations.json"},
+            }
+        else
+            inferredHypotheses[#inferredHypotheses + 1] = {
+                systemId = systemId,
+                hypothesisClass = "inferred-from-static-or-partial-client-evidence",
+                confidenceClass = confidenceClass,
+                sourceFiles = {"GameplaySystems.json", "ObjectInventory.json"},
+            }
+        end
+    end
+
+    local missingInformation = {}
+    for _, limitation in ipairs(knownLimitations) do
+        missingInformation[#missingInformation + 1] = {
+            class = "known-limitation",
+            detail = limitation,
+            blocking = true,
+        }
+    end
+    if snapshotStaleAtExport then
+        missingInformation[#missingInformation + 1] = {
+            class = "snapshot-freshness",
+            detail = "Export used stale snapshot counters relative to live observer state.",
+            blocking = true,
+        }
+    end
+    if #passiveSampleUnavailable > 0 then
+        missingInformation[#missingInformation + 1] = {
+            class = "runtime-sample-unavailable",
+            detail = "One or more passive runtime sample collections were unavailable.",
+            blocking = false,
+        }
+    end
+    if #passiveSampleTruncated > 0 then
+        missingInformation[#missingInformation + 1] = {
+            class = "runtime-sample-truncated",
+            detail = "One or more passive runtime sample collections were truncated.",
+            blocking = false,
+        }
+    end
+
+    local evidenceNavigation = {
+        schemaVersion = "30.6.ai-report.evidence-navigation.1",
+        generatedAt = os.date("!%Y-%m-%dT%H:%M:%SZ"),
+        identity = {
+            placeId = pendingManifest.placeId,
+            scanId = pendingManifest.scanId,
+        },
+        fileReferences = {
+            overview = "GameOverview.md",
+            instructions = "AI_Instructions.md",
+            systems = "GameplaySystems.json",
+            capability = "CapabilityAssessment.json",
+            runtime = "RuntimeObservations.json",
+            canonicalRuntime = "RawEvidence/runtime-observations-canonical.json",
+            inventory = "ObjectInventory.json",
+            limitations = "InspectionLimitations.md",
+            manifest = "ReportManifest.json",
+            rawPartsPattern = "RawEvidence/part-*.json",
+        },
+        observedFacts = observedFacts,
+        inferredHypotheses = inferredHypotheses,
+        missingInformation = missingInformation,
+        confidenceSummary = {
+            observedStateChangeSystems = readinessSummary.observedStateChange,
+            observedInteractionSystems = readinessSummary.observed,
+            inferredOnlySystems = math.max(0, #systems - readinessSummary.observed),
+            canonicalRuntimeRecords = mergedRuntimeHistoryStats.mergedCount,
+            causalVerification = false,
+            serverAuthorityVerified = false,
+            gameplayVerified = false,
+            runtimeVerified = false,
+        },
+        distinctionPolicy = {
+            observedFactsDefinition = "Observed facts require explicit client-visible runtime interaction evidence.",
+            inferredHypothesesDefinition = "Inferred hypotheses are non-authoritative deductions from partial/static client-visible evidence.",
+            evidenceOnly = true,
+        },
+        provenance = {
+            sourceMode = "local-multipart",
+            completeRawObjectEvidence = "RawEvidence/part-*.json",
+            canonicalRuntimeEvidence = "RawEvidence/runtime-observations-canonical.json",
+        },
+    }
+
     local instructionsMd = table.concat({
         "# Lycoles AI Report Instructions",
         "",
@@ -14429,6 +14533,7 @@ function aiReportBuildPackage()
         "- `RuntimeObservations.json`: runtime observation summaries, capture diagnostics, and chunk references.",
         "- `RawEvidence/runtime-observations-canonical.json`: export-time canonical runtime record set (merged interaction history + passive sample collections + availability disclosures).",
         "- `CapabilityAssessment.json`: confidence classifications and capability status.",
+        "- `EvidenceNavigation.json`: cross-file evidence map, observed-vs-inferred distinctions, and missing-information registry.",
         "- `InspectionLimitations.md`: explicit evidence limits and unsupported assumptions.",
         "- `ReportManifest.json`: package metadata, completeness markers, and file index.",
         "- `RawEvidence/`: original numbered multipart inspection payloads and manifest snapshot.",
@@ -14438,9 +14543,9 @@ function aiReportBuildPackage()
         "- Script source extraction and unrestricted remote invocation payload capture are unavailable.",
         "",
         "## Recommended external AI workflow",
-        "1. Read `GameOverview.md` and `InspectionLimitations.md` first.",
+        "1. Read `GameOverview.md`, `EvidenceNavigation.json`, and `InspectionLimitations.md` first.",
         "2. Use `GameplaySystems.json` and `CapabilityAssessment.json` for scoped feature planning.",
-        "3. Validate assumptions against `ObjectInventory.json` and `RawEvidence/` before script drafting.",
+        "3. Validate assumptions against `ObjectInventory.json`, `RuntimeObservations.json`, and `RawEvidence/` before script drafting.",
     }, "\n")
 
     local systemLines = {}
@@ -14496,6 +14601,7 @@ function aiReportBuildPackage()
         "- Compact object index and prioritisation: `ObjectInventory.json`.",
         "- Runtime observations and chunk references: `RuntimeObservations.json`.",
         "- Canonical export-time runtime records: `RawEvidence/runtime-observations-canonical.json`.",
+        "- Cross-file evidence navigation and observed-vs-inferred mapping: `EvidenceNavigation.json`.",
         "- Capability and confidence status: `CapabilityAssessment.json`.",
         "- Complete transport/provenance context: `ReportManifest.json`.",
     }, "\n")
@@ -14602,6 +14708,7 @@ function aiReportBuildPackage()
     files["RuntimeObservations.json"] = encodeStage("ai-report-runtime-observations", runtimeObservations)
     files["RawEvidence/runtime-observations-canonical.json"] = encodeStage("ai-report-runtime-canonical", runtimeCanonicalEvidence)
     files["CapabilityAssessment.json"] = encodeStage("ai-report-capability-assessment", capabilityAssessment)
+    files["EvidenceNavigation.json"] = encodeStage("ai-report-evidence-navigation", evidenceNavigation)
     files["InspectionLimitations.md"] = limitationsMd
     files["RawEvidence/manifest.json"] = type(last) == "string" and last
         or encodeStage("ai-report-manifest-fallback", pendingManifest)

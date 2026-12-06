@@ -1,3 +1,54 @@
+## v30.6.37 — Incremental modularization tooling, de-hardcoded request rules, and AI-first report navigation
+
+- **Incremental modularization with single-file reproducibility (non-disruptive):**
+  - Added `tools/inspector_modularization_layout.json` with explicit ordered boundaries for:
+    - shared utilities,
+    - diagnostics,
+    - evidence processing,
+    - GUI rendering/lifecycle,
+    - static inspection,
+    - runtime observation,
+    - report construction,
+    - report export.
+  - Added `tools/inspector_modularization.py` with deterministic `plan`, `export`, and `bundle` commands.
+  - Added `tests/test_inspector_modularization.py` to prove full-file contiguous coverage and byte-exact rebundle parity.
+
+- **Further de-hardcoding of gameplay/request heuristics:**
+  - Added versioned external rules: `tools/workflow_request_rules.json`.
+  - Added validated loader with fail-closed fallback: `tools/workflow_request_rules.py`.
+  - Refactored `tools/plan_generated_workflows.py` and `tools/assess_generation_readiness.py` to use shared externalized token/alias/rule sets instead of embedded maps.
+  - Added `tests/test_workflow_request_rules.py` for default, override, and invalid-schema fallback behavior.
+
+- **Central report schema coverage expansion:**
+  - Extended `docs/report-format-spec-v30.6.68.json` to cover:
+    - `GameplaySystems.json`
+    - `ObjectInventory.json` (v2)
+    - `CapabilityAssessment.json`
+    - `RawEvidence/manifest.json`
+    - optional `EvidenceNavigation.json`
+    - stronger `ReportManifest.json` structure and package limits.
+  - Expanded `tools/report_format_spec.py` with:
+    - broader per-file schema validation,
+    - raw-part payload sanity checks,
+    - cross-file consistency checks,
+    - declared-bytes consistency checks,
+    - malformed/incomplete/oversized/internally inconsistent package detection.
+  - Updated `tools/report_assisted_development_evaluator.py` fixtures for strict schema compatibility.
+  - Expanded tests:
+    - `tests/test_report_format_spec.py`
+    - `tests/test_validate_report_package.py`
+    - existing evaluator regression suite remains passing.
+
+- **AI-first report comprehension improvements:**
+  - Added `EvidenceNavigation.json` export in `LycolesUniversalInspector.lua` with:
+    - observed facts vs inferred hypotheses distinction,
+    - cross-file evidence references,
+    - missing-information registry,
+    - provenance map,
+    - confidence summary.
+  - Updated AI instructions and overview references to include `EvidenceNavigation.json`.
+  - Extended runtime export regression in `tests/test_ai_report_export_runtime.py` to assert navigation file presence/schema.
+
 ## v30.6.36 — Inspector output runtime safeguards and data-driven gameplay classification rules
 
 - **Inspector output regression verification hardening**

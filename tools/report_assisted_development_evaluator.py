@@ -64,6 +64,17 @@ def _write_report_bundle(root: Path, name: str, fixture: dict[str, Any]) -> None
         "schemaVersion": "30.6.ai-report.gameplay-systems.1",
         "systems": systems,
         "relationships": [],
+        "featureEvidence": {
+            system["systemId"]: {"status": "candidate-multi-signal-static-match"}
+            for system in systems
+        },
+        "featureReadiness": {
+            system["systemId"]: {
+                "discovered": True,
+                "observed": type(system.get("readinessRecord")) == dict and system["readinessRecord"].get("observed") is True,
+            }
+            for system in systems
+        },
         "confidencePolicy": {
             "runtimeVerified": False,
             "gameplayVerified": False,
@@ -117,14 +128,60 @@ def _write_report_bundle(root: Path, name: str, fixture: dict[str, Any]) -> None
     }
     capability = {
         "schemaVersion": "30.6.ai-report.capability-assessment.1",
+        "readinessSummary": {},
         "systems": systems,
         "relationships": [],
         "confidencePolicy": {"runtimeVerified": False, "gameplayVerified": False},
     }
+    files = {
+        "AI_Instructions.md": "Use evidence-bounded reasoning only.\n",
+        "GameOverview.md": f"# {name}\nEvidence architecture: {name}\n",
+        "GameplaySystems.json": json.dumps(gameplay),
+        "ObjectInventory.json": json.dumps({
+            "schemaVersion": "30.6.ai-report.object-inventory.2",
+            "objectCount": 0,
+            "classCounts": {},
+            "categoryCounts": {},
+            "rootCounts": {},
+            "rawEvidenceReference": {
+                "partPathPattern": "RawEvidence/part-*.json",
+                "expectedPartCount": 3,
+                "completeObjectRecordsPreserved": True,
+            },
+        }),
+        "RuntimeObservations.json": json.dumps(runtime),
+        "CapabilityAssessment.json": json.dumps(capability),
+        "InspectionLimitations.md": "Client-visible evidence only; gameplay is unverified.\n",
+        "RawEvidence/manifest.json": json.dumps({"scanId": scan_id, "placeId": PLACE_ID, "partCount": 3}),
+        "RawEvidence/runtime-observations-canonical.json": json.dumps(canonical),
+    }
+    for index in range(1, 4):
+        files[f"RawEvidence/part-{index:04d}.json"] = json.dumps({
+            "scanId": scan_id,
+            "placeId": PLACE_ID,
+            "partIndex": index,
+            "partCount": 3,
+            "objects": [],
+        })
+
+    manifest_paths = [
+        "AI_Instructions.md",
+        "GameOverview.md",
+        "GameplaySystems.json",
+        "ObjectInventory.json",
+        "RuntimeObservations.json",
+        "CapabilityAssessment.json",
+        "InspectionLimitations.md",
+        "RawEvidence/manifest.json",
+        "RawEvidence/runtime-observations-canonical.json",
+        "RawEvidence/part-0001.json",
+        "RawEvidence/part-0002.json",
+        "RawEvidence/part-0003.json",
+    ]
     manifest = {
         "schemaVersion": "30.6.ai-report-package.1",
         "game": {"placeId": PLACE_ID, "scanId": scan_id},
-        "inspection": {"scanComplete": True, "expectedParts": 3},
+        "inspection": {"scanComplete": True, "expectedParts": 3, "objectCount": 0},
         "provenance": {
             "runtimeVerified": False,
             "gameplayVerified": False,
@@ -132,29 +189,14 @@ def _write_report_bundle(root: Path, name: str, fixture: dict[str, Any]) -> None
             "serverAuthorityVerified": False,
         },
         "observationFreshness": {"status": "fresh"},
-        "files": [{"path": path, "bytes": 1} for path in REPORT_FILES],
+        "files": [{"path": path, "bytes": len(files[path].encode("utf-8"))} for path in manifest_paths],
     }
-    files = {
-        "AI_Instructions.md": "Use evidence-bounded reasoning only.\n",
-        "GameOverview.md": f"# {name}\nEvidence architecture: {name}\n",
-        "GameplaySystems.json": json.dumps(gameplay),
-        "ObjectInventory.json": json.dumps({
-            "schemaVersion": "30.6.ai-report.object-inventory.1",
-            "objects": [],
-        }),
-        "RuntimeObservations.json": json.dumps(runtime),
-        "CapabilityAssessment.json": json.dumps(capability),
-        "InspectionLimitations.md": "Client-visible evidence only; gameplay is unverified.\n",
-        "ReportManifest.json": json.dumps(manifest),
-        "RawEvidence/manifest.json": json.dumps({"scanId": scan_id, "partCount": 3}),
-        "RawEvidence/runtime-observations-canonical.json": json.dumps(canonical),
-    }
+    files["ReportManifest.json"] = json.dumps(manifest)
+
     for path, body in files.items():
         target = root / path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(body, encoding="utf-8")
-    for index in range(1, 4):
-        (root / f"RawEvidence/part-{index:04d}.json").write_text("{}", encoding="utf-8")
 
 
 def _read_report_only(root: Path) -> tuple[dict[str, Any], dict[str, int], list[dict[str, str]]]:

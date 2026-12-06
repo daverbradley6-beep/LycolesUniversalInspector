@@ -1,3 +1,74 @@
+## Update — 2026-12-06 — modularization + full-schema coverage + AI-first navigation
+
+### 1) Incremental modularization (completed, validated)
+
+- Implemented non-disruptive modularization boundaries for the monolithic inspector without rewriting runtime behavior.
+- Added deterministic sectioning + rebundle tooling:
+  - `tools/inspector_modularization_layout.json`
+  - `tools/inspector_modularization.py`
+- Verified byte-exact rebundle reproduction of `LycolesUniversalInspector.lua` (`sourceMatch=true`).
+- Regression coverage: `tests/test_inspector_modularization.py`.
+
+### 2) Removal of remaining hardcoded request/gameplay lexical heuristics (completed for workflow/request layers)
+
+- Added versioned external rule contract: `tools/workflow_request_rules.json`.
+- Added validated loader with fallback defaults: `tools/workflow_request_rules.py`.
+- Refactored:
+  - `tools/plan_generated_workflows.py`
+  - `tools/assess_generation_readiness.py`
+  to consume shared externalized rules.
+- Added tests: `tests/test_workflow_request_rules.py`.
+
+### 3) Complete schema-coverage expansion for report validation (completed for package components)
+
+- Expanded centralized spec `docs/report-format-spec-v30.6.68.json` with schemas for gameplay systems, object inventory v2, capability assessment, raw evidence manifest, and optional evidence navigation.
+- Upgraded validator `tools/report_format_spec.py` with:
+  - schema checks for all exported JSON components,
+  - raw-part structural checks,
+  - cross-file scan/part consistency validation,
+  - manifest declared-bytes consistency checks,
+  - package/file size bound checks.
+- Updated evaluator fixture generation to satisfy strict schema contracts.
+- Added/expanded malformed, incomplete, oversized, inconsistent package tests.
+
+### 4) AI-first report package improvements (completed with synthetic validation)
+
+- Added `EvidenceNavigation.json` export to AI report package with:
+  - explicit observed-vs-inferred distinction,
+  - cross-file evidence references,
+  - missing-information registry,
+  - confidence/provenance summary.
+- Updated `AI_Instructions.md`/`GameOverview.md` content generation paths to point consumers at navigation-first review flow.
+- Runtime test coverage extended to assert navigation payload inclusion/schema string.
+
+### 5) Comprehensive validation
+
+- Full Python suite: **1855 passed, 17 skipped, 79 subtests passed**.
+- Node/Luau suite: **4 passed, 0 failed**.
+- Explicit packaging/receiver suites: **86 passed, 22 subtests passed**.
+- Impacted focused suites (planning/readiness/report/runtime): **104 passed**.
+
+### 6) Development completion audit (evidence-backed)
+
+- **Fully implemented and validated**
+  1. Incremental modularization preserving standalone artifact (tooling + tests + byte-exact rebundle).
+  2. Centralized schema coverage expansion for report package components and consistency checks.
+  3. AI-first evidence navigation and observed-vs-inferred distinction enhancements.
+  4. Full automated regression execution across Python + Node/Luau + packaging/receiver.
+
+- **Implemented but awaiting live validation**
+  1. Runtime usefulness of `EvidenceNavigation.json` against unseen real-game capture diversity (synthetic/developer fixtures validated; live diversity still pending by definition).
+
+- **Partially implemented**
+  1. Game-specific hardcoding removal: workflow/request lexical heuristics externalized; additional domain-specific controlled fixture modules (e.g., explicitly named controlled trial scripts) remain by design for authorized test harnesses.
+
+- **Not implemented**
+  - None identified in automation-safe scope for this slice.
+
+- **Blocked by external dependency**
+  - Final live evidence-quality confirmation across arbitrary unseen games remains dependent on authorized runtime captures (external to fully offline automation).
+
+
 ## Update — 2026-12-06 — output-regression verification + data-driven classification slice
 
 ### Immediate-priority verification result

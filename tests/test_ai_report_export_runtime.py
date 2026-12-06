@@ -266,6 +266,11 @@ class AiReportExportRuntimeTests(unittest.TestCase):
             if not valid then error("validate-failed:" .. tostring(valid_err)) end
             if type(package.files["AI_Instructions.md"]) ~= "string" then error("missing-instructions") end
             if type(package.files["RawEvidence/part-0002.json"]) ~= "string" then error("missing-raw-part") end
+            local navigation = package.files["EvidenceNavigation.json"]
+            if type(navigation) ~= "string" then error("missing-evidence-navigation") end
+            if navigation:find('"schemaVersion":"30.6.ai-report.evidence-navigation.1"', 1, true) == nil then
+                error("invalid-evidence-navigation-schema")
+            end
             print(package.summaryObjectCount, package.summaryPartCount, package.summarySystemCount)
             """
         )

@@ -7,6 +7,17 @@ import pathlib
 import re
 import sys
 
+try:
+    from workflow_request_rules import load_request_rules
+except ModuleNotFoundError:
+    import importlib.util
+
+    _rules_source=pathlib.Path(__file__).with_name("workflow_request_rules.py")
+    _rules_spec=importlib.util.spec_from_file_location("workflow_request_rules",_rules_source)
+    _rules_module=importlib.util.module_from_spec(_rules_spec)
+    _rules_spec.loader.exec_module(_rules_module)
+    load_request_rules=_rules_module.load_request_rules
+
 SCHEMA_VERSION="113.generation-readiness.1"
 _REQUEST_FEATURE_SCHEMA="113.request-feature-readiness.1"
 _FALSE_CLAIMS={
@@ -26,28 +37,15 @@ def _load(filename,name):
     spec=importlib.util.spec_from_file_location(name,source)
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);return module
 
-_STOP_WORDS={"a","an","and","auto","automate","automated","automatic",
-    "automatically","complete","do","for","from","in","of","observed","please",
-    "the","to","with","workflow","flow"}
-_TOKEN_ALIASES={
-    "attacking":"attack","attacked":"attack","buying":"buy",
-    "claiming":"claim","claimed":"claim","collecting":"collect",
-    "collected":"collect","fighting":"fight","hatching":"hatch",
-    "hatched":"hatch","purchasing":"purchase","purchased":"purchase",
-    "rebirthing":"rebirth","selling":"sell","sold":"sell",
-    "shoot":"fire","shooting":"fire","shot":"fire","firing":"fire",
-    "fired":"fire","switching":"switch","switched":"switch",
-    "reloading":"reload","reloaded":"reload",
-    "training":"train","trained":"train","traveling":"travel",
-    "travelled":"travel","travelling":"travel","upgrading":"upgrade",
-    "upgraded":"upgrade",
-}
-_COMBAT_REQUEST_TOKENS={"combat","attack","fight","fire","reload","weapon",
-    "gun","rifle","pistol","shotgun","sniper","ammo","arsenal","switch","enemy"}
-_COMBAT_INPUT_ACTION_TOKENS={"fire","reload","switch","equip","unequip",
-    "aim-adjust","combat-animation"}
-_AUTOMATIC_REQUEST_TOKENS={"auto","automate","automatic","automatically",
-    "autofarm","farm","loop","repeat","grind","afk"}
+_REQUEST_RULES=load_request_rules()
+_STOP_WORDS=set(_REQUEST_RULES["stopWords"])
+_TOKEN_ALIASES=dict(_REQUEST_RULES["tokenAliases"])
+_COMBAT_REQUEST_TOKENS=set(_REQUEST_RULES["combatRequestTokens"])
+_COMBAT_INPUT_ACTION_TOKENS=set(_REQUEST_RULES["combatInputActionTokens"])
+_AUTOMATIC_REQUEST_TOKENS=set(_REQUEST_RULES["automaticRequestTokens"])
+_PICKUP_TERMS=set(_REQUEST_RULES["pickupTerms"])
+_CLAIM_TERMS=set(_REQUEST_RULES["claimTerms"])
+_GAMEPLAY_TOKENS=set(_REQUEST_RULES["gameplayTerms"])
 
 
 def _request_requires_automatic_execution(request):
@@ -564,8 +562,6 @@ def _request_feature_matches(plan,request_words):
     if not request_words:return []
     history_signals=_request_feature_history_signals(plan)
     values=[]
-    pickup_terms={"pickup","collect","coin","coins","currency","gem","gems","orb","token","loot","drop","farm","bubble","egg"}
-    claim_terms={"claim","collect","reward","rewards","daily","gift","redeem","prize"}
     for feature in features:
         if not isinstance(feature,dict):
             raise ValueError("compiled plan has malformed feature evidence")
@@ -587,15 +583,12 @@ def _request_feature_matches(plan,request_words):
         status=feature.get("status")
         if not isinstance(status,str) or not 1<=len(status)<=120:
             raise ValueError("compiled plan has malformed feature evidence")
-        gameplay_tokens={"hatch","egg","sell","shop","reward","claim","rebirth",
-            "upgrade","travel","teleport","quest","battle","combat","pet",
-            "farm","bubble","craft","enchant","currency"}
         ui_tokens={"menu","inventory","ui","screen","tab","button","frame"}
         feature_tokens=_tokens(name)
         gameplay_score=0
-        if feature_tokens&gameplay_tokens:
+        if feature_tokens&_GAMEPLAY_TOKENS:
             gameplay_score+=20
-        if feature_tokens&ui_tokens and not feature_tokens&gameplay_tokens:
+        if feature_tokens&ui_tokens and not feature_tokens&_GAMEPLAY_TOKENS:
             gameplay_score-=8
         gameplay_score+=4*counts["observableOutcomeCandidates"]
         gameplay_score+=3*counts["featureStateCorrelations"]
@@ -606,7 +599,7 @@ def _request_feature_matches(plan,request_words):
         target_paths=sorted(path for path in signals.get("targetPaths",set()) if isinstance(path,str))
         path_signals=signals.get("pathSignals") if isinstance(signals.get("pathSignals"),dict) else {}
 
-        request_claim=bool(request_words&claim_terms)
+        request_claim=bool(request_words&_CLAIM_TERMS)
         selected_path=None
         selected_stats={}
         if path_signals:
@@ -630,7 +623,7 @@ def _request_feature_matches(plan,request_words):
 
         representative_path=selected_path
         if representative_path is None:
-            if request_words&pickup_terms and world_paths:
+            if request_words&_PICKUP_TERMS and world_paths:
                 representative_path=world_paths[0]
             elif gui_paths:
                 representative_path=gui_paths[0]
@@ -903,8 +896,7 @@ def _request_feature_readiness(plan,request,status,generated,matched_generated,g
         and bool(item.get("matchedTerms")) for item in workflow_candidates)
     automatic_execution_required=_request_requires_automatic_execution(request)
     request_aligned_review_only_gui=review_only_gui["requestAlignedCandidates"]
-    claim_request_terms={"claim","collect","reward","rewards","daily","gift","redeem","prize"}
-    claim_request=bool(request_token_set&claim_request_terms)
+    claim_request=bool(request_token_set&_CLAIM_TERMS)
     controlled_claim_candidates=sum(
         item.get("requestActionSemanticsAligned") is True
         and isinstance(item.get("representativeTargetPath"),str)

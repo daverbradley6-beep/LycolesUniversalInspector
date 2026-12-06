@@ -18,6 +18,13 @@ Target experiences are third-party games that the user does not own and cannot o
 
 
 
+## Session notes — 2026-12-06 modularization tooling and AI-first navigation
+
+- Preserve `LycolesUniversalInspector.lua` as runtime artifact while using `tools/inspector_modularization.py` + `tools/inspector_modularization_layout.json` for deterministic section boundaries and byte-exact rebundle validation.
+- Keep workflow/request lexical heuristics in `tools/workflow_request_rules.json` (loaded via `tools/workflow_request_rules.py`) to avoid reintroducing hardcoded token maps in planning/readiness modules.
+- Keep report-package validation fail-closed and cross-file aware (`tools/report_format_spec.py`): schema + part consistency + manifest bytes + bounded size checks.
+- `EvidenceNavigation.json` is now part of AI-first export output and should remain aligned with observed-vs-inferred distinction rules and missing-information signaling.
+
 ## Session notes — 2026-12-06 centralized report-package validator CLI
 
 - Use `tools/validate_report_package.py` for deterministic, fail-closed validation of exported report directories against `docs/report-format-spec-v30.6.68.json`.

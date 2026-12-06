@@ -18,13 +18,33 @@ class ValidateReportPackageTests(unittest.TestCase):
     def setUpClass(cls):
         cls.spec = load_report_format_spec()
 
+    @staticmethod
+    def _bytes(value: str) -> int:
+        return len(value.encode("utf-8"))
+
     def _write_valid_report(self, root: pathlib.Path) -> None:
-        required = self.spec["package"]["requiredFiles"]
         payloads = {
             "AI_Instructions.md": "Use evidence-bounded reasoning only.\n",
             "GameOverview.md": "# Test\n",
-            "GameplaySystems.json": json.dumps({"schemaVersion": "30.6.ai-report.gameplay-systems.1", "systems": []}),
-            "ObjectInventory.json": json.dumps({"schemaVersion": "30.6.ai-report.object-inventory.1", "objects": []}),
+            "GameplaySystems.json": json.dumps({
+                "schemaVersion": "30.6.ai-report.gameplay-systems.1",
+                "systems": [],
+                "relationships": [],
+                "featureEvidence": {},
+                "featureReadiness": {},
+            }),
+            "ObjectInventory.json": json.dumps({
+                "schemaVersion": "30.6.ai-report.object-inventory.2",
+                "objectCount": 0,
+                "classCounts": {},
+                "categoryCounts": {},
+                "rootCounts": {},
+                "rawEvidenceReference": {
+                    "partPathPattern": "RawEvidence/part-*.json",
+                    "expectedPartCount": 1,
+                    "completeObjectRecordsPreserved": True,
+                },
+            }),
             "RuntimeObservations.json": json.dumps({
                 "schemaVersion": "30.6.ai-report.runtime-observations.2",
                 "interactionCaptureSummary": {"status": "history-captured"},
@@ -37,21 +57,15 @@ class ValidateReportPackageTests(unittest.TestCase):
                     "serverAuthorityVerified": False,
                 },
             }),
-            "CapabilityAssessment.json": json.dumps({"schemaVersion": "30.6.ai-report.capability-assessment.1", "systems": []}),
-            "InspectionLimitations.md": "Client-visible evidence only.\n",
-            "ReportManifest.json": json.dumps({
-                "schemaVersion": "30.6.ai-report-package.1",
-                "game": {"placeId": 292439477, "scanId": "validator-test"},
-                "inspection": {"scanComplete": True, "expectedParts": 1},
-                "provenance": {
-                    "runtimeVerified": False,
-                    "gameplayVerified": False,
-                    "causalityProven": False,
-                    "serverAuthorityVerified": False,
-                },
-                "files": [{"path": path, "bytes": 1} for path in required],
+            "CapabilityAssessment.json": json.dumps({
+                "schemaVersion": "30.6.ai-report.capability-assessment.1",
+                "readinessSummary": {},
+                "systems": [],
+                "relationships": [],
+                "confidencePolicy": {},
             }),
-            "RawEvidence/manifest.json": json.dumps({"scanId": "validator-test", "partCount": 1}),
+            "InspectionLimitations.md": "Client-visible evidence only.\n",
+            "RawEvidence/manifest.json": json.dumps({"scanId": "validator-test", "placeId": 292439477, "partCount": 1}),
             "RawEvidence/runtime-observations-canonical.json": json.dumps({
                 "schemaVersion": "30.6.ai-report.runtime-canonical.1",
                 "exportMode": "consistent-export-time-snapshot",
@@ -59,8 +73,40 @@ class ValidateReportPackageTests(unittest.TestCase):
                 "passiveRuntimeSamples": {"timelineSamples": [], "spatialSamples": []},
                 "unsupportedOrUnavailable": {"unavailableCollections": [], "truncatedCollections": []},
             }),
-            "RawEvidence/part-0001.json": "{}",
+            "RawEvidence/part-0001.json": json.dumps({
+                "scanId": "validator-test",
+                "placeId": 292439477,
+                "partIndex": 1,
+                "partCount": 1,
+                "objects": [],
+            }),
         }
+
+        manifest_paths = [
+            "AI_Instructions.md",
+            "GameOverview.md",
+            "GameplaySystems.json",
+            "ObjectInventory.json",
+            "RuntimeObservations.json",
+            "CapabilityAssessment.json",
+            "InspectionLimitations.md",
+            "RawEvidence/manifest.json",
+            "RawEvidence/runtime-observations-canonical.json",
+            "RawEvidence/part-0001.json",
+        ]
+        payloads["ReportManifest.json"] = json.dumps({
+            "schemaVersion": "30.6.ai-report-package.1",
+            "game": {"placeId": 292439477, "scanId": "validator-test"},
+            "inspection": {"scanComplete": True, "expectedParts": 1, "objectCount": 0},
+            "provenance": {
+                "runtimeVerified": False,
+                "gameplayVerified": False,
+                "causalityProven": False,
+                "serverAuthorityVerified": False,
+            },
+            "files": [{"path": path, "bytes": self._bytes(payloads[path])} for path in manifest_paths],
+        })
+
         for relative, body in payloads.items():
             target = root / relative
             target.parent.mkdir(parents=True, exist_ok=True)
