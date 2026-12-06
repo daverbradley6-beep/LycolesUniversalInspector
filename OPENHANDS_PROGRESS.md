@@ -1,3 +1,35 @@
+## Update — 2026-12-04 — manual inspection lifecycle and GUI simplification
+
+### Implemented
+
+- GUI startup is idle: no scan, observer, targeted capture, or automatic transmission starts before explicit `START SCAN`.
+- Inspector scan control is now a green `START SCAN` / red `STOP SCAN` switch.
+- Initial static scan completion leaves the same inspection session and observation listeners active.
+- `DOWNLOAD AI REPORT` does not stop, reset, or require another scan.
+- `STOP SCAN` increments the observation generation, stops workflow/targeted activity, disconnects observation-only listeners, and preserves retained evidence.
+- New sessions reset session buffers/counters and prevent overlapping observers/tasks.
+- Inspector tab now visibly retains only scan, download, status, queue summary, and bounded scrolling output.
+- Legacy COPY/SAVE/CLOSE/receiver/generator handoff controls remain internally wired but are not parented into Inspector.
+- Generator tab is renamed and opens the existing feature-selection/result workflow.
+- Capture/Automation interactive controls are hidden; monitoring labels continue to display lifecycle, progress, counters, errors, and evidence status.
+- Output log now uses a bounded scrolling viewport, wrapped text, dynamic sizing, automatic bottom-following only when already at bottom, and preserved review scroll position.
+- Queue retention, dynamic ordinal, GUI cache invalidation, and targeted entity pseudonymization changes from the external-review remediation are preserved.
+
+### Validation
+
+- Focused lifecycle/UI/compiler/report tests: **100 passed, 9 subtests passed**.
+- Full Python suite: **1832 passed, 17 skipped, 79 subtests passed**.
+- `npm test`: **pass**.
+- No production deployment, paid API use, or `main` changes.
+
+### Known follow-up boundaries
+
+- Existing internal generator windows remain separate coordinated windows even though their dedicated Inspector controls are hidden.
+- Targeted capture implementation retains internal pause/resume APIs for compatibility, but users no longer see or use those controls; inspection lifecycle itself is start/stop only.
+- Live Roblox validation is still required for actual executor GUI appearance, scrolling feel, and listener behavior.
+
+
+
 ## Update — 2026-12-04 — report-only AI-assisted development evaluation
 
 ### End-to-end validation added

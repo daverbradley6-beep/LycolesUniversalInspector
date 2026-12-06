@@ -8,16 +8,19 @@ class InspectorUITests(unittest.TestCase):
         self.assertRegex(VERSION,r"^\d+\.\d+\.\d+$")
         self.assertIn(f'local VERSION = "{VERSION}"',SRC)
         self.assertIn(f'-- Lycoles Universal Inspector v{VERSION}',SRC)
-    def test_evidence_controls_live_in_automation_tab(self):
-        self.assertIn("autoEvidenceToggle.Parent = automationPane",SRC)
-        self.assertIn("autoEvidenceToggle.Position = UDim2.fromOffset(8, 48)",SRC)
+    def test_evidence_controls_are_monitoring_only(self):
+        self.assertIn("autoEvidenceToggle.Parent = nil",SRC)
+        self.assertIn("targetedCaptureToggle.Parent = nil",SRC)
         self.assertIn("Name = \"AutomationPane\"",SRC)
-        self.assertNotIn("autoEvidenceToggle.Parent = panel",SRC)
-    def test_output_uses_shared_tab_content_area(self):
+        self.assertIn("Targeted lifecycle: ",SRC)
+    def test_output_uses_bounded_scrolling_viewport(self):
         self.assertIn('Name = "TabContentArea"',SRC)
         self.assertIn('Name = "InspectorPane"',SRC)
-        self.assertIn('output.Size = UDim2.fromOffset(474, 84)',SRC)
-        self.assertIn('output.Position = UDim2.fromOffset(8, 118)',SRC)
+        self.assertIn('Name = "InspectionOutputViewport"',SRC)
+        self.assertIn('AutomaticCanvasSize = Enum.AutomaticSize.Y',SRC)
+        self.assertIn('ScrollBarThickness = 6',SRC)
+        self.assertIn('TextWrapped = true',SRC)
+        self.assertIn('setOutputText(',SRC)
 
     def test_tab_switching_controls_shared_content_visibility(self):
         self.assertIn('inspectorPane.Visible = tab == "inspector"',SRC)
@@ -31,16 +34,18 @@ class InspectorUITests(unittest.TestCase):
         self.assertIn('settingsTab.MouseButton1Click:Connect(function() showGeneratedScriptPane("settings") end)',SRC)
 
 
-    def test_layout_bounds_and_control_preservation(self):
+    def test_layout_bounds_and_control_simplification(self):
         self.assertIn('Size = UDim2.fromOffset(510, 460)',SRC)
-        self.assertIn('Name = "UploadHint"',SRC)
         self.assertIn('scan.Parent = inspectorPane',SRC)
-        self.assertIn('copy.Parent = inspectorPane',SRC)
-        self.assertIn('save.Parent = inspectorPane',SRC)
-        self.assertIn('close.Parent = inspectorPane',SRC)
-        self.assertIn('watchToggle.Parent = automationPane',SRC)
-        self.assertIn('interactionToggle.Parent = automationPane',SRC)
-        self.assertIn('config.Parent = inspectorPane',SRC)
+        self.assertIn('downloadAiReport.Parent = inspectorPane',SRC)
+        self.assertIn('scan.Text = "START SCAN"',SRC)
+        self.assertIn('scan.Size = UDim2.fromOffset(236, 38)',SRC)
+        self.assertIn('downloadAiReport.Size = UDim2.fromOffset(236, 38)',SRC)
+        self.assertIn('copy.Parent = nil',SRC)
+        self.assertIn('save.Parent = nil',SRC)
+        self.assertIn('close.Parent = nil',SRC)
+        self.assertIn('config.Parent = nil',SRC)
+        self.assertIn('uploadHint.Parent = nil',SRC)
 
 
     def test_tab_bar_compact_single_row_layout(self):
@@ -89,7 +94,8 @@ class InspectorUITests(unittest.TestCase):
         self.assertEqual(SRC.count('Name = "CaptureTab"'), 1)
         self.assertEqual(SRC.count('Name = "AutomationTab"'), 1)
         self.assertEqual(SRC.count('Name = "SettingsTab"'), 1)
-        self.assertEqual(SRC.count('Name = "GeneratedScriptTab"'), 1)
+        self.assertEqual(SRC.count('Name = "GeneratorTab"'), 1)
+        self.assertEqual(SRC.count('Name = "GeneratedScriptTab"'), 0)
 
 
     def test_scan_context_helpers_are_wired_into_scan_and_packaging_paths(self):
@@ -102,20 +108,14 @@ class InspectorUITests(unittest.TestCase):
         self.assertNotIn('scanId=result.scanId', SRC)
 
     def test_inspector_button_and_receiver_layout_avoid_overflow(self):
-        self.assertIn('scan.Size = UDim2.fromOffset(80, 38)', SRC)
-        self.assertIn('copy.Position = UDim2.fromOffset(92, 8)', SRC)
-        self.assertIn('save.Position = UDim2.fromOffset(176, 8)', SRC)
-        self.assertIn('downloadAiReport.Size = UDim2.fromOffset(130, 38)', SRC)
-        self.assertIn('downloadAiReport.Position = UDim2.fromOffset(260, 8)', SRC)
-        self.assertIn('close.Position = UDim2.fromOffset(394, 8)', SRC)
-        self.assertIn('TextTruncate = Enum.TextTruncate.AtEnd', SRC)
-        self.assertIn('url.Size = UDim2.fromOffset(446, 30)', SRC)
-        self.assertIn('Name = "FinishGenerateButton"', SRC)
-        self.assertIn('Text = "FINISH INSPECTION & GENERATE SCRIPT"', SRC)
-        self.assertIn('send.Size = UDim2.fromOffset(214, 40)', SRC)
-        self.assertIn('Name = "OpenGeneratorButton"', SRC)
-        self.assertIn('automatic.Size = UDim2.fromOffset(226, 40)', SRC)
-        self.assertIn('Name = "CopyAiReportLinkButton"', SRC)
+        self.assertIn('scan.Size = UDim2.fromOffset(236, 38)', SRC)
+        self.assertIn('scan.Text = "START SCAN"', SRC)
+        self.assertIn('downloadAiReport.Size = UDim2.fromOffset(236, 38)', SRC)
+        self.assertIn('downloadAiReport.Position = UDim2.fromOffset(254, 8)', SRC)
+        self.assertIn('output.Size = UDim2.fromOffset(474, 180)', SRC)
+        self.assertIn('Name = "InspectionOutputViewport"', SRC)
+        self.assertIn('Name = "GeneratorTab"', SRC)
+        self.assertIn('Text = "Generator"', SRC)
 
 
     def test_runtime_diagnostics_surface_and_stage_markers_exist(self):
@@ -126,7 +126,8 @@ class InspectorUITests(unittest.TestCase):
         self.assertIn('pushRuntimeStage("gui-created", "panel-header")', SRC)
         self.assertIn('pushRuntimeStage("tabs-created", "inspector-capture-automation-settings-generated")', SRC)
         self.assertIn('pushRuntimeStage("callbacks-registered", "ui-controls")', SRC)
-        self.assertIn('pushRuntimeStage("startup-scan-dispatched", "startup-baseline")', SRC)
+        self.assertIn('pushRuntimeStage("startup-idle", "awaiting-explicit-start")', SRC)
+        self.assertIn('refreshInspectionLifecycleUi("Inspection inactive - press START SCAN")', SRC)
         self.assertIn('pushRuntimeFailure("collecting", tostring(result))', SRC)
 
     def test_ack_not_misrepresented_as_integrity(self):
@@ -151,12 +152,15 @@ class InspectorUITests(unittest.TestCase):
         self.assertIn('scanProfile=activeScanProfileId',SRC)
         self.assertIn('profileFilteredObjects=report.scanStats.omissions.profileFiltered',SRC)
 
-    def test_scan_cancel_and_upload_cancel_paths_exist(self):
-        self.assertIn('status.Text = "Wait for current scan/upload or press SCAN to cancel"',SRC)
-        self.assertIn('local function cancelActiveOperation()',SRC)
-        self.assertIn('uploadState.status = "cancelled"',SRC)
-        self.assertIn('scanGeneration = scanGeneration + 1',SRC)
-        self.assertIn('scanCancelled = generation ~= scanGeneration',SRC)
+    def test_manual_inspection_lifecycle_start_stop_and_cleanup_exist(self):
+        self.assertIn('startInspectionSession = function()',SRC)
+        self.assertIn('stopInspectionSession = function(reason)',SRC)
+        self.assertIn('scan.Text = active and "STOP SCAN" or "START SCAN"',SRC)
+        self.assertIn('scan.BackgroundColor3 = active',SRC)
+        self.assertIn('WORKFLOW_HELPERS.disconnectObservationConnections()',SRC)
+        self.assertIn('Inspection inactive; press START SCAN',SRC)
+        self.assertIn('retained evidence preserved',SRC)
+        self.assertIn('if not uploadState.inspectionActive then',SRC)
 
     def test_workflow_generation_root_cause_diagnostics(self):
         self.assertIn('local function buildWorkflowGenerationDiagnostics',SRC)
@@ -187,7 +191,7 @@ class InspectorUITests(unittest.TestCase):
         self.assertIn("local parts, reportScanId, interactionDiagnosticsSummary = prepareParts(result)",SRC)
         self.assertIn("scanId = reportScanId",SRC)
         self.assertIn("scanId=reportScanId",SRC)
-        self.assertIn(r'.. "\\nScan ID: " .. tostring(resultData.scanId)',SRC)
+        self.assertIn(r'.. "\nScan ID: " .. tostring(resultData.scanId)',SRC)
     def test_manifest_preserves_receiver_acknowledgement_digests(self):
         self.assertIn('type(ack.sha256) == "string"',SRC)
         self.assertIn("acknowledgedPartDigests = digests",SRC)
@@ -226,7 +230,8 @@ class InspectorUITests(unittest.TestCase):
         self.assertIn('Name = "CaptureTab"',SRC)
         self.assertIn('Name = "AutomationTab"',SRC)
         self.assertIn('Name = "SettingsTab"',SRC)
-        self.assertIn('Name = "GeneratedScriptTab"',SRC)
+        self.assertIn('Name = "GeneratorTab"',SRC)
+        self.assertNotIn('Name = "GeneratedScriptTab"',SRC)
         self.assertIn('Name = "GeneratedScriptPane"',SRC)
         self.assertIn('generatedScriptPane.Visible = tab == "generated"',SRC)
         self.assertIn('showGeneratedScriptPane("generated")',SRC)
@@ -240,16 +245,14 @@ class InspectorUITests(unittest.TestCase):
         self.assertNotIn('local requestedCapability',SRC)
 
 
-    def test_capture_tab_exposes_pause_resume_restart_controls(self):
-        self.assertIn('Name = "TargetedCaptureToggle", Text = "PAUSE CAPTURE"',SRC)
-        self.assertIn('Name = "TargetedRestartToggle", Text = "RESTART CAPTURE"',SRC)
-        self.assertIn('WORKFLOW_HELPERS.pauseTargetedCaptureSession',SRC)
-        self.assertIn('WORKFLOW_HELPERS.resumeTargetedCaptureSession',SRC)
-        self.assertIn('WORKFLOW_HELPERS.restartTargetedCaptureSession',SRC)
-        self.assertIn('targetedCaptureToggle.MouseButton1Click:Connect(function()',SRC)
-        self.assertIn('Targeted pause failed:',SRC)
-        self.assertIn('Targeted resume waiting:',SRC)
-        self.assertIn('Targeted restart waiting:',SRC)
+    def test_capture_and_automation_tabs_are_read_only_monitors(self):
+        self.assertIn('targetedCaptureToggle.Parent = nil',SRC)
+        self.assertIn('targetedRestartToggle.Parent = nil',SRC)
+        self.assertIn('autoEvidenceToggle.Parent = nil',SRC)
+        self.assertIn('workflowRecordToggle.Parent = nil',SRC)
+        self.assertIn('automationHint.Text = "Watch: "',SRC)
+        self.assertIn('targetedHint.Text = "Lifecycle: "',SRC)
+        self.assertIn('Evidence collected: entity ',SRC)
 
     def test_targeted_readiness_waiting_and_duplicate_prevention(self):
         self.assertIn('local function targetedCaptureReady()',SRC)
@@ -265,15 +268,16 @@ class InspectorUITests(unittest.TestCase):
         self.assertIn('for _, connection in ipairs(watchConnections) do connection:Disconnect() end',SRC)
         self.assertIn('pcall(_G.LycolesStopTargetedCapture,"inspector-closed")',SRC)
 
-    def test_targeted_capture_automatic_lifecycle_is_enabled(self):
+    def test_targeted_capture_is_idle_until_explicit_inspection_start(self):
         self.assertIn('WORKFLOW_HELPERS.advanceTargetedCaptureLifecycle = function(reason)',SRC)
-        self.assertIn('setLifecycle("initializing",',SRC)
+        self.assertIn('refreshInspectionLifecycleUi("Inspection inactive - press START SCAN")',SRC)
+        self.assertIn('pushRuntimeStage("startup-idle", "awaiting-explicit-start")',SRC)
+        self.assertNotIn('if inspect("startup-baseline") then',SRC)
         self.assertIn('setLifecycle("waiting-for-readiness",',SRC)
         self.assertIn('setLifecycle("capturing",',SRC)
         self.assertIn('setLifecycle("exporting",',SRC)
         self.assertIn('setLifecycle("continuing",',SRC)
         self.assertIn('WORKFLOW_HELPERS.advanceTargetedCaptureLifecycle("heartbeat")',SRC)
-        self.assertIn('WORKFLOW_HELPERS.advanceTargetedCaptureLifecycle("startup")',SRC)
         self.assertIn('if lifecycleState.pausedByUser then',SRC)
 
     def test_targeted_export_continuity_and_duplicate_suppression(self):
@@ -708,7 +712,9 @@ class InspectorUITests(unittest.TestCase):
         self.assertIn('failExport("delivery", "complete-delivery-unavailable"', SRC)
         self.assertIn('downloadAiReport.MouseButton1Click:Connect(function()', SRC)
         self.assertIn('copyAiReportLink.MouseButton1Click:Connect(function()', SRC)
-        self.assertIn('refreshAiReportControls("startup")', SRC)
+        self.assertIn('refreshAiReportControls("startup-idle")', SRC)
+        self.assertIn('downloadAiReport.MouseButton1Click:Connect(function()', SRC)
+        self.assertIn('copyAiReportLink.Parent = nil', SRC)
 
 
     def test_ai_report_package_structure_and_evidence_disclaimer_exist(self):

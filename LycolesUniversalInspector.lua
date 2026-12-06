@@ -27,7 +27,13 @@ local uploadGeneration = 0
 local pendingAcknowledged = {}
 local uploadState = {
     attempted=false,status="not-attempted",acknowledgedParts=0,
-    expectedParts=0,lastError=nil
+    expectedParts=0,lastError=nil,dynamicInstanceOrdinal=0,
+    inspectionActive=false,observationConnections={},autoSchedulerStarted=false,
+    observationGeneration=0,
+    queueDiagnostics={
+        changeQueueDropped=0,watchQueueDropped=0,
+        evidenceLossPossible=false,lastOverflowReason=nil,lastOverflowAt=nil,
+    },
 }
 local function uploadAttemptStage()
     if uploadState.status=="configuration-error" then
@@ -70,6 +76,7 @@ local function uploadSnapshot(phase)
     table.sort(digests,function(a,b) return a.partIndex < b.partIndex end)
     return {
         reportGenerated = pendingParts ~= nil or uploadState.expectedParts > 0,
+        inspectionActive = uploadState.inspectionActive == true,
         manifestSnapshotPhase = phase,
         uploadAttempted = uploadState.attempted,
         uploadAttemptStatus = uploadAttemptStage(),
@@ -93,6 +100,8 @@ local LIMITS = {
     scanYieldBudgetSeconds = 0.012,
     watchIntervalSeconds = 30,
     watchBatchSize = 1500,
+    maxPendingChangeQueue = 3000,
+    maxPendingWatchQueue = 3000,
     maxStateSnapshotCandidates = 1000,
     maxInteractionHistory = 180,
     maxPendingActions = 24,
@@ -264,12 +273,28 @@ local workflowRecording = {
     source=nil,automatic=false
 }
 local workflowRecordingStats = {started=0,stopped=0,durationExpired=0,capacityReached=0,
+
     recordedEvents=0,lastRecordedEventCount=0,lastStopReason=nil,
     automaticStarts=0,manualStarts=0}
 local refreshWorkflowRecorder = nil
 local refreshEvidenceControls = nil
 local scanGeneration = 0
 local WORKFLOW_HELPERS = {}
+
+
+WORKFLOW_HELPERS.addObservationConnection = function(connection)
+    if connection then
+        uploadState.observationConnections[#uploadState.observationConnections+1] = connection
+    end
+    return connection
+end
+WORKFLOW_HELPERS.disconnectObservationConnections = function()
+    local connections = uploadState.observationConnections
+    uploadState.observationConnections = {}
+    for _, connection in ipairs(connections) do
+        pcall(function() connection:Disconnect() end)
+    end
+end
 
 -- RUNTIME_DIAGNOSTICS_BEGIN
 local runtimeDiagnostics = {
@@ -428,6 +453,7 @@ local observerStats = {
     inputGestureLikelyCameraMovements=0,inputGestureLikelyGameplayInteractions=0,
     clickCaptureFailureStageCounts={},clickCaptureFailureReasonCounts={},
     clickCaptureFailureSamples={},clickCaptureComponentFailureSamples={},
+    guiSignalCacheBuilds=0,guiSignalCacheHits=0,guiSignalCacheInvalidations=0,
     clickLinkMissReasonCounts={},clickLinkMissSamples={},
     scanInvocationCount=0,scanRequestType="startup-baseline"
 }
@@ -1451,6 +1477,9 @@ function themeApply()
     if THEME_STATUS_LABEL and THEME_STATUS_LABEL.Parent then
         THEME_STATUS_LABEL.TextColor3 = palette.textSecondary
     end
+    if type(refreshInspectionLifecycleUi)=="function" then
+        refreshInspectionLifecycleUi()
+    end
 end
 
 function themeApplyPreset(presetName)
@@ -1615,7 +1644,7 @@ settingsTab = create("TextButton", {
     TextTruncate = Enum.TextTruncate.AtEnd
 }, panel)
 generatedScriptTab = create("TextButton", {
-    Name = "GeneratedScriptTab", Text = "Generated",
+    Name = "GeneratorTab", Text = "Generator",
     Size = UDim2.fromOffset(94, 28), Position = UDim2.fromOffset(400, 52),
     BackgroundColor3 = Color3.fromRGB(95, 95, 95),
     TextColor3 = Color3.new(1, 1, 1), TextSize = 11, ZIndex = 6,
@@ -1768,26 +1797,78 @@ local queueLabel = create("TextLabel", {
     TextXAlignment = Enum.TextXAlignment.Left
 }, panel)
 
+enforceEvidenceQueueBounds = function(reason)
+    local diagnostics=uploadState.queueDiagnostics
+    while changeCount>LIMITS.maxPendingChangeQueue do
+        table.remove(changeQueue,1)
+        changeCount=changeCount-1
+        diagnostics.changeQueueDropped=diagnostics.changeQueueDropped+1
+        diagnostics.evidenceLossPossible=true
+        diagnostics.lastOverflowReason=tostring(reason or "change-queue-capacity")
+        diagnostics.lastOverflowAt=os.date("!%Y-%m-%dT%H:%M:%SZ")
+    end
+    while watchCount>LIMITS.maxPendingWatchQueue do
+        local removedPath=nil
+        for path,_ in pairs(watchQueue) do removedPath=path break end
+        if not removedPath then watchCount=0 break end
+        watchQueue[removedPath]=nil
+        watchSeen[removedPath]=nil
+        watchCount=watchCount-1
+        diagnostics.watchQueueDropped=diagnostics.watchQueueDropped+1
+        diagnostics.evidenceLossPossible=true
+        diagnostics.lastOverflowReason=tostring(reason or "watch-queue-capacity")
+        diagnostics.lastOverflowAt=os.date("!%Y-%m-%dT%H:%M:%SZ")
+    end
+end
+
 local function refreshQueue()
+    enforceEvidenceQueueBounds("queue-refresh")
+    local diagnostics=uploadState.queueDiagnostics
     queueLabel.Text = "New: " .. watchCount .. " | Changed: " .. changeCount
         .. " | Sent: " .. (watchUploaded + changeUploaded)
         .. " | Skipped: " .. watchSkippedCharacters
+        .. " | Dropped: " .. tostring(diagnostics.changeQueueDropped+diagnostics.watchQueueDropped)
 end
 
-local output = create("TextBox", {
-    Text = "",
+local output = create("ScrollingFrame", {
+    Name = "InspectionOutputViewport",
     Size = UDim2.fromOffset(360, 164),
     Position = UDim2.fromOffset(12, 164),
     BackgroundColor3 = Color3.fromRGB(35, 35, 35),
+    BorderSizePixel = 0,
+    CanvasSize = UDim2.fromOffset(0, 0),
+    AutomaticCanvasSize = Enum.AutomaticSize.Y,
+    ScrollingDirection = Enum.ScrollingDirection.Y,
+    ScrollBarThickness = 6,
+    Active = true,
+    ClipsDescendants = true,
+}, panel)
+outputText = create("TextLabel", {
+    Name = "InspectionOutputText",
+    Text = "",
+    Size = UDim2.new(1, -12, 0, 0),
+    AutomaticSize = Enum.AutomaticSize.Y,
+    BackgroundTransparency = 1,
     TextColor3 = Color3.new(1, 1, 1),
     TextSize = 12,
     Font = Enum.Font.Code,
-    MultiLine = true,
-    TextWrapped = false,
-    TextEditable = false,
+    TextWrapped = true,
     TextXAlignment = Enum.TextXAlignment.Left,
-    TextYAlignment = Enum.TextYAlignment.Top
-}, panel)
+    TextYAlignment = Enum.TextYAlignment.Top,
+    ClipsDescendants = true,
+}, output)
+setOutputText = function(text)
+    local atBottom = output.CanvasPosition.Y + output.AbsoluteSize.Y
+        >= output.CanvasSize.Y.Offset - 12
+    outputText.Text = tostring(text or "")
+    if atBottom then
+        task.defer(function()
+            if output.Parent then
+                output.CanvasPosition = Vector2.new(0, math.max(0, output.CanvasSize.Y.Offset - output.AbsoluteSize.Y))
+            end
+        end)
+    end
+end
 
 local config = create("Frame", {
     Name = "Delivery",
@@ -1902,60 +1983,51 @@ local generatedCodeOutput = create("TextBox", {
     TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 8
 }, generatedScriptPane)
 scan.Parent = inspectorPane
-copy.Parent = inspectorPane
-save.Parent = inspectorPane
 downloadAiReport.Parent = inspectorPane
-close.Parent = inspectorPane
 status.Parent = inspectorPane
 queueLabel.Parent = inspectorPane
 output.Parent = inspectorPane
-config.Parent = inspectorPane
-watchToggle.Parent = automationPane
-interactionToggle.Parent = automationPane
+-- Delivery and generation controls remain wired internally for fallback compatibility,
+-- but are intentionally not parented into the simplified Inspector tab.
+copy.Parent = nil
+save.Parent = nil
+close.Parent = nil
+config.Parent = nil
+send.Parent = nil
+automatic.Parent = nil
+copyAiReportLink.Parent = nil
+watchToggle.Parent = nil
+interactionToggle.Parent = nil
 
-scan.Size = UDim2.fromOffset(80, 38)
-copy.Size = UDim2.fromOffset(80, 38)
-save.Size = UDim2.fromOffset(80, 38)
-downloadAiReport.Size = UDim2.fromOffset(130, 38)
-close.Size = UDim2.fromOffset(88, 38)
+scan.Text = "START SCAN"
+scan.BackgroundColor3 = Color3.fromRGB(55, 125, 75)
+scan.Size = UDim2.fromOffset(236, 38)
+
+refreshInspectionLifecycleUi = function(message)
+    local active = uploadState.inspectionActive == true
+    scan.Text = active and "STOP SCAN" or "START SCAN"
+    scan.BackgroundColor3 = active
+        and Color3.fromRGB(150, 58, 58)
+        or Color3.fromRGB(55, 125, 75)
+    if message then status.Text = tostring(message) end
+end
+
+downloadAiReport.Size = UDim2.fromOffset(236, 38)
 scan.Position = UDim2.fromOffset(8, 8)
-copy.Position = UDim2.fromOffset(92, 8)
-save.Position = UDim2.fromOffset(176, 8)
-downloadAiReport.Position = UDim2.fromOffset(260, 8)
-close.Position = UDim2.fromOffset(394, 8)
+downloadAiReport.Position = UDim2.fromOffset(254, 8)
 status.Size = UDim2.fromOffset(474, 50)
-status.Position = UDim2.fromOffset(8, 44)
+status.Position = UDim2.fromOffset(8, 52)
 queueLabel.Size = UDim2.fromOffset(474, 18)
-queueLabel.Position = UDim2.fromOffset(8, 96)
-output.Size = UDim2.fromOffset(474, 84)
-output.Position = UDim2.fromOffset(8, 118)
-config.Size = UDim2.fromOffset(474, 144)
-config.Position = UDim2.fromOffset(8, 208)
-url.Size = UDim2.fromOffset(446, 30)
-url.Position = UDim2.fromOffset(14, 8)
-send.Size = UDim2.fromOffset(214, 40)
-send.Position = UDim2.fromOffset(14, 52)
-automatic.Size = UDim2.fromOffset(226, 40)
-automatic.Position = UDim2.fromOffset(234, 52)
-copyAiReportLink.Size = UDim2.fromOffset(146, 40)
-copyAiReportLink.Position = UDim2.fromOffset(314, 98)
-watchToggle.Size = UDim2.fromOffset(220, 30)
+queueLabel.Position = UDim2.fromOffset(8, 104)
+output.Size = UDim2.fromOffset(474, 180)
+output.Position = UDim2.fromOffset(8, 126)
+inspectorPane.CanvasSize = UDim2.fromOffset(0, 320)
 
 scan.ZIndex = 4
-copy.ZIndex = 4
-save.ZIndex = 4
 downloadAiReport.ZIndex = 4
-close.ZIndex = 4
 status.ZIndex = 4
 queueLabel.ZIndex = 4
 output.ZIndex = 4
-config.ZIndex = 4
-url.ZIndex = 4
-send.ZIndex = 4
-automatic.ZIndex = 4
-copyAiReportLink.ZIndex = 4
-watchToggle.ZIndex = 4
-interactionToggle.ZIndex = 4
 
 watchToggle.Position = UDim2.fromOffset(8, 8)
 interactionToggle.Size = UDim2.fromOffset(220, 30)
@@ -3944,6 +4016,9 @@ end
 
 _G.LycolesInspectorClose = function()
     stopWorkflowRecording("inspector-closed")
+    uploadState.inspectionActive=false
+    uploadState.observationGeneration=uploadState.observationGeneration+1
+    WORKFLOW_HELPERS.disconnectObservationConnections()
     if type(_G.LycolesStopTargetedCapture)=="function" then
         pcall(_G.LycolesStopTargetedCapture,"inspector-closed")
     end
@@ -7201,7 +7276,9 @@ local function watchEntry(obj, root, label)
     elseif obj:IsA("GuiBase2d") or obj:IsA("GuiObject") then
         category = "interface"
     end
-    local entry = {path = path:sub(1, 400), class = obj.ClassName, category = category, scanOrdinal = nextInstanceId}
+    uploadState.dynamicInstanceOrdinal=uploadState.dynamicInstanceOrdinal+1
+    local entry = {path = path:sub(1, 400), class = obj.ClassName, category = category,
+        scanOrdinal = uploadState.dynamicInstanceOrdinal}
     if obj:IsA("BasePart") then
         entry.position, entry.size = watchVec(obj.Position), watchVec(obj.Size)
     elseif obj:IsA("Model") then
@@ -7272,7 +7349,7 @@ local function observeObject(obj, root, label)
             category = "state-change", property = property, value = value
         }
     end)
-    table.insert(watchConnections, connection)
+    WORKFLOW_HELPERS.addObservationConnection( connection)
 end
 
 -- Passive observation only: records controls the user activates normally while enabled.
@@ -7592,13 +7669,23 @@ local function captureGuiSignals(tokenSet, maxSignals)
     local signals = {}
     local playerGui = player and player:FindFirstChildOfClass("PlayerGui")
     if not playerGui then return signals end
-    local descendants = playerGui:GetDescendants()
-    local scanned = 0
-    for _, obj in ipairs(descendants) do
-        scanned = scanned + 1
-        if scanned > 700 then break end
-        local isText = obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox")
-        if isText then
+    local cache = spatialZoneContextCache.guiSignalCache
+    if not cache or cache.gui ~= playerGui then
+        cache = {gui=playerGui, objects={}}
+        local descendants = playerGui:GetDescendants()
+        for index, obj in ipairs(descendants) do
+            if index > 700 then break end
+            if obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
+                cache.objects[#cache.objects+1] = obj
+            end
+        end
+        spatialZoneContextCache.guiSignalCache = cache
+        observerStats.guiSignalCacheBuilds = observerStats.guiSignalCacheBuilds + 1
+    else
+        observerStats.guiSignalCacheHits = observerStats.guiSignalCacheHits + 1
+    end
+    for _, obj in ipairs(cache.objects) do
+        if obj.Parent and obj:IsDescendantOf(playerGui) then
             local ok, text = pcall(function() return obj.Text end)
             if ok and type(text) == "string" and #text > 0 then
                 local lower = (obj.Name .. " " .. text):lower()
@@ -7652,11 +7739,20 @@ local function snapshotCharacterEntities(session)
         local humanoid = character and character:FindFirstChildOfClass("Humanoid") or nil
         local root = character and character:FindFirstChild("HumanoidRootPart") or nil
         local teamName = other.Team and other.Team.Name or nil
+        local pseudonym = session.stats.entityPseudonyms[other]
+        if not pseudonym then
+            if other == player then
+                pseudonym = "local-player"
+            else
+                session.stats.nextEntityPseudonym = session.stats.nextEntityPseudonym + 1
+                pseudonym = "entity-" .. tostring(session.stats.nextEntityPseudonym)
+            end
+            session.stats.entityPseudonyms[other] = pseudonym
+        end
         local entry = {
             observedAt = utcNowIso(),
             sessionElapsedSeconds = sessionElapsed(os.clock()),
-            player = other.Name,
-            userId = other.UserId,
+            player = pseudonym,
             isLocalPlayer = other == player,
             team = teamName,
             hasCharacter = character ~= nil,
@@ -7672,7 +7768,7 @@ local function snapshotCharacterEntities(session)
             local okDebug, debugId = pcall(function() return character:GetDebugId() end)
             characterToken = okDebug and tostring(debugId) or tostring(character)
         end
-        local key = tostring(other.UserId) .. "|" .. tostring(teamName or "none") .. "|" .. characterToken
+        local key = tostring(other) .. "|" .. tostring(teamName or "none") .. "|" .. characterToken
         if not session.stats.entitySeen[key] then
             session.stats.entitySeen[key] = true
             events[#events + 1] = {
@@ -7901,11 +7997,14 @@ WORKFLOW_HELPERS.startTargetedCaptureSession = function(options)
             lastLoadoutSignature = nil,
             lastMatchSignals = {},
             entitySeen = {},
+            entityPseudonyms = {},
+            nextEntityPseudonym = 0,
         },
         collectionLimitations = {
             "Client-visible observations only",
             "No server-authoritative state access",
             "No remote invocation or synthetic gameplay outcomes",
+            "Player names and UserIds are replaced with report-local pseudonyms in targeted entity evidence",
         },
     }
     targetedCaptureLastTick = 0
@@ -9049,7 +9148,7 @@ local function observeInteractionObject(obj, root, label)
             end)
         end)
         if ok then
-            table.insert(watchConnections,preConnection)
+            WORKFLOW_HELPERS.addObservationConnection(preConnection)
             observerStats.preActivationListenersAttached=
                 observerStats.preActivationListenersAttached+1
         else observerStats.bindingErrors=observerStats.bindingErrors+1 end
@@ -9410,7 +9509,7 @@ local function observeInteractionObject(obj, root, label)
             end)
         end
     end)
-    table.insert(watchConnections, connection)
+    WORKFLOW_HELPERS.addObservationConnection( connection)
 end
 
 WORKFLOW_HELPERS.inputThrottleAllowed = function(key,minInterval)
@@ -10353,7 +10452,7 @@ WORKFLOW_HELPERS.observeUniversalInputObject = function(obj,root,label)
                     "equip",toolMetadata("equipped"),feature,obj)
             end)
         end)
-        if okEquip then table.insert(watchConnections,connEquip) else observerStats.bindingErrors=observerStats.bindingErrors+1 end
+        if okEquip then WORKFLOW_HELPERS.addObservationConnection(connEquip) else observerStats.bindingErrors=observerStats.bindingErrors+1 end
         local okUnequip,connUnequip=pcall(function()
             return obj.Unequipped:Connect(function()
                 if not alive or not interactionObserveEnabled then return end
@@ -10365,7 +10464,7 @@ WORKFLOW_HELPERS.observeUniversalInputObject = function(obj,root,label)
                     "unequip",toolMetadata("unequipped"),feature,obj)
             end)
         end)
-        if okUnequip then table.insert(watchConnections,connUnequip) else observerStats.bindingErrors=observerStats.bindingErrors+1 end
+        if okUnequip then WORKFLOW_HELPERS.addObservationConnection(connUnequip) else observerStats.bindingErrors=observerStats.bindingErrors+1 end
     elseif obj:IsA("Humanoid") then
         local character=player.Character
         local localHumanoid=character and character:FindFirstChildOfClass("Humanoid")
@@ -10387,7 +10486,7 @@ WORKFLOW_HELPERS.observeUniversalInputObject = function(obj,root,label)
                     "movement",obj)
             end)
         end)
-        if okRun then table.insert(watchConnections,runConn) else observerStats.bindingErrors=observerStats.bindingErrors+1 end
+        if okRun then WORKFLOW_HELPERS.addObservationConnection(runConn) else observerStats.bindingErrors=observerStats.bindingErrors+1 end
         local okJump,jumpConn=pcall(function()
             return obj.Jumping:Connect(function(active)
                 if not alive or not interactionObserveEnabled or not active then return end
@@ -10399,7 +10498,7 @@ WORKFLOW_HELPERS.observeUniversalInputObject = function(obj,root,label)
                     "movement",obj)
             end)
         end)
-        if okJump then table.insert(watchConnections,jumpConn) else observerStats.bindingErrors=observerStats.bindingErrors+1 end
+        if okJump then WORKFLOW_HELPERS.addObservationConnection(jumpConn) else observerStats.bindingErrors=observerStats.bindingErrors+1 end
         local okAnim,animConn=pcall(function()
             return obj.AnimationPlayed:Connect(function(track)
                 if not alive or not interactionObserveEnabled then return end
@@ -10416,7 +10515,7 @@ WORKFLOW_HELPERS.observeUniversalInputObject = function(obj,root,label)
                         equippedTools=snapshot.names},feature,obj)
             end)
         end)
-        if okAnim then table.insert(watchConnections,animConn) else observerStats.bindingErrors=observerStats.bindingErrors+1 end
+        if okAnim then WORKFLOW_HELPERS.addObservationConnection(animConn) else observerStats.bindingErrors=observerStats.bindingErrors+1 end
     end
 end
 
@@ -10424,8 +10523,9 @@ WORKFLOW_HELPERS.startUniversalInputObservation = function()
     if observerStats.inputBindingReady then return end
     observerStats.inputBindingReady=true
     WORKFLOW_HELPERS.setObservationPhase("idle","input-observation-started",os.clock())
-    table.insert(watchConnections,game:GetService("RunService").Heartbeat:Connect(function()
+    WORKFLOW_HELPERS.addObservationConnection(game:GetService("RunService").Heartbeat:Connect(function()
         if not alive then return end
+        enforceEvidenceQueueBounds("heartbeat")
         local heartbeatClock=os.clock()
         capturePlayerPositionSample("heartbeat-adaptive",false)
         sampleActivePointerGestureCameraHeading(heartbeatClock,"gesture-heartbeat")
@@ -10536,7 +10636,7 @@ WORKFLOW_HELPERS.startUniversalInputObservation = function()
             userInputState=tostring(input.UserInputState),source="UserInputService.InputBegan"
         },feature,nil)
     end)
-    table.insert(watchConnections,beganConnection)
+    WORKFLOW_HELPERS.addObservationConnection(beganConnection)
 
     local endedConnection=UserInputService.InputEnded:Connect(function(input)
         local inputName=tostring(input.UserInputType and input.UserInputType.Name or "")
@@ -10545,7 +10645,7 @@ WORKFLOW_HELPERS.startUniversalInputObservation = function()
         end
         inputObserverState.buttonsDown[inputName]=nil
     end)
-    table.insert(watchConnections,endedConnection)
+    WORKFLOW_HELPERS.addObservationConnection(endedConnection)
 
     local changedConnection=UserInputService.InputChanged:Connect(function(input)
         if not alive or not interactionObserveEnabled then return end
@@ -10576,7 +10676,7 @@ WORKFLOW_HELPERS.startUniversalInputObservation = function()
                 source="UserInputService.InputChanged"
             },feature,nil)
     end)
-    table.insert(watchConnections,changedConnection)
+    WORKFLOW_HELPERS.addObservationConnection(changedConnection)
 end
 
 WORKFLOW_HELPERS.observeInteractionObject = observeInteractionObject
@@ -10717,19 +10817,30 @@ local function startWatching()
         {root = game:GetService("Teams"), label = "Teams"},
         {root = game:GetService("SoundService"), label = "SoundService"}
     }
+    local playerGui = player:FindFirstChildOfClass("PlayerGui")
+    if playerGui then
+        local function invalidateGuiSignalCache()
+            if spatialZoneContextCache.guiSignalCache then
+                spatialZoneContextCache.guiSignalCache = nil
+                observerStats.guiSignalCacheInvalidations = observerStats.guiSignalCacheInvalidations + 1
+            end
+        end
+        WORKFLOW_HELPERS.addObservationConnection( playerGui.DescendantAdded:Connect(invalidateGuiSignalCache))
+        WORKFLOW_HELPERS.addObservationConnection( playerGui.DescendantRemoving:Connect(invalidateGuiSignalCache))
+    end
     if player.Character then
         spatialCharacterGeneration = spatialCharacterGeneration + 1
         spatialStats.respawnGenerations = spatialCharacterGeneration
         capturePlayerPositionSample("watch-start-character",true)
     end
-    table.insert(watchConnections, player.CharacterRemoving:Connect(function()
+    WORKFLOW_HELPERS.addObservationConnection( player.CharacterRemoving:Connect(function()
         if not alive then return end
         capturePlayerPositionSample("character-removing",true)
         spatialLastValidSample = nil
     end))
     for _, spec in ipairs(roots) do
         if spec.root then
-            table.insert(watchConnections, spec.root.DescendantAdded:Connect(function(obj)
+            WORKFLOW_HELPERS.addObservationConnection( spec.root.DescendantAdded:Connect(function(obj)
                 if not alive or not watchEnabled then return end
                 task.defer(function()
                     if not alive or not watchEnabled then return end
@@ -10772,7 +10883,7 @@ local function startWatching()
         end
     end
     -- Rebind the local-character observer after respawns without rescanning other players.
-    table.insert(watchConnections, player.CharacterAdded:Connect(function(character)
+    WORKFLOW_HELPERS.addObservationConnection( player.CharacterAdded:Connect(function(character)
         if not alive then return end
         spatialCharacterGeneration = spatialCharacterGeneration + 1
         spatialStats.respawnGenerations = spatialCharacterGeneration
@@ -10806,19 +10917,26 @@ local function startWatching()
                     end
                 end)
             end)
-            table.insert(watchConnections, connection)
+            WORKFLOW_HELPERS.addObservationConnection( connection)
         end)
     end))
 
     WORKFLOW_HELPERS.startUniversalInputObservation()
 
+    local observationGeneration=uploadState.observationGeneration
+    uploadState.autoSchedulerStarted=true
     task.spawn(function()
-        while alive do
+        while alive and uploadState.inspectionActive
+            and observationGeneration==uploadState.observationGeneration do
             task.wait(LIMITS.watchIntervalSeconds)
-            if alive then
+            if alive and uploadState.inspectionActive
+                and observationGeneration==uploadState.observationGeneration then
                 refreshQueue()
                 flushWatch()
             end
+        end
+        if observationGeneration==uploadState.observationGeneration then
+            uploadState.autoSchedulerStarted=false
         end
     end)
 end
@@ -10944,8 +11062,13 @@ end
 
 local function inspect(requestType, featureRequest)
     pushRuntimeStage("scan-requested", tostring(requestType or "manual"))
+    if not uploadState.inspectionActive then
+        status.Text = "Inspection inactive; press START SCAN"
+        pushRuntimeFailure("scan-requested", "inspection-inactive")
+        return false
+    end
     if running or uploading then
-        status.Text = "Wait for current scan/upload or press SCAN to cancel"
+        status.Text = "Inspection is active; press STOP SCAN before restarting"
         pushRuntimeFailure("scan-requested", "already-running-or-uploading")
         return false
     end
@@ -11489,6 +11612,17 @@ local function inspect(requestType, featureRequest)
                 bindingErrors=observerStats.bindingErrors, sweepCompleted=observerStats.sweepCompleted,
                 sweepScanned=observerStats.sweepScanned, lastEventPath=observerStats.lastEventPath,
                 pendingObservationEvents=pendingObservationEvents,
+                queueRetention={
+                    maxPendingChangeQueue=LIMITS.maxPendingChangeQueue,
+                    maxPendingWatchQueue=LIMITS.maxPendingWatchQueue,
+                    changeQueuePending=changeCount,
+                    watchQueuePending=watchCount,
+                    changeQueueDropped=uploadState.queueDiagnostics.changeQueueDropped,
+                    watchQueueDropped=uploadState.queueDiagnostics.watchQueueDropped,
+                    evidenceLossPossible=uploadState.queueDiagnostics.evidenceLossPossible,
+                    lastOverflowReason=uploadState.queueDiagnostics.lastOverflowReason,
+                    lastOverflowAt=uploadState.queueDiagnostics.lastOverflowAt,
+                },
                 observationWindowsExpected=interactionEventCount*#OBSERVATION_WINDOWS,
                 observationWindowsCompleted=workflowStats.multiWindowSamples,
                 observationWindowsFailed=workflowStats.observationFailures,
@@ -11498,7 +11632,8 @@ local function inspect(requestType, featureRequest)
                 evidenceLossPossible=pendingObservationEvents>0
                     or workflowStats.observationFailures>0
                     or observerStats.preActivationCaptureFailures>0
-                    or observerStats.callbackBaselinesUsed>0,
+                    or observerStats.callbackBaselinesUsed>0
+                    or uploadState.queueDiagnostics.evidenceLossPossible,
                 cumulativeChangeEvents=changeCount, totalInteractionEvents=interactionEventCount,
                 attributedEvents=attributedInteractionCount, unattributedEvents=unattributedInteractionCount,
                 recentInteractions=interactionHistory, interactionHistoryLimit=LIMITS.maxInteractionHistory,
@@ -11631,6 +11766,9 @@ local function inspect(requestType, featureRequest)
                     inputGestureLikelyGameplayInteractions=observerStats.inputGestureLikelyGameplayInteractions,
                     gestureIntentSummary=gestureIntentSummary,
                     callbacksPeakPerSecond=observerStats.callbacksPeakPerSecond,
+                    guiSignalCacheBuilds=observerStats.guiSignalCacheBuilds,
+                    guiSignalCacheHits=observerStats.guiSignalCacheHits,
+                    guiSignalCacheInvalidations=observerStats.guiSignalCacheInvalidations,
                     phase=inputObserverState.phase,
                     phaseReason=inputObserverState.phaseReason,
                     phaseTransitions=inputObserverState.phaseTransitions,
@@ -11706,6 +11844,7 @@ local function inspect(requestType, featureRequest)
                 coveragePolicy=profile.recordingPolicy,
                 automaticRescans=autoEvidenceRescans, lastFailure=autoEvidenceLastFailure,
                 capturedInteractionCount=interactionEventCount,
+                queueRetention=uploadState.queueDiagnostics,
                 indexIntegrityWarning="Use receiver GET /reports/READ_KEY/SCAN_ID/integrity to verify object indexing",
                 limitations={"Read-only client observation","No script source or server authority","No proof of replayable gameplay actions"}
             }
@@ -11744,6 +11883,10 @@ local function inspect(requestType, featureRequest)
                     "Sibling value context is hierarchy evidence, not a verified gameplay formula"
                 }
             }
+            if uploadState.queueDiagnostics.evidenceLossPossible then
+                report.diagnostics.knownLimitations[#report.diagnostics.knownLimitations+1] =
+                    "Bounded dynamic observation queues evicted records; queueRetention reports dropped counts and canonical evidence may be incomplete for the evicted interval"
+            end
 
             pushRuntimeStage("report-built", tostring(#report.objects))
             return report
@@ -11830,32 +11973,32 @@ local function inspect(requestType, featureRequest)
                 .. tostring(overflowEvents) .. "; fragments " .. tostring(fragmentedRecordCount)
                 .. "/" .. tostring(fragmentedRecordTotalFragments)
                 .. "; upload " .. uploadAttemptStage()
-            output.Text =
+            setOutputText(
                 "Game: " .. tostring(result.gameName or "Unknown")
-                .. "\\nPlaceId: " .. tostring(result.placeId)
-                .. "\\nScan ID: " .. tostring(resultData.scanId)
-                .. "\\nScan profile: " .. tostring(result.scanStats and result.scanStats.profile or activeScanProfileId)
-                .. "\\nEntries: " .. #result.objects
-                .. "\\nRemotes: "
+                .. "\nPlaceId: " .. tostring(result.placeId)
+                .. "\nScan ID: " .. tostring(resultData.scanId)
+                .. "\nScan profile: " .. tostring(result.scanStats and result.scanStats.profile or activeScanProfileId)
+                .. "\nEntries: " .. #result.objects
+                .. "\nRemotes: "
                 .. tostring(result.counts.RemoteEvent or 0) .. " events, "
                 .. tostring(result.counts.RemoteFunction or 0) .. " functions"
-                .. "\\nParts: " .. #pendingParts
-                .. "\\nRoots: " .. tostring(plannedRootCount)
-                .. "\\nSnapshot stage: " .. (result.diagnostics.complete and "complete" or "partial")
-                .. "\\nPackaging stage: prepared " .. #pendingParts .. " numbered parts"
-                .. "\\nPackaging metrics: summary " .. tostring(summaryBytes) .. "/" .. tostring(maxAllowedBytes)
+                .. "\nParts: " .. #pendingParts
+                .. "\nRoots: " .. tostring(plannedRootCount)
+                .. "\nSnapshot stage: " .. (result.diagnostics.complete and "complete" or "partial")
+                .. "\nPackaging stage: prepared " .. #pendingParts .. " numbered parts"
+                .. "\nPackaging metrics: summary " .. tostring(summaryBytes) .. "/" .. tostring(maxAllowedBytes)
                 .. " bytes; largest part " .. tostring(largestPartBytes) .. " bytes"
                 .. "; overflow events " .. tostring(overflowEvents)
                 .. "; fragmented records " .. tostring(fragmentedRecordCount)
                 .. "/" .. tostring(fragmentedRecordTotalFragments)
-                .. "\\nUpload stage: " .. uploadAttemptStage()
-                .. "\\nInteraction observer: " .. (interactionObserveEnabled and "ON" or "OFF")
-                .. "\\nObserver callbacks: " .. tostring(observerStats.callbacksFired)
-                .. "\\nObserver sweep: " .. (observerStats.sweepCompleted and "COMPLETE" or "NOT COMPLETE")
-                .. "\\nObserver activations: " .. tostring(observerStats.activationCount)
-                .. "\\nScan type: " .. tostring(observerStats.scanRequestType)
-                .. "\\nObserver ready: " .. tostring(interactionObserveEnabled and observerStats.sweepCompleted)
-                .. "\\nGeneration handoff: finish button available for snapshot transfer"
+                .. "\nUpload stage: " .. uploadAttemptStage()
+                .. "\nInteraction observer: " .. (interactionObserveEnabled and "ON" or "OFF")
+                .. "\nObserver callbacks: " .. tostring(observerStats.callbacksFired)
+                .. "\nObserver sweep: " .. (observerStats.sweepCompleted and "COMPLETE" or "NOT COMPLETE")
+                .. "\nObserver activations: " .. tostring(observerStats.activationCount)
+                .. "\nScan type: " .. tostring(observerStats.scanRequestType)
+                .. "\nObserver ready: " .. tostring(interactionObserveEnabled and observerStats.sweepCompleted)
+                .. "\nGeneration handoff: finish button available for snapshot transfer")
             refreshGeneratedHandoff("Scan complete")
             if autoSend and validEndpoint(endpoint) then
                 pushRuntimeStage("transmitting", "auto-send")
@@ -11868,7 +12011,138 @@ local function inspect(requestType, featureRequest)
             pushRuntimeFailure("packaging", tostring(resultData))
         end
         running = false
+        refreshInspectionLifecycleUi()
     end)
+    return true
+end
+
+
+startInspectionSession = function()
+    if uploadState.inspectionActive or running or uploading then
+        status.Text = "Inspection already active; press STOP SCAN to end it"
+        return false
+    end
+    uploadState.inspectionActive = true
+    uploadState.observationGeneration = uploadState.observationGeneration + 1
+    uploadState.autoSchedulerStarted = false
+    for key,value in pairs(observerStats) do
+        if type(value)=="number" then observerStats[key]=0
+        elseif type(value)=="boolean" then observerStats[key]=false
+        elseif type(value)=="table" then observerStats[key]={}
+        else observerStats[key]=nil end
+    end
+    for key,value in pairs(workflowStats) do
+        if type(value)=="number" then workflowStats[key]=0 end
+    end
+    for key,value in pairs(workflowRecordingStats) do
+        if type(value)=="number" then workflowRecordingStats[key]=0
+        elseif type(value)=="boolean" then workflowRecordingStats[key]=false
+        else workflowRecordingStats[key]=nil end
+    end
+    for key,value in pairs(spatialStats) do
+        if type(value)=="number" then spatialStats[key]=0
+        elseif type(value)=="boolean" then spatialStats[key]=false
+        else spatialStats[key]=nil end
+    end
+    sessionId = HttpService:GenerateGUID(false)
+    sessionStartedClock = os.clock()
+    snapshotId = nil
+    interactionHistory = {}
+    playerPositionHistory = {}
+    eventPositionSnapshots = {}
+    spatialLocationHistory = {}
+    cursorObservationHistory = {}
+    clickTargetObservations = {}
+    clickOutcomeRelationships = {}
+    inputGestureObservations = {}
+    characterOrientationSamples = {}
+    cameraOrientationSamples = {}
+    clickOutcomeById = {}
+    clickTargetById = {}
+    inputGestureById = {}
+    gestureByClickObservationId = {}
+    stateSnapshotCandidates = {}
+    stateSnapshotCandidateSeen = setmetatable({}, {__mode = "k"})
+    pendingActions = {}
+    pendingGuiReveals = {}
+    transactionEvidenceSeen = {}
+    transactionEvidenceCount = 0
+    spatialZoneContextCache = {updatedClock = 0, candidates = {}}
+    uploadState.dynamicInstanceOrdinal = 0
+    uploadState.queueDiagnostics={
+        changeQueueDropped=0,watchQueueDropped=0,
+        evidenceLossPossible=false,lastOverflowReason=nil,lastOverflowAt=nil,
+    }
+    interactionEventCount = 0
+    attributedInteractionCount = 0
+    unattributedInteractionCount = 0
+    observationSequence = 0
+    autoEvidenceLastSequence = 0
+    autoEvidenceLastInteraction = 0
+    autoEvidenceLastScan = 0
+    autoEvidenceRescans = 0
+    autoEvidenceLastFailure = nil
+    interactionObserved = setmetatable({}, {__mode = "k"})
+    universalInputObserved = setmetatable({}, {__mode = "k"})
+    inputObserverState.queue = {}
+    inputObserverState.queueHead = 1
+    inputObserverState.queueTail = 0
+    changeQueue = {}
+    changeCount = 0
+    watchQueue = {}
+    watchCount = 0
+    watchSeen = {}
+    pendingObservationEvents = 0
+    running = false
+    uploading = false
+    watchEnabled = true
+    interactionObserveEnabled = true
+    observerStats.inputBindingReady = false
+    observerStats.sweepCompleted = false
+    observerStats.lastSweepError = nil
+    pendingParts = nil
+    pendingManifest = nil
+    pendingAcknowledged = {}
+    last = nil
+    aiReportExportState.cachedPackage = nil
+    aiReportExportState.cachedPackageSignature = nil
+    WORKFLOW_HELPERS.disconnectObservationConnections()
+    startWatching()
+    observerStats.activationCount = observerStats.activationCount + 1
+    observerStats.lastEnabledAt = os.date("!%Y-%m-%dT%H:%M:%SZ")
+    task.spawn(function()
+        local ok, err = pcall(sweepInteractionControls)
+        if not ok then
+            observerStats.bindingErrors = observerStats.bindingErrors + 1
+            observerStats.lastSweepError = tostring(err):sub(1,250)
+            pushRuntimeFailure("observer-sweep", err)
+        end
+        refreshInteractionToggleUi()
+    end)
+    refreshInspectionLifecycleUi("Inspection active: starting initial scan")
+    inspect("manual-start")
+    return true
+end
+
+stopInspectionSession = function(reason)
+    if not uploadState.inspectionActive and not running then
+        refreshInspectionLifecycleUi("Inspection inactive")
+        return false
+    end
+    uploadState.inspectionActive = false
+    uploadState.observationGeneration = uploadState.observationGeneration + 1
+    uploadState.autoSchedulerStarted = false
+    scanGeneration = scanGeneration + 1
+    running = false
+    stopWorkflowRecording(reason or "inspection-stopped")
+    if type(_G.LycolesStopTargetedCapture) == "function" then
+        pcall(_G.LycolesStopTargetedCapture, reason or "inspection-stopped")
+    end
+    interactionObserveEnabled = false
+    observerStats.inputBindingReady = false
+    observerStats.sweepCompleted = false
+    WORKFLOW_HELPERS.disconnectObservationConnections()
+    refreshInspectionLifecycleUi("Inspection stopped; retained evidence preserved")
     return true
 end
 
@@ -12043,9 +12317,22 @@ targetedErrorLabel = create("TextLabel", {
     Name = "TargetedCaptureErrors", Text = "Capture errors: 0",
     Position = UDim2.fromOffset(8, 284), Size = UDim2.fromOffset(474, 48),
     BackgroundTransparency = 1, TextColor3 = Color3.fromRGB(205,215,220),
+
     TextSize = 12, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left,
     TextYAlignment = Enum.TextYAlignment.Top
 }, capturePane)
+
+-- Capture and Automation are read-only monitoring panes. Their historical
+-- control objects remain available internally for compatibility but are not visible.
+autoEvidenceToggle.Parent = nil
+workflowRecordToggle.Parent = nil
+scanModeToggle.Parent = nil
+observationToggle.Parent = nil
+targetedPresetToggle.Parent = nil
+targetedCaptureToggle.Parent = nil
+targetedRestartToggle.Parent = nil
+uploadHint.Parent = nil
+
 
 settingsTitleLabel = create("TextLabel", {
     Name = "SettingsAppearanceHeader",
@@ -12543,6 +12830,13 @@ function aiReportSortedKeys(map)
     table.sort(keys)
     return keys
 end
+
+if type(setOutputText) ~= "function" then
+    setOutputText = function(text)
+        if type(output) == "table" then output.Text = tostring(text or "") end
+    end
+end
+
 
 function aiReportMarkdownBulletList(values, emptyMessage)
     if type(values) ~= "table" or #values == 0 then
@@ -14808,7 +15102,7 @@ exportAiReportPackage = function()
                 lines[#lines + 1] = "- Partial detail: " .. tostring(partialDelivery.detail or "n/a")
                 lines[#lines + 1] = "- Complete AI report delivery remains unavailable."
             end
-            output.Text = table.concat(lines, "\n")
+            setOutputText( table.concat(lines, "\n"))
             refreshAiReportControls()
         end
 
@@ -14921,7 +15215,7 @@ exportAiReportPackage = function()
         end
         status.Text = completion
 
-        output.Text = table.concat({
+        setOutputText(table.concat({
             "AI Report Export",
             "- Stage: complete",
             "- Summary: " .. tostring(package.summaryLine),
@@ -14939,7 +15233,7 @@ exportAiReportPackage = function()
             (delivery.integrityUrl and ("- Integrity URL: " .. tostring(delivery.integrityUrl)) or "- Integrity URL: n/a"),
             (delivery.manifestUrl and ("- Receiver manifest URL: " .. tostring(delivery.manifestUrl)) or "- Receiver manifest URL: n/a"),
             "- Detail: " .. tostring(delivery.detail or "completed"),
-        }, "\n")
+        }, "\n"))
 
         refreshGeneratedHandoff("AI report export completed")
         refreshAiReportControls()
@@ -15001,11 +15295,11 @@ produceScript.MouseButton1Click:Connect(function()
 end)
 
 scan.MouseButton1Click:Connect(function()
-    pushRuntimeStage("button-clicked", "scan")
-    if running or uploading then
-        cancelActiveOperation()
+    pushRuntimeStage("button-clicked", uploadState.inspectionActive and "stop-scan" or "start-scan")
+    if uploadState.inspectionActive then
+        stopInspectionSession("operator-stopped")
     else
-        inspect("manual")
+        startInspectionSession()
     end
 end)
 
@@ -15031,11 +15325,11 @@ copy.MouseButton1Click:Connect(function()
     local copied=pcall(setclipboard,payload)
     if copied then
         status.Text = "Copied live observation JSON (partial diagnostics only)"
-        output.Text = table.concat({
+        setOutputText(table.concat({
             "Live observation JSON copied.",
             "- This payload is not a complete AI report package.",
             "- Use DOWNLOAD AI REPORT for complete artifact delivery.",
-        }, "\n")
+        }, "\n"))
     else
         status.Text = "Copy failed"
     end
@@ -15186,28 +15480,7 @@ if endpoint ~= "" then
 else
     status.Text = "Enter receiver URL once"
 end
-refreshAiReportControls("startup")
-
-startWatching()
-pushRuntimeStage("watch-started", "passive-observers")
--- Automatically attach passive listeners; users do not need to toggle INTERACT manually.
-observerStats.activationCount = observerStats.activationCount + 1
-observerStats.lastEnabledAt = os.date('!%Y-%m-%dT%H:%M:%SZ')
-refreshInteractionToggleUi()
-task.spawn(function()
- local ok,err=pcall(sweepInteractionControls)
- if not ok then
-  observerStats.bindingErrors=observerStats.bindingErrors+1
-  observerStats.lastSweepError=tostring(err):sub(1,250)
-  pushRuntimeFailure("observer-sweep", err)
- else
-  pushRuntimeStage("observer-ready", "interaction-controls")
- end
- refreshInteractionToggleUi()
-end)
--- Startup scan is discovery-only; after enabling interaction recording, run SCAN again.
-if inspect("startup-baseline") then
-    pushRuntimeStage("startup-scan-dispatched", "startup-baseline")
-else
-    pushRuntimeFailure("startup-scan", "dispatch-blocked")
-end
+refreshAiReportControls("startup-idle")
+refreshInspectionLifecycleUi("Inspection inactive - press START SCAN")
+refreshInteractionToggleUi("Observer inactive until START SCAN")
+pushRuntimeStage("startup-idle", "awaiting-explicit-start")

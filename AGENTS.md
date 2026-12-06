@@ -299,6 +299,11 @@ Target experiences are third-party games that the user does not own and cannot o
 - Controlled report-only evaluation currently measures evidence sufficiency 1.0, safe generated-script correctness 1.0, offline functional harness success 1.0, zero runtime errors/unsupported assumptions, zero raw numbered parts read initially, and two intentional manual corrections for unsupported progression/shop gameplay actions.
 - Generator movement evidence mapping recognizes `travel`, `navigation`, `teleport`, and `portal`; this was fixed after the report-only evaluator exposed a real downstream omission.
 
+- GUI lifecycle is now manual: startup must remain idle; only `START SCAN` may create observation listeners and dispatch the initial scan; `STOP SCAN` increments observation generation and disconnects observation-only connections while preserving retained evidence.
+- Inspector visible surface intentionally keeps only START/STOP, DOWNLOAD AI REPORT, status, queue summary, and bounded scrolling log; hidden legacy controls remain internally wired for delivery/generator compatibility.
+- Capture/Automation controls are hidden as user controls and should remain read-only monitoring interfaces; do not reintroduce pause/resume toggles without explicit scope.
+- Output log writes must use `setOutputText` so Roblox uses a bounded scrolling viewport while report-export harnesses receive the fallback setter.
+
 
 
 

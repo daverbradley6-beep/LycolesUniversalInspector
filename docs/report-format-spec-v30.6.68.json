@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lycoles.dev/schemas/report-format-v30.6.68.json",
+  "title": "Lycoles Universal Inspector report format",
+  "description": "Central machine-readable contract for evidence-bounded client inspection reports.",
+  "version": "30.6.68",
+  "evidencePolicy": {
+    "clientVisibleOnly": true,
+    "runtimeVerifiedDefault": false,
+    "gameplayVerifiedDefault": false,
+    "causalityProvenDefault": false,
+    "serverAuthorityVerifiedDefault": false,
+    "rawEvidencePreserved": true,
+    "canonicalRuntimeEvidencePreserved": true,
+    "privacyFilteredAiFirstSummary": true
+  },
+  "package": {
+    "schemaVersion": "30.6.ai-report-package.1",
+    "requiredFiles": [
+      "AI_Instructions.md",
+      "GameOverview.md",
+      "GameplaySystems.json",
+      "ObjectInventory.json",
+      "RuntimeObservations.json",
+      "CapabilityAssessment.json",
+      "InspectionLimitations.md",
+      "ReportManifest.json",
+      "RawEvidence/manifest.json",
+      "RawEvidence/runtime-observations-canonical.json"
+    ],
+    "rawPartPattern": "RawEvidence/part-\\d{4}\\.json",
+    "completeObjectRecordsPreservedInRawParts": true
+  },
+  "schemas": {
+    "RuntimeObservations": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "interactionCaptureSummary",
+        "observationFreshness",
+        "relationshipEvidencePolicy",
+        "claims"
+      ],
+      "properties": {
+        "schemaVersion": {"const": "30.6.ai-report.runtime-observations.2"},
+        "interactionCaptureSummary": {"type": "object"},
+        "observationFreshness": {"type": "object"},
+        "canonicalRelationshipDiagnostics": {"type": "object"},
+        "attributionQuality": {"type": "object"},
+        "claims": {"$ref": "#/$defs/evidenceClaims"}
+      },
+      "additionalProperties": true
+    },
+    "CanonicalRuntimeEvidence": {
+      "type": "object",
+      "required": ["schemaVersion", "exportMode", "interactionRecords", "passiveRuntimeSamples", "unsupportedOrUnavailable"],
+      "properties": {
+        "schemaVersion": {"const": "30.6.ai-report.runtime-canonical.1"},
+        "exportMode": {"const": "consistent-export-time-snapshot"},
+        "interactionRecords": {"type": "object"},
+        "passiveRuntimeSamples": {"type": "object"},
+        "unsupportedOrUnavailable": {"type": "object"}
+      },
+      "additionalProperties": true
+    },
+    "ReportManifest": {
+      "type": "object",
+      "required": ["schemaVersion", "game", "inspection", "provenance", "files"],
+      "properties": {
+        "schemaVersion": {"const": "30.6.ai-report-package.1"},
+        "game": {"type": "object"},
+        "inspection": {"type": "object"},
+        "provenance": {"type": "object"},
+        "observationFreshness": {"type": "object"},
+        "files": {"type": "array"}
+      },
+      "additionalProperties": true
+    }
+  },
+  "$defs": {
+    "evidenceClaims": {
+      "type": "object",
+      "properties": {
+        "runtimeVerified": {"const": false},
+        "gameplayVerified": {"const": false},
+        "causalityProven": {"const": false},
+        "serverAuthorityVerified": {"const": false}
+      },
+      "additionalProperties": true
+    }
+  }
+}
