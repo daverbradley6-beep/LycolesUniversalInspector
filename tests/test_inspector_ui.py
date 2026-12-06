@@ -22,6 +22,44 @@ class InspectorUITests(unittest.TestCase):
         self.assertIn('TextWrapped = true',SRC)
         self.assertIn('setOutputText(',SRC)
 
+    def test_output_runtime_stream_refresh_and_event_buffering(self):
+        self.assertIn('outputEvents = {}', SRC)
+        self.assertIn('outputPending = {}', SRC)
+        self.assertIn('outputRender = nil', SRC)
+        self.assertIn('outputPinnedText = ""', SRC)
+        self.assertIn('outputMaxLines = 220', SRC)
+        self.assertIn('local eventLine = os.date("!%H:%M:%S") .. " [stage] " .. entry.stage', SRC)
+        self.assertIn('local eventLine = os.date("!%H:%M:%S") .. " [error] " .. entry.stage', SRC)
+        self.assertIn('runtimeDiagnostics.outputRender = WORKFLOW_HELPERS.renderInspectorOutput', SRC)
+        self.assertIn('while alive do', SRC)
+        self.assertIn('task.wait(0.6)', SRC)
+
+    def test_output_rendering_preserves_wrapping_newlines_scrolling_and_visibility(self):
+        self.assertIn('WORKFLOW_HELPERS.applyOutputText = function(text)', SRC)
+        self.assertIn('local atBottom = output.CanvasPosition.Y + output.AbsoluteSize.Y', SRC)
+        self.assertIn('output.CanvasPosition = Vector2.new(0, math.max(0, output.CanvasSize.Y.Offset - output.AbsoluteSize.Y))', SRC)
+        self.assertIn('local statusLine = tostring(status.Text or ""):gsub("[\\r\\n]+", " | ")', SRC)
+        self.assertIn('for detailLine in tostring(runtimeDiagnostics.outputPinnedText):gmatch("[^\\n]+") do', SRC)
+        self.assertIn('WORKFLOW_HELPERS.applyOutputText(table.concat(lines, "\\n"))', SRC)
+        self.assertIn('TextWrapped = true', SRC)
+        self.assertIn('AutomaticSize = Enum.AutomaticSize.Y', SRC)
+        self.assertIn('ClipsDescendants = true', SRC)
+        self.assertIn('ZIndex = 5', SRC)
+
+    def test_output_reports_scan_queue_observer_export_and_error_sections(self):
+        self.assertIn('"Inspector Output"', SRC)
+        self.assertIn('"- Scan progress: objects "', SRC)
+        self.assertIn('"- Runtime observation: "', SRC)
+        self.assertIn('"- Queue: new "', SRC)
+        self.assertIn('"- Processing: pending observations "', SRC)
+        self.assertIn('"- Report preparation: "', SRC)
+        self.assertIn('"- Report export: "', SRC)
+        self.assertIn('"- Report delivery: "', SRC)
+        self.assertIn('"- Warning: evidence queue overflow detected"', SRC)
+        self.assertIn('"- Last error: " .. tostring(runtimeDiagnostics.lastFailure.stage)', SRC)
+        self.assertIn('"Latest report details:"', SRC)
+        self.assertIn('"Recent events:"', SRC)
+
     def test_tab_switching_controls_shared_content_visibility(self):
         self.assertIn('inspectorPane.Visible = tab == "inspector"',SRC)
         self.assertIn('settingsPane.Visible = tab == "settings"',SRC)

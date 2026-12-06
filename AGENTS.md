@@ -18,6 +18,14 @@ Target experiences are third-party games that the user does not own and cannot o
 
 
 
+## Session notes — 2026-12-06 inspector output stream regression fix
+
+- The Inspector output viewport must be treated as a continuously refreshed runtime dashboard, not a write-once scan summary.
+- Keep output text visible across render-order differences by explicitly assigning the output label a higher `ZIndex` than the viewport container.
+- Preserve multiline readability by normalizing embedded status newlines (`[\r\n]+`) into inline separators for summary rows, while preserving full newline blocks for pinned report details.
+- Runtime stage/failure events should be buffered before UI readiness and flushed after GUI creation so startup diagnostics remain visible.
+- Maintain bounded event history and periodic refresh to keep output current during active inspection and after minimise/restore.
+
 ## Session notes — 2026-11-06 gesture attribution conflict correction (v30.6.56)
 
 - Camera heading change alone must not be treated as conclusive drag intent. Require pointer-movement evidence for strong camera-drag classification, and preserve a separate `camera-rotation-uncertain`/ambiguous path when movement evidence is absent.

@@ -1,3 +1,45 @@
+## Update — 2026-12-06 — Inspector output stream regression repaired
+
+### Regression addressed
+
+Resolved the simplified-GUI regression where the Inspector output viewport stopped surfacing ongoing lifecycle information.
+
+Implemented a live output stream that continuously renders:
+- startup and runtime stage messages,
+- scan progress/object and interaction counters,
+- observer readiness/callback status,
+- queue and processing telemetry,
+- report preparation and export stage,
+- report delivery mode/location,
+- bounded warning/error surfaces,
+- stop/termination status messaging.
+
+### Rendering/behavior guarantees preserved
+
+- Output remains in the bounded `InspectionOutputViewport` scroll container.
+- Wrapped multiline text and newline normalization are preserved.
+- Dynamic content sizing and clipping remain enabled.
+- Bottom-follow behavior remains conditional on being at bottom before update.
+- Output continues refreshing while inspection runs and after minimise/restore cycles.
+- Capture and Automation tabs remain removed from visible navigation.
+
+### Implementation highlights
+
+- Added runtime output event buffering (`outputPending` -> `outputEvents`) and periodic render refresh.
+- Routed runtime stage/failure events into output history.
+- Added pinned detail section support so report/export summaries remain visible in the unified stream.
+- Promoted output text label layering (`ZIndex = 5`) and explicit theme text registration.
+
+### Validation
+
+- `python3 -m pytest -q tests/test_inspector_ui.py tests/test_inspector_compiler_limits.py tests/test_inspector_runtime_diagnostics_runtime.py tests/test_ai_report_export_runtime.py tests/test_receiver_worker_download.py`
+  - **105 passed, 9 subtests passed**
+- `npm test --silent`
+  - **pass**
+
+No production deployment, no paid generation APIs, and no `main` modifications.
+
+
 ## Update — 2026-12-04 — final visible navigation reduced to three tabs
 
 - Removed visible Capture and Automation tabs and their content panels from the GUI hierarchy.

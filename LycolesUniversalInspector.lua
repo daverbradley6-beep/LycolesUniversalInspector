@@ -302,6 +302,11 @@ local runtimeDiagnostics = {
     stages = {},
     failures = {},
     label = nil,
+    outputEvents = {},
+    outputPending = {},
+    outputRender = nil,
+    outputPinnedText = "",
+    outputMaxLines = 220,
 }
 local function pushRuntimeStage(stage, detail)
     local entry = {
@@ -316,6 +321,15 @@ local function pushRuntimeStage(stage, detail)
     runtimeDiagnostics.lastAt = entry.t
     local badge = runtimeDiagnostics.label
     if badge and badge.Parent then badge.Text = "Runtime: " .. entry.stage end
+    local eventLine = os.date("!%H:%M:%S") .. " [stage] " .. entry.stage
+        .. (entry.detail ~= "" and (" :: " .. entry.detail) or "")
+    local eventTarget = runtimeDiagnostics.outputRender and runtimeDiagnostics.outputEvents
+        or runtimeDiagnostics.outputPending
+    eventTarget[#eventTarget + 1] = eventLine
+    while #eventTarget > (runtimeDiagnostics.outputMaxLines or 220) do
+        table.remove(eventTarget, 1)
+    end
+    if runtimeDiagnostics.outputRender then runtimeDiagnostics.outputRender() end
 end
 function pushRuntimeFailure(stage, err)
     local entry = {
@@ -328,6 +342,15 @@ function pushRuntimeFailure(stage, err)
     runtimeDiagnostics.lastFailure = entry
     local badge = runtimeDiagnostics.label
     if badge and badge.Parent then badge.Text = "Runtime error: " .. entry.stage end
+    local eventLine = os.date("!%H:%M:%S") .. " [error] " .. entry.stage
+        .. " :: " .. entry.error
+    local eventTarget = runtimeDiagnostics.outputRender and runtimeDiagnostics.outputEvents
+        or runtimeDiagnostics.outputPending
+    eventTarget[#eventTarget + 1] = eventLine
+    while #eventTarget > (runtimeDiagnostics.outputMaxLines or 220) do
+        table.remove(eventTarget, 1)
+    end
+    if runtimeDiagnostics.outputRender then runtimeDiagnostics.outputRender() end
 end
 pcall(function()
     _G.LycolesInspectorDiagnostics = function() return runtimeDiagnostics end
@@ -1840,8 +1863,9 @@ outputText = create("TextLabel", {
     TextXAlignment = Enum.TextXAlignment.Left,
     TextYAlignment = Enum.TextYAlignment.Top,
     ClipsDescendants = true,
+    ZIndex = 5,
 }, output)
-setOutputText = function(text)
+WORKFLOW_HELPERS.applyOutputText = function(text)
     local atBottom = output.CanvasPosition.Y + output.AbsoluteSize.Y
         >= output.CanvasSize.Y.Offset - 12
     outputText.Text = tostring(text or "")
@@ -1851,6 +1875,14 @@ setOutputText = function(text)
                 output.CanvasPosition = Vector2.new(0, math.max(0, output.CanvasSize.Y.Offset - output.AbsoluteSize.Y))
             end
         end)
+    end
+end
+setOutputText = function(text)
+    runtimeDiagnostics.outputPinnedText = tostring(text or "")
+    if runtimeDiagnostics.outputRender then
+        runtimeDiagnostics.outputRender()
+    else
+        WORKFLOW_HELPERS.applyOutputText(runtimeDiagnostics.outputPinnedText)
     end
 end
 
@@ -1993,8 +2025,119 @@ refreshInspectionLifecycleUi = function(message)
     scan.BackgroundColor3 = active
         and Color3.fromRGB(150, 58, 58)
         or Color3.fromRGB(55, 125, 75)
-    if message then status.Text = tostring(message) end
+    if message then
+        status.Text = tostring(message)
+        local eventLine = os.date("!%H:%M:%S") .. " [status] " .. tostring(message)
+        runtimeDiagnostics.outputEvents[#runtimeDiagnostics.outputEvents + 1] = eventLine
+        while #runtimeDiagnostics.outputEvents > (runtimeDiagnostics.outputMaxLines or 220) do
+            table.remove(runtimeDiagnostics.outputEvents, 1)
+        end
+        if runtimeDiagnostics.outputRender then runtimeDiagnostics.outputRender() end
+    end
 end
+
+WORKFLOW_HELPERS.renderInspectorOutput = function()
+    if type(WORKFLOW_HELPERS.applyOutputText) ~= "function" then return end
+    local diagnostics = uploadState.queueDiagnostics or {}
+    local dropped = (diagnostics.changeQueueDropped or 0) + (diagnostics.watchQueueDropped or 0)
+    local observerState = "OFF"
+    if interactionObserveEnabled then
+        if observerStats.inputBindingReady and observerStats.sweepCompleted then
+            observerState = "ON-ACTIVE"
+        elseif observerStats.lastSweepError then
+            observerState = "ON-UNSUPPORTED"
+        elseif observerStats.inputBindingReady then
+            observerState = "ON-BINDING"
+        else
+            observerState = "ON-INIT"
+        end
+    end
+    local reportPrep = "awaiting scan"
+    if running then
+        reportPrep = "collecting and packaging"
+    elseif pendingParts and #pendingParts > 0 then
+        reportPrep = "prepared " .. tostring(#pendingParts) .. " part(s)"
+    end
+    local exportStage = "idle"
+    if type(aiReportExportState) == "table" then
+        if aiReportExportState.inProgress then
+            exportStage = tostring(aiReportExportState.lastStage or "in-progress")
+        elseif aiReportExportState.lastStage then
+            exportStage = tostring(aiReportExportState.lastStage)
+        end
+    end
+    local statusLine = tostring(status.Text or ""):gsub("[\r\n]+", " | ")
+    local lines = {
+        "Inspector Output",
+        "- Lifecycle: " .. (uploadState.inspectionActive and "ACTIVE" or "IDLE")
+            .. " | running " .. tostring(running)
+            .. " | uploading " .. tostring(uploading),
+        "- Status: " .. statusLine,
+        "- Scan progress: objects " .. tostring(uploadState.dynamicInstanceOrdinal or 0)
+            .. " | interaction records " .. tostring(#interactionHistory)
+            .. " | attributed " .. tostring(attributedInteractionCount)
+            .. " | unattributed " .. tostring(unattributedInteractionCount),
+        "- Runtime observation: " .. observerState
+            .. " | callbacks " .. tostring(observerStats.callbacksFired)
+            .. " | activations " .. tostring(observerStats.activationCount)
+            .. " | sweep " .. (observerStats.sweepCompleted and "complete" or "pending"),
+        "- Queue: new " .. tostring(watchCount)
+            .. " | changed " .. tostring(changeCount)
+            .. " | sent " .. tostring(watchUploaded + changeUploaded)
+            .. " | skipped " .. tostring(watchSkippedCharacters)
+            .. " | dropped " .. tostring(dropped),
+        "- Processing: pending observations " .. tostring(pendingObservationEvents)
+            .. " | input queue " .. tostring(WORKFLOW_HELPERS.inputQueueLength and WORKFLOW_HELPERS.inputQueueLength() or 0)
+            .. " | upload stage " .. uploadAttemptStage(),
+        "- Report preparation: " .. reportPrep,
+        "- Report export: " .. exportStage,
+    }
+    if type(aiReportExportState) == "table" and aiReportExportState.lastDeliveryMode then
+        lines[#lines + 1] = "- Report delivery: " .. tostring(aiReportExportState.lastDeliveryMode)
+            .. " | location " .. tostring(aiReportExportState.lastArtifactPath or "n/a")
+    end
+    if diagnostics.evidenceLossPossible then
+        lines[#lines + 1] = "- Warning: evidence queue overflow detected"
+            .. " (reason " .. tostring(diagnostics.lastOverflowReason or "unknown") .. ")"
+    end
+    if runtimeDiagnostics.lastFailure then
+        lines[#lines + 1] = "- Last error: " .. tostring(runtimeDiagnostics.lastFailure.stage)
+            .. " :: " .. tostring(runtimeDiagnostics.lastFailure.error)
+    end
+    if type(runtimeDiagnostics.outputPinnedText) == "string" and runtimeDiagnostics.outputPinnedText ~= "" then
+        lines[#lines + 1] = ""
+        lines[#lines + 1] = "Latest report details:"
+        for detailLine in tostring(runtimeDiagnostics.outputPinnedText):gmatch("[^\n]+") do
+            lines[#lines + 1] = "  " .. tostring(detailLine)
+        end
+    end
+    if type(runtimeDiagnostics.outputEvents) == "table" and #runtimeDiagnostics.outputEvents > 0 then
+        lines[#lines + 1] = ""
+        lines[#lines + 1] = "Recent events:"
+        local startIndex = math.max(1, #runtimeDiagnostics.outputEvents - 15)
+        for i = startIndex, #runtimeDiagnostics.outputEvents do
+            lines[#lines + 1] = "- " .. tostring(runtimeDiagnostics.outputEvents[i])
+        end
+    end
+    WORKFLOW_HELPERS.applyOutputText(table.concat(lines, "\n"))
+end
+runtimeDiagnostics.outputRender = WORKFLOW_HELPERS.renderInspectorOutput
+if type(runtimeDiagnostics.outputPending) == "table" and #runtimeDiagnostics.outputPending > 0 then
+    for _, pendingLine in ipairs(runtimeDiagnostics.outputPending) do
+        runtimeDiagnostics.outputEvents[#runtimeDiagnostics.outputEvents + 1] = pendingLine
+    end
+    runtimeDiagnostics.outputPending = {}
+    while #runtimeDiagnostics.outputEvents > (runtimeDiagnostics.outputMaxLines or 220) do
+        table.remove(runtimeDiagnostics.outputEvents, 1)
+    end
+end
+WORKFLOW_HELPERS.renderInspectorOutput()
+task.spawn(function()
+    while alive do
+        task.wait(0.6)
+        if runtimeDiagnostics.outputRender then runtimeDiagnostics.outputRender() end
+    end
+end)
 
 downloadAiReport.Size = UDim2.fromOffset(236, 38)
 scan.Position = UDim2.fromOffset(8, 8)
@@ -12565,6 +12708,7 @@ themeRegister(close, {bgToken="button", textToken="text", stroke=true, corner=tr
 themeRegister(status, {textToken="text", noBorder=true})
 themeRegister(queueLabel, {textToken="textSecondary", noBorder=true})
 themeRegister(output, {bgToken="card", textToken="text", stroke=true, corner=true, noBorder=true})
+themeRegister(outputText, {textToken="text", noBorder=true})
 themeRegister(config, {bgToken="card", stroke=true, corner=true, noBorder=true})
 themeRegister(url, {bgToken="surface", textToken="text", stroke=true, corner=true, noBorder=true})
 themeRegister(send, {bgToken="button", textToken="text", stroke=true, corner=true, noBorder=true, hover=true})
