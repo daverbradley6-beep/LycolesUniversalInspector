@@ -1865,17 +1865,42 @@ outputText = create("TextLabel", {
     ClipsDescendants = true,
     ZIndex = 5,
 }, output)
+local function estimateOutputLineCount(text, availableWidth)
+    local maxCharsPerLine = math.max(24, math.floor((availableWidth or 320) / 6))
+    local count = 0
+    for rawLine in tostring(text or ""):gmatch("([^\n]*)\n?") do
+        local segmentLength = #tostring(rawLine)
+        count = count + math.max(1, math.ceil(segmentLength / maxCharsPerLine))
+    end
+    if count <= 0 then count = 1 end
+    return count
+end
+local function refreshOutputViewportLayout()
+    local width = math.max(140, ((output.AbsoluteSize and output.AbsoluteSize.X) or 360) - 12)
+    local measuredHeight = 0
+    if outputText.TextBounds and type(outputText.TextBounds.Y) == "number" then
+        measuredHeight = outputText.TextBounds.Y
+    end
+    if measuredHeight <= 0 then
+        measuredHeight = estimateOutputLineCount(outputText.Text, width) * (outputText.TextSize + 2)
+    end
+    local targetHeight = math.max(18, math.floor(measuredHeight + 8))
+    outputText.Size = UDim2.new(1, -12, 0, targetHeight)
+    output.CanvasSize = UDim2.fromOffset(0, targetHeight + 6)
+end
 WORKFLOW_HELPERS.applyOutputText = function(text)
     local atBottom = output.CanvasPosition.Y + output.AbsoluteSize.Y
         >= output.CanvasSize.Y.Offset - 12
     outputText.Text = tostring(text or "")
-    if atBottom then
-        task.defer(function()
-            if output.Parent then
+    refreshOutputViewportLayout()
+    task.defer(function()
+        if output.Parent then
+            refreshOutputViewportLayout()
+            if atBottom then
                 output.CanvasPosition = Vector2.new(0, math.max(0, output.CanvasSize.Y.Offset - output.AbsoluteSize.Y))
             end
-        end)
-    end
+        end
+    end)
 end
 setOutputText = function(text)
     runtimeDiagnostics.outputPinnedText = tostring(text or "")
@@ -2122,6 +2147,16 @@ WORKFLOW_HELPERS.renderInspectorOutput = function()
     WORKFLOW_HELPERS.applyOutputText(table.concat(lines, "\n"))
 end
 runtimeDiagnostics.outputRender = WORKFLOW_HELPERS.renderInspectorOutput
+if output.GetPropertyChangedSignal then
+    local okSignal, signal = pcall(function()
+        return output:GetPropertyChangedSignal("AbsoluteSize")
+    end)
+    if okSignal and signal and signal.Connect then
+        signal:Connect(function()
+            if runtimeDiagnostics.outputRender then runtimeDiagnostics.outputRender() end
+        end)
+    end
+end
 if type(runtimeDiagnostics.outputPending) == "table" and #runtimeDiagnostics.outputPending > 0 then
     for _, pendingLine in ipairs(runtimeDiagnostics.outputPending) do
         runtimeDiagnostics.outputEvents[#runtimeDiagnostics.outputEvents + 1] = pendingLine

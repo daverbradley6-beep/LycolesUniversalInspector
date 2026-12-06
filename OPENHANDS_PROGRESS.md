@@ -46,6 +46,30 @@
   - Result: `29 passed`
 
 
+### Inspector GUI output regression resolution
+
+- Resolved inspector output viewport rendering regression in both monolithic and modular sources:
+  - `LycolesUniversalInspector.lua`
+  - `inspector_modules/current/03_gui_rendering_and_lifecycle.lua`
+- Output behavior now explicitly preserves:
+  - startup/status/progress/error/export messaging in the Inspector output panel,
+  - newline rendering and wrapped multi-line content,
+  - dynamic content-height + canvas sizing,
+  - bottom-follow scrolling only when user is already at bottom,
+  - stable refresh after viewport size changes (including minimize/restore reflow scenarios).
+- Added/updated runtime regression coverage:
+  - `tests/test_inspector_runtime_diagnostics_runtime.py`
+    - output text population from runtime events,
+    - newline/details rendering,
+    - dynamic text/canvas sizing assertions,
+    - scroll behavior contract,
+    - viewport-width reflow contract.
+- Modularization parity preserved and re-hashed via export workflow.
+- Combined regression command executed:
+  - `python3 -m pytest -q tests/test_external_script_evaluation_workflow.py tests/test_script_quality_assurance_workflow.py tests/test_independent_ai_generation_package.py tests/test_functional_quality_suite.py tests/test_validate_report_package.py tests/test_report_format_spec.py tests/test_inspector_runtime_diagnostics_runtime.py tests/test_inspector_ui.py tests/test_inspector_modularization.py`
+  - Result: `107 passed`
+
+
 
 ## Update — 2026-12-06 — unified script QA workflow + revision lifecycle hardening
 

@@ -110,6 +110,13 @@ Target experiences are third-party games that the user does not own and cannot o
 - Genuine exporter-package validation evidence:
   - `build/report-package-validation/summary.json` confirms no-contract packages are marked unavailable (`functionalValidationAvailable=false`) rather than silently successful.
 
+- Inspector output viewport regression fix (2026-12-06):
+  - Keep monolith and modular GUI file in sync (`LycolesUniversalInspector.lua` and `inspector_modules/current/03_gui_rendering_and_lifecycle.lua`).
+  - Use explicit output text/canvas sizing in `applyOutputText` (do not rely solely on AutomaticCanvasSize/AutomaticSize for robust reflow in all clients).
+  - Re-render on output viewport `AbsoluteSize` changes to preserve updates after minimize/restore and layout transitions.
+  - Runtime regression contract for output panel is enforced in `tests/test_inspector_runtime_diagnostics_runtime.py` and must stay green.
+  - After editing modular files directly, re-run export to refresh module hashes: `python3 tools/inspector_modularization.py export --source <abs-path>/LycolesUniversalInspector.lua <abs-path>/inspector_modules/current`.
+
 ## Session notes — 2026-12-06 autonomous script-quality improvement phase
 
 - Preserve `tools/generation_quality_benchmark_legacy.py` as immutable baseline-comparability benchmark logic.

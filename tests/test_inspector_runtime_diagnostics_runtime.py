@@ -99,7 +99,7 @@ class InspectorOutputRuntimeTests(unittest.TestCase):
     def _build_harness(self, body: str) -> str:
         diagnostics_block = extract_block("-- RUNTIME_DIAGNOSTICS_BEGIN", "-- RUNTIME_DIAGNOSTICS_END")
         output_apply_block = extract_between(
-            "WORKFLOW_HELPERS.applyOutputText = function(text)",
+            "local function estimateOutputLineCount(text, availableWidth)",
             'local config = create("Frame", {',
         )
         output_render_block = extract_between(
@@ -122,15 +122,23 @@ class InspectorOutputRuntimeTests(unittest.TestCase):
                     return {{X = x, Y = y}}
                 end,
             }}
+            local UDim2 = {{
+                new = function(_, xOffset, _, yOffset)
+                    return {{X = {{Offset = xOffset or 0}}, Y = {{Offset = yOffset or 0}}}}
+                end,
+                fromOffset = function(x, y)
+                    return {{X = {{Offset = x or 0}}, Y = {{Offset = y or 0}}}}
+                end,
+            }}
             {diagnostics_block}
             local WORKFLOW_HELPERS = {{}}
             local output = {{
                 CanvasPosition = {{X = 0, Y = 500}},
-                AbsoluteSize = {{Y = 100}},
+                AbsoluteSize = {{X = 220, Y = 100}},
                 CanvasSize = {{Y = {{Offset = 600}}}},
                 Parent = true,
             }}
-            local outputText = {{Text = ""}}
+            local outputText = {{Text = "", TextSize = 12, TextBounds = {{Y = 0}}, Size = {{Y = {{Offset = 0}}}}}}
             local status = {{Text = "Ready"}}
             local scan = {{}}
             local Color3 = {{
@@ -189,6 +197,9 @@ class InspectorOutputRuntimeTests(unittest.TestCase):
             print(outputText.Text:find("Inspector Output", 1, true) and "yes" or "no")
             setOutputText("Line one\\nLine two")
             print(outputText.Text:find("Latest report details:", 1, true) and "yes" or "no")
+            print(outputText.Text:find("Line one", 1, true) and outputText.Text:find("Line two", 1, true) and "yes" or "no")
+            print((outputText.Size and outputText.Size.Y and (outputText.Size.Y.Offset or 0) > 0) and "yes" or "no")
+            print((output.CanvasSize and output.CanvasSize.Y and outputText.Size and outputText.Size.Y and (output.CanvasSize.Y.Offset or 0) >= (outputText.Size.Y.Offset or 0)) and "yes" or "no")
             pushRuntimeStage("scan-started", "manual")
             print(outputText.Text:find("scan-started", 1, true) and "yes" or "no")
             pushRuntimeFailure("collecting", "boom")
@@ -196,21 +207,40 @@ class InspectorOutputRuntimeTests(unittest.TestCase):
             """
         )
         out = run_luau(harness).splitlines()
-        self.assertEqual(out, ["yes", "yes", "yes", "yes"])
+        self.assertEqual(out, ["yes", "yes", "yes", "yes", "yes", "yes", "yes"])
 
     def test_output_scroll_follows_only_when_viewport_is_at_bottom(self):
         harness = self._build_harness(
             """
-            output.CanvasPosition = {X = 0, Y = 500}
-            WORKFLOW_HELPERS.applyOutputText("first")
-            print(tostring(output.CanvasPosition.Y))
-            output.CanvasPosition = {X = 0, Y = 100}
-            WORKFLOW_HELPERS.applyOutputText("second")
-            print(tostring(output.CanvasPosition.Y))
+            output.AbsoluteSize = {X = 140, Y = 60}
+            output.CanvasPosition = {X = 0, Y = 999}
+            local longText = "scroll behavior validation line that wraps repeatedly and should overflow the viewport width"
+            WORKFLOW_HELPERS.applyOutputText(longText)
+            local bottomY = output.CanvasPosition.Y
+            local expectedBottom = math.max(0, (output.CanvasSize.Y.Offset or 0) - (output.AbsoluteSize.Y or 0))
+            print((bottomY == expectedBottom) and "yes" or "no")
+            output.CanvasPosition = {X = 0, Y = 0}
+            WORKFLOW_HELPERS.applyOutputText(longText)
+            print((output.CanvasPosition.Y == 0) and "yes" or "no")
             """
         )
         out = run_luau(harness).splitlines()
-        self.assertEqual(out, ["500", "100"])
+        self.assertEqual(out, ["yes", "yes"])
+
+    def test_output_layout_reflows_when_viewport_width_changes(self):
+        harness = self._build_harness(
+            """
+            output.AbsoluteSize = {X = 160, Y = 100}
+            setOutputText("This is a long inspector output line that should wrap when the viewport is narrow and reflow when expanded.")
+            local narrowHeight = (outputText.Size and outputText.Size.Y and outputText.Size.Y.Offset) or 0
+            output.AbsoluteSize = {X = 420, Y = 100}
+            if runtimeDiagnostics.outputRender then runtimeDiagnostics.outputRender() end
+            local wideHeight = (outputText.Size and outputText.Size.Y and outputText.Size.Y.Offset) or 0
+            print((narrowHeight > wideHeight) and "yes" or "no")
+            """
+        )
+        out = run_luau(harness).splitlines()
+        self.assertEqual(out, ["yes"])
 
 
 class InspectorBootOrderingTests(unittest.TestCase):
