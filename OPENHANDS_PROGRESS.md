@@ -1,4 +1,71 @@
-## Update — 2026-12-06 — autonomous script-quality improvement phase (root-cause remediations + holdouts)
+## Update — 2026-12-06 — strict functional correctness + benchmark integrity expansion
+
+### Work completed in this phase
+
+- Added executable functional quality suite using official Luau runtime:
+  - `tools/functional_quality_suite.py`
+  - `tests/test_functional_quality_suite.py`
+- Added reproducible four-way benchmark comparability matrix tooling:
+  - `tools/benchmark_comparability_matrix.py`
+  - output artifact: `build/benchmark-matrix/comparability-matrix.json`
+- Extended independent AI preparation package in generation service prompt summaries:
+  - `functionalAcceptance`
+  - `dependencyContracts`
+  - `stateTransitionContracts`
+  - `revisionPackage`
+- Added benchmark methodology audit documentation:
+  - `docs/benchmark-methodology-audit-v30.6.41.md`
+
+### Executed functional suite results
+
+From `build/functional-quality-suite.json`:
+
+- Architectures tested: 5
+- Average requirement coverage: `0.945455`
+- Mutation detection rate: `1.0`
+- Runtime per architecture:
+  - avg: `10.332 ms`
+  - min: `8.984 ms`
+  - max: `13.341 ms`
+- Per-architecture requirement coverage:
+  - `baseline-single-feature`: `1.0`
+  - `multi-stage-renamed-systems`: `1.0`
+  - `missing-dependency-fail-closed`: `1.0`
+  - `contradictory-legacy-ambiguity`: `1.0`
+  - `place-mismatch-recovery`: `0.727273` (expected non-pass recovery architecture)
+
+### Four-way benchmark comparability matrix (reproduced)
+
+From `build/benchmark-matrix/comparability-matrix.json`:
+
+- previous+legacy:
+  - functionality `0.75`, completeness `0.5`, accuracy `0.916667`, reliability `1.0`, compatibility `1.0`, code quality `0.857143`
+- current+legacy:
+  - functionality `0.791667`, completeness `0.5`, accuracy `1.0`, reliability `1.0`, compatibility `1.0`, code quality `0.880952`
+- previous+audited:
+  - functionality `0.916667`, completeness `1.0`, accuracy `0.944445`, reliability `1.0`, compatibility `1.0`, code quality `0.97619`
+- current+audited:
+  - functionality `1.0`, completeness `1.0`, accuracy `1.0`, reliability `1.0`, compatibility `1.0`, code quality `1.0`
+
+Attribution deltas (implementation vs measurement):
+
+- implementation delta under legacy:
+  - functionality `+0.041667`, completeness `+0.0`, accuracy `+0.083333`, reliability `+0.0`, compatibility `+0.0`, code quality `+0.023809`
+- implementation delta under audited:
+  - functionality `+0.083333`, completeness `+0.0`, accuracy `+0.055555`, reliability `+0.0`, compatibility `+0.0`, code quality `+0.02381`
+- measurement delta on previous implementation:
+  - functionality `+0.166667`, completeness `+0.5`, accuracy `+0.027778`, reliability `+0.0`, compatibility `+0.0`, code quality `+0.119047`
+- measurement delta on current implementation:
+  - functionality `+0.208333`, completeness `+0.5`, accuracy `+0.0`, reliability `+0.0`, compatibility `+0.0`, code quality `+0.119048`
+
+### Validation commands executed
+
+- `LUAU_BIN=build/luau-0.744/luau python3 -m pytest -q tests/test_functional_quality_suite.py tests/test_lycoles_generation_service.py::PromptSummaryPackagingTests`
+  - **5 passed**
+- `python3 tools/functional_quality_suite.py --luau build/luau-0.744/luau --output build/functional-quality-suite.json`
+- `python3 tools/benchmark_comparability_matrix.py --previous-commit 8b9cb99 --current-commit e2fb8d6 --luau-compile-bin build/luau-0.744/luau-compile --output build/benchmark-matrix/comparability-matrix.json`
+
+
 
 ### Objective status
 

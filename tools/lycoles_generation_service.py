@@ -1293,6 +1293,69 @@ def _bundle_prompt_summary(bundle: EvidenceBundle) -> dict[str, Any]:
             "executionContractValid": workflow_evidence.get("executionContractValid") is True,
             "readyForControlledTesting": workflow_evidence.get("readyForControlledTesting") is True,
         }
+
+        expected_outcomes = []
+        acceptance_criteria = []
+        for capability in generated:
+            outcome_key = _bounded_text(capability.get("selectedOutcomeKey"), 160)
+            expected_change = _bounded_text(capability.get("expectedChange"), 180)
+            if outcome_key:
+                expected_outcomes.append(outcome_key)
+            if not capability.get("id"):
+                continue
+            acceptance_criteria.append({
+                "id": capability.get("id"),
+                "kind": capability.get("kind"),
+                "targetPath": capability.get("targetPath"),
+                "expectedOutcomeKey": outcome_key,
+                "expectedChange": expected_change,
+                "verificationMode": "controlled-runtime-harness",
+                "runtimeVerified": False,
+                "gameplayVerified": False,
+            })
+            if len(acceptance_criteria) >= 12:
+                break
+
+        missing_dependencies = []
+        blocked_criteria = []
+        for item in unavailable:
+            blocked_criteria.append({
+                "id": item.get("id"),
+                "reason": item.get("reason"),
+                "missingDependencies": item.get("missingDependencies", []),
+                "suggestedEvidence": item.get("suggestedEvidence", []),
+            })
+            for dependency in item.get("missingDependencies", []):
+                if dependency not in missing_dependencies:
+                    missing_dependencies.append(dependency)
+
+        revision_checklist = [
+            "Use only observed paths and documented control mechanisms.",
+            "Implement every criterion in functionalAcceptance.criteria before adding extras.",
+            "Do not claim runtime/gameplay/server verification without explicit evidence.",
+            "Return unsupported behavior as blocked criteria with dependency evidence requests.",
+        ]
+        summary["functionalAcceptance"] = {
+            "criteria": acceptance_criteria,
+            "blockedCriteria": blocked_criteria,
+            "expectedOutcomeKeys": expected_outcomes,
+        }
+        summary["dependencyContracts"] = {
+            "missingDependencies": missing_dependencies,
+            "unavailableBehaviorIds": [item.get("id") for item in unavailable if item.get("id")],
+            "explicitBlockers": _bounded_string_list(request_feature.get("explicitBlockers"), limit=20, max_len=120),
+        }
+        summary["stateTransitionContracts"] = {
+            "expectedOutcomeKeys": expected_outcomes,
+            "requestStatus": _bounded_text(request.get("status"), 100),
+            "workflowExecutionContractValid": workflow_evidence.get("executionContractValid") is True,
+            "workflowReadyForControlledTesting": workflow_evidence.get("readyForControlledTesting") is True,
+        }
+        summary["revisionPackage"] = {
+            "revisionChecklist": revision_checklist,
+            "acceptanceCriteriaCount": len(acceptance_criteria),
+            "blockedCriteriaCount": len(blocked_criteria),
+        }
     elif bundle.manifest_readiness:
         readiness = bundle.manifest_readiness
         generation_readiness = (

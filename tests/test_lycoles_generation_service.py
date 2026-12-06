@@ -1935,9 +1935,17 @@ class PromptSummaryPackagingTests(unittest.TestCase):
         self.assertIn("workflowPlanning", summary)
         self.assertIn("featureEvidenceSnapshot", summary)
         self.assertIn("verificationPolicy", summary)
+        self.assertIn("functionalAcceptance", summary)
+        self.assertIn("dependencyContracts", summary)
+        self.assertIn("stateTransitionContracts", summary)
+        self.assertIn("revisionPackage", summary)
         self.assertFalse(summary["verificationPolicy"]["runtimeVerified"])
         self.assertEqual(summary["generationCapabilities"]["generated"][0]["id"], "tool-activation-trial")
         self.assertEqual(summary["generationCapabilities"]["unavailableRequestedBehavior"][0]["id"], "auto-game-mode")
+        self.assertEqual(summary["functionalAcceptance"]["criteria"][0]["id"], "tool-activation-trial")
+        self.assertIn("mode semantics", summary["dependencyContracts"]["missingDependencies"])
+        self.assertIn("mode_semantics", summary["dependencyContracts"]["explicitBlockers"])
+        self.assertGreaterEqual(summary["revisionPackage"]["acceptanceCriteriaCount"], 1)
 
     def test_bundle_prompt_summary_manifest_mode_exposes_blockers(self):
         bundle = MODULE.EvidenceBundle(

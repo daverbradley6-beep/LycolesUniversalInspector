@@ -39,6 +39,15 @@ Target experiences are third-party games that the user does not own and cannot o
 - `tools/lycoles_generation_service.py::_bundle_prompt_summary` now carries request scope, generated capabilities, unavailable dependency blocks, feature-alignment evidence, workflow diagnostics, and verification policy for external AI prompts.
 - Prompt-summary regressions live in `tests/test_lycoles_generation_service.py::PromptSummaryPackagingTests`.
 
+- Functional correctness executable suite (official Luau runtime) now available:
+  - `python3 tools/functional_quality_suite.py --luau build/luau-0.744/luau --output build/functional-quality-suite.json`
+  - validates bounded runtime interactions, fail-closed dependency handling, multi-feature transitions, and mutation detection.
+- Reproducible four-way benchmark comparability matrix now available:
+  - `python3 tools/benchmark_comparability_matrix.py --previous-commit 8b9cb99 --current-commit HEAD --luau-compile-bin build/luau-0.744/luau-compile --output build/benchmark-matrix/comparability-matrix.json`
+  - separates implementation deltas from measurement-model deltas.
+- Prompt summary packaging now includes external-AI execution contracts:
+  - `functionalAcceptance`, `dependencyContracts`, `stateTransitionContracts`, and `revisionPackage` in `tools/lycoles_generation_service.py::_bundle_prompt_summary`.
+
 
 ## Session notes — 2026-12-06 autonomous script-quality improvement phase
 
