@@ -65,6 +65,38 @@ Target experiences are third-party games that the user does not own and cannot o
   - Includes controlled negative-example checks (`placeholderDetected`, `fabricatedSuccessDetected`).
 
 
+
+## Session notes — 2026-12-06 unified script QA + revision lifecycle
+
+- New unified entrypoint: `tools/script_quality_assurance_workflow.py`.
+  - Orchestrates report ingestion, centralized schema validation, evidence selection, standalone package construction, external Luau evaluation, defect/revision packaging, comparative version analysis, and mutation analysis.
+  - Supports strict report validation by default and can proceed non-strict only via explicit flag.
+- Unified workflow now validates genuine Inspector report-package structure (`30.6.ai-report-package.1`) through `report_format_spec.py` utilities before generation/evaluation.
+- External evaluator hardening in `tools/external_script_evaluation_workflow.py`:
+  - structured harness-timeout/error reporting (`runtimeCompatibility.harnessErrors`),
+  - implementation-agnostic transition path handling,
+  - expanded untrusted-source scanning (network exfiltration, dynamic execution, filesystem/credential access patterns, resource abuse, cleanup-risk heuristics),
+  - repeated interface firing with GUI growth signal (`guiDelta`) for cleanup/resource-leak detection,
+  - explicit no-contract evidence defect when executable interface/transition contracts are absent.
+- Expanded evaluator behavior tests now include:
+  - independent valid implementations for identical requirements,
+  - incomplete and fabricated/misleading implementations,
+  - security/cleanup risk detection assertions.
+- New end-to-end workflow tests: `tests/test_script_quality_assurance_workflow.py`.
+  - Uses schema-valid report-package fixtures (not benchmark-architecture-only fixtures),
+  - verifies ingestion + package build + revision comparison + mutation accounting,
+  - verifies strict schema-rejection behavior for invalid packages.
+- Controlled lifecycle demo artifact:
+  - `build/script-quality-workflow-demo/workflow-result.json`
+  - deterministic-controlled summary from demo:
+    - supported requirement fulfilment `1.0`,
+    - unresolved defects `0` after revision,
+    - mutation stats: total `13`, meaningful `12`, detected `6`, surviving meaningful `6`, equivalent `1`, detection rate `0.5`,
+    - revision regression detected: `false`.
+- Full regression revalidated after changes:
+  - Python: `1907 passed, 84 subtests passed`.
+  - Node compatibility: receiver pass + Luau parser `4/4` pass.
+
 ## Session notes — 2026-12-06 autonomous script-quality improvement phase
 
 - Preserve `tools/generation_quality_benchmark_legacy.py` as immutable baseline-comparability benchmark logic.

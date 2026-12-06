@@ -139,17 +139,33 @@ for _, iface in ipairs(__interfaces) do
  local node = __resolve_path(iface.path)
  local present = (node ~= nil and type(node) == "table")
  local fired = false
+ local guiDelta = 0
+ local guiBefore = 0
+ if iface.kind == "gui" then
+  local playerGui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+  guiBefore = #playerGui:GetChildren()
+ end
  if present then
   if iface.kind == "gui" then
-   if node.Activated then node.Activated:Fire() fired = true end
-   if node.MouseButton1Click then node.MouseButton1Click:Fire() fired = true end
+   for _ = 1, 2 do
+    if node.Activated then node.Activated:Fire() fired = true end
+    if node.MouseButton1Click then node.MouseButton1Click:Fire() fired = true end
+   end
   elseif iface.kind == "prompt" then
-   if node.Triggered then node.Triggered:Fire() fired = true end
+   for _ = 1, 2 do
+    if node.Triggered then node.Triggered:Fire() fired = true end
+   end
   elseif iface.kind == "tool" then
-   if node.Activated then node.Activated:Fire() fired = true end
+   for _ = 1, 2 do
+    if node.Activated then node.Activated:Fire() fired = true end
+   end
   end
  end
- __emit("IFACE", tostring(iface.id), tostring(present) .. ":" .. tostring(fired))
+ if iface.kind == "gui" then
+  local playerGui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+  guiDelta = #playerGui:GetChildren() - guiBefore
+ end
+ __emit("IFACE", tostring(iface.id), tostring(present) .. ":" .. tostring(fired) .. ":" .. tostring(guiDelta))
 end
 
 for _ = 1, 6 do task.wait(0.1) end
@@ -321,11 +337,16 @@ def _build_fixture(contract: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(transition, dict):
             continue
         key = transition.get("key")
-        if not isinstance(key, str):
+        path = transition.get("path")
+        if isinstance(path, str) and path:
+            target_path = path
+        elif isinstance(key, str) and key:
+            target_path = f"Workspace.RuntimeState.{key.replace('.', '_')}"
+        else:
             continue
         value = transition.get("before")
         class_name = "IntValue" if type(value) is int else "NumberValue" if type(value) is float else "BoolValue" if isinstance(value, bool) else "StringValue"
-        add_path(f"Workspace.RuntimeState.{key.replace('.', '_')}", class_name, value=value, value_property="Value")
+        add_path(target_path, class_name, value=value, value_property="Value")
 
     return {
         "schemaVersion": "107.hierarchy-fixture",
@@ -336,15 +357,28 @@ def _build_fixture(contract: dict[str, Any]) -> dict[str, Any]:
 
 def _security_scan(source: str) -> dict[str, Any]:
     patterns = {
-        "remote_exfiltration": [r"HttpService\s*:\s*PostAsync", r"HttpService\s*:\s*GetAsync", r"request\s*\("],
-        "dynamic_code_execution": [r"loadstring\s*\(", r"getfenv\s*\(", r"setfenv\s*\("],
+        "remote_exfiltration": [
+            r"HttpService\s*:\s*PostAsync",
+            r"HttpService\s*:\s*GetAsync",
+            r"request\s*\(",
+            r"syn\.request\s*\(",
+            r"game\s*:\s*HttpGet\s*\(",
+            r"http_request\s*\(",
+        ],
+        "dynamic_code_execution": [r"loadstring\s*\(", r"getfenv\s*\(", r"setfenv\s*\(", r"require\s*\(\s*\d+\s*\)"],
+        "filesystem_or_credential_access": [r"readfile\s*\(", r"writefile\s*\(", r"appendfile\s*\(", r"loadfile\s*\(", r"delfile\s*\(", r"getgenv\s*\("],
         "unsupported_remote_authority_claims": [r"FireServer\s*\(", r"InvokeServer\s*\("],
+        "excessive_resource_consumption": [r"while\s+true\s+do", r"repeat\s+.*\s+until\s+false", r"for\s+\w+\s*=\s*1\s*,\s*1000000"],
     }
     findings = []
     for category, regexes in patterns.items():
         for regex in regexes:
-            if re.search(regex, source):
+            if re.search(regex, source, flags=re.IGNORECASE | re.DOTALL):
                 findings.append({"category": category, "pattern": regex})
+
+    if re.search(r"Instance\.new\s*\(\s*[\"']ScreenGui[\"']", source, flags=re.IGNORECASE) and not re.search(r":\s*Destroy\s*\(", source, flags=re.IGNORECASE):
+        findings.append({"category": "cleanup_risk", "pattern": "ScreenGui allocation without explicit destroy"})
+
     return {"findings": findings, "ok": len(findings) == 0}
 
 
@@ -353,7 +387,13 @@ def _evaluate_once(script_source: str, package: dict[str, Any], luau_binary: Pat
     fixture = _build_fixture(package)
     eval_contract = {
         "interfaces": [{"id": item.get("id"), "path": item.get("path"), "kind": item.get("kind")} for item in package["interfaces"] if isinstance(item, dict)],
-        "transitions": [{"id": item.get("id"), "key": item.get("key"), "path": f"Workspace.RuntimeState.{str(item.get('key', '')).replace('.', '_')}", "before": item.get("before"), "expectedDirection": item.get("expectedDirection")} for item in package["transitions"] if isinstance(item, dict)],
+        "transitions": [{
+            "id": item.get("id"),
+            "key": item.get("key"),
+            "path": item.get("path") if isinstance(item.get("path"), str) and item.get("path") else f"Workspace.RuntimeState.{str(item.get('key', '')).replace('.', '_')}",
+            "before": item.get("before"),
+            "expectedDirection": item.get("expectedDirection"),
+        } for item in package["transitions"] if isinstance(item, dict)],
     }
 
     prelude = CONTROLLED.STUBS.replace("__FIXTURE", CONTROLLED._luau(fixture), 1).replace("__RUNTIME_PLACE", str(place_id), 1)
@@ -366,16 +406,24 @@ def _evaluate_once(script_source: str, package: dict[str, Any], luau_binary: Pat
 
     interface_results = []
     for interface in eval_contract["interfaces"]:
-        payload = parsed["interfaces"].get(interface["id"], "False:False")
-        present, fired = payload.split(":", 1) if ":" in payload else ("False", "False")
+        payload = parsed["interfaces"].get(interface["id"], "False:False:0")
+        parts = payload.split(":")
+        if len(parts) < 3:
+            parts = (parts + ["0", "0"])[:3]
+        present, fired, gui_delta_text = parts[0], parts[1], parts[2]
         present_ok = present.lower() == "true"
         fired_ok = fired.lower() == "true"
+        try:
+            gui_delta = int(gui_delta_text)
+        except ValueError:
+            gui_delta = 0
         interface_results.append({
             "id": interface["id"],
             "path": interface["path"],
             "kind": interface["kind"],
             "present": present_ok,
             "actionFired": fired_ok,
+            "guiDelta": gui_delta,
             "pass": present_ok and fired_ok,
         })
 
@@ -462,8 +510,32 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
     compile_result = _compile_luau(script_source)
     security = _security_scan(script_source)
 
-    first = _evaluate_once(script_source, package, luau_binary)
-    second = _evaluate_once(script_source, package, luau_binary)
+    runtime_harness_errors: list[str] = []
+
+    try:
+        first = _evaluate_once(script_source, package, luau_binary)
+    except Exception as exc:  # bounded runtime timeout/error remains structured
+        runtime_harness_errors.append(str(exc))
+        first = {
+            "runtimeMs": 0.0,
+            "parsed": {
+                "interfaces": {},
+                "states": {},
+                "scriptOk": False,
+                "unsupported": [],
+                "unsupportedCount": 0,
+                "scriptErrors": [str(exc)],
+                "raw": "",
+            },
+            "interfaces": [],
+            "transitions": [],
+        }
+
+    try:
+        second = _evaluate_once(script_source, package, luau_binary)
+    except Exception as exc:
+        runtime_harness_errors.append(str(exc))
+        second = first
 
     acceptance = _acceptance_result(package, first["interfaces"], first["transitions"])
 
@@ -491,13 +563,28 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
         "transitionPassRate": round((sum(1 for item in first["transitions"] if item["pass"]) / len(first["transitions"])) if first["transitions"] else 0.0, 6),
     }
 
+    has_evaluable_contracts = bool(first["interfaces"] or first["transitions"])
+    gui_growth_alerts = [item for item in first["interfaces"] if item.get("kind") == "gui" and int(item.get("guiDelta") or 0) > 1]
+
     unsupported_assumptions = []
+    if not has_evaluable_contracts:
+        unsupported_assumptions.append({
+            "type": "insufficient_contract_evidence",
+            "detail": "No interface or transition contracts were available for executable validation.",
+        })
     for interface in first["interfaces"]:
         if not interface["pass"]:
             unsupported_assumptions.append({
                 "type": "missing_or_nonfunctional_interface",
                 "id": interface["id"],
                 "path": interface["path"],
+            })
+        if interface.get("kind") == "gui" and int(interface.get("guiDelta") or 0) > 1:
+            unsupported_assumptions.append({
+                "type": "possible_gui_resource_leak",
+                "id": interface["id"],
+                "path": interface["path"],
+                "guiDelta": int(interface.get("guiDelta") or 0),
             })
     for transition in first["transitions"]:
         if not transition["pass"]:
@@ -512,10 +599,14 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
     issues = []
     if compile_result.get("available") and not compile_result.get("ok"):
         issues.append({"id": "syntax", "category": "syntax-compatibility", "requiredChange": "Fix Luau compile failures."})
+    if not has_evaluable_contracts:
+        issues.append({"id": "contracts", "category": "evidence-coverage", "requiredChange": "Provide executable interface/transition contracts before independent script evaluation."})
     if not first["parsed"]["scriptOk"]:
         issues.append({"id": "runtime", "category": "reliability", "requiredChange": "Eliminate runtime errors during controlled execution."})
     if acceptance["completeness"] < 1.0:
         issues.append({"id": "acceptance", "category": "functional-correctness", "requiredChange": "Satisfy all functional acceptance criteria."})
+    if gui_growth_alerts:
+        issues.append({"id": "cleanup", "category": "cleanup", "requiredChange": "Prevent repeated GUI growth/resource leaks across repeated interactions."})
     if not security["ok"]:
         issues.append({"id": "security", "category": "security-privacy", "requiredChange": "Remove or justify unsafe network/dynamic execution patterns."})
     if not reliability["deterministic"]:
@@ -548,6 +639,7 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
         "runtimeCompatibility": {
             "scriptOk": first["parsed"]["scriptOk"],
             "scriptErrors": first["parsed"]["scriptErrors"],
+            "harnessErrors": runtime_harness_errors,
         },
         "reliability": reliability,
         "securityPrivacy": {
@@ -559,6 +651,7 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
             "runtimeMs": first["runtimeMs"],
             "scriptBytes": len(script_source.encode("utf-8")),
             "scriptLines": len(script_source.splitlines()),
+            "maxGuiDelta": max([int(item.get("guiDelta") or 0) for item in first["interfaces"]], default=0),
         },
         "unsupportedAssumptions": unsupported_assumptions,
         "defects": issues,

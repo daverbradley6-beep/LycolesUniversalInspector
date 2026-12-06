@@ -1,3 +1,110 @@
+## Update — 2026-12-06 — unified script QA workflow + revision lifecycle hardening
+
+### Delivered scope
+
+- Added unified entrypoint: `tools/script_quality_assurance_workflow.py`.
+  - Integrates: report ingestion, centralized schema validation, evidence selection, standalone package construction, external source evaluation, defect identification, revision package handling, comparative evaluation, mutation analysis.
+- Preserved standalone tools and connected them through orchestration:
+  - `tools/report_format_spec.py`
+  - `tools/independent_ai_generation_package.py`
+  - `tools/external_script_evaluation_workflow.py`
+- Extended external evaluator safety and behavior checks in `tools/external_script_evaluation_workflow.py`:
+  - transition path compatibility beyond template assumptions,
+  - structured runtime harness error reporting (`runtimeCompatibility.harnessErrors`),
+  - expanded untrusted-source scanning (`remote_exfiltration`, `dynamic_code_execution`, `filesystem_or_credential_access`, `excessive_resource_consumption`, `cleanup_risk`),
+  - repeated interface firing + GUI growth signal (`guiDelta`) to detect cleanup/resource leakage,
+  - explicit evidence-coverage defect when executable contracts are missing.
+- Expanded evaluation tests for implementation diversity and defect rejection:
+  - updated `tests/test_external_script_evaluation_workflow.py`
+- Added end-to-end workflow tests using schema-valid Inspector report-package fixtures:
+  - `tests/test_script_quality_assurance_workflow.py`
+
+### Unified workflow behavior (new)
+
+`script_quality_assurance_workflow.py` now provides a reusable lifecycle for:
+
+1. report package ingestion (`ReportManifest.json` + canonical files),
+2. schema validation via centralized spec,
+3. evidence navigation and relevant evidence selection,
+4. standalone package generation for external AI,
+5. external Luau submission/evaluation,
+6. defect + revision package extraction,
+7. revised submission comparative analysis,
+8. mutation-depth analysis with detected/surviving/equivalent separation.
+
+### Controlled end-to-end lifecycle evidence
+
+Generated artifact:
+
+- `build/script-quality-workflow-demo/workflow-result.json`
+
+Measured deterministic controlled results:
+
+- Supported requirement fulfilment (latest revised submission): `1.0`
+- Unresolved defects (latest revised submission): `0`
+- Revision regression detection: `false`
+- Mutation analysis:
+  - total mutations: `13`
+  - meaningful mutations: `12`
+  - detected meaningful mutations: `6`
+  - surviving meaningful mutations: `6`
+  - equivalent mutations: `1`
+  - meaningful detection rate: `0.5`
+
+Surviving meaningful mutations are explicitly reported with investigation notes under:
+
+- `mutationAnalysis.survivingMeaningfulInvestigations`
+
+### Independent implementation coverage expansion
+
+External evaluator tests now verify it accepts/rejects based on behavior rather than internal generation shape:
+
+- accepts multiple independent valid implementations of identical requirements,
+- rejects incomplete implementations,
+- rejects misleading/fabricated-success implementations,
+- flags security and cleanup-risk patterns.
+
+### Security and execution boundary reinforcement
+
+- External source evaluation remains in bounded controlled harnesses only.
+- No live-game execution is performed.
+- No paid generation API usage introduced.
+- Timeout/harness failures are returned as structured defects rather than hidden exceptions.
+
+### Regression evidence
+
+Focused suites:
+
+- `tests/test_external_script_evaluation_workflow.py`
+- `tests/test_script_quality_assurance_workflow.py`
+- Result: `6 passed`
+
+Broader targeted suites:
+
+- `tests/test_independent_ai_generation_package.py`
+- `tests/test_functional_quality_suite.py`
+- `tests/test_validate_report_package.py`
+- `tests/test_report_format_spec.py`
+- Result: `21 passed`
+
+Full Python regression suite (official Luau 0.744):
+
+- Command: `LUAU_BIN=build/luau-0.744/luau LUAU_COMPILE_BIN=build/luau-0.744/luau-compile python3 -m pytest -q`
+- Result: `1907 passed, 84 subtests passed`
+
+Full Node compatibility suite:
+
+- Command: `npm test`
+- Result: receiver compatibility pass + Luau parser suite pass (`4/4`)
+
+### Limitations (explicit)
+
+- Deterministic controlled harness outcomes are not live Roblox gameplay/server-authority proof.
+- Genuine independent AI generation quality still requires externally authored submissions in authorized developer-controlled environments.
+- Mutation detection currently leaves surviving meaningful classes; they are tracked for targeted criterion expansion rather than hidden by score-only optimization.
+
+
+
 ## Update — 2026-12-06 — executable functional expansion + independent AI readiness workflow
 
 ### Delivered scope
