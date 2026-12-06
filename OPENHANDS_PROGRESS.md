@@ -1,3 +1,138 @@
+## Update — 2026-12-06 — executable functional expansion + independent AI readiness workflow
+
+### Delivered scope
+
+- Expanded executable functional suite to all twelve audited benchmark categories.
+  - New implementation module: `tools/functional_quality_suite_v2.py`
+  - Wrapper preserved at existing path: `tools/functional_quality_suite.py`
+- Added dedicated place-mismatch investigation output with supported vs unsupported separation.
+- Expanded mutation taxonomy and reporting with detected/surviving/equivalent accounting.
+- Added standalone external-AI package builder:
+  - `tools/independent_ai_generation_package.py`
+  - output root: `build/independent-ai-packages/`
+- Added reusable external Luau evaluation workflow:
+  - `tools/external_script_evaluation_workflow.py`
+  - structured output includes functional correctness, completeness, compatibility, reliability,
+    security/privacy, performance, unsupported assumptions, defects, and revision package.
+- Added regression tests:
+  - `tests/test_functional_quality_suite.py`
+  - `tests/test_independent_ai_generation_package.py`
+  - `tests/test_external_script_evaluation_workflow.py`
+
+### Functional executable coverage (official Luau runtime)
+
+Generated artifacts:
+
+- `build/functional-quality-suite.json`
+- `build/functional-quality-summary-v2.json`
+
+Coverage outcomes:
+
+- Architecture coverage count: `12` (all original audited benchmark categories)
+- Per-architecture supported requirement fulfillment: `1.0` for all 12 categories
+- Per-architecture simulation pass: all `true`
+- Runtime range across 12 categories:
+  - min: `8.733 ms`
+  - max: `10.409 ms`
+
+### Place-mismatch-recovery investigation
+
+From `specialScenarios.placeMismatchInvestigation`:
+
+- Historical legacy requirement coverage preserved at: `0.727273`
+- Supported requirement fulfillment: `1.0`
+- Correct rejection coverage: `1.0`
+- Supported requirement count: `3`
+- Unsupported requirement count: `8`
+- Unmet requirements after classification: none (`[]`)
+
+Interpretation:
+
+- The prior legacy shortfall is attributable to intentionally unsupported/guarded paths under place mismatch,
+  not to active functional defects in supported behavior.
+
+### Expanded mutation testing
+
+Mutation summary (`mutationTesting.counts`):
+
+- total mutations: `10`
+- meaningful mutations: `9`
+- detected mutations: `9`
+- surviving meaningful mutations: `0`
+- equivalent mutations: `1`
+- detection rate (meaningful): `1.0`
+
+Mutation categories executed:
+
+- incorrect state transitions
+- missing dependency checks
+- broken event handling
+- incorrect initialisation
+- missing cleanup
+- incorrect outcome reporting
+- duplicate execution
+- failure recovery defects
+- incomplete requirement implementations
+- equivalent mutation control
+
+### Standalone independent-AI generation package
+
+Package builder command:
+
+- `python3 tools/independent_ai_generation_package.py --output-dir build/independent-ai-packages --runtime-results build/functional-quality-suite.json --output build/independent-ai-packages/index.json`
+
+Each per-architecture package includes:
+
+- `PackageManifest.json`
+- `InspectionEvidence.json`
+- `EvidenceNavigation.json`
+- `SupportedRequirements.json`
+- `InterfaceContracts.json`
+- `StateTransitionContracts.json`
+- `DependenciesAndPrerequisites.json`
+- `FunctionalAcceptanceCriteria.json`
+- `ImplementationConstraints.md`
+- `KnownLimitations.md`
+- `GenerationInstructions.md`
+
+Verified/inferred/unavailable classifications are explicit in requirement and dependency payloads.
+
+### External script evaluation workflow
+
+Evaluator command (example):
+
+- `python3 tools/external_script_evaluation_workflow.py --script <candidate.lua> --package-dir <package-dir> --luau build/luau-0.744/luau --output <evaluation.json>`
+
+Output sections include:
+
+- `functionalCorrectness`
+- `acceptance`
+- `syntaxCompatibility`
+- `runtimeCompatibility`
+- `reliability`
+- `securityPrivacy`
+- `performance`
+- `unsupportedAssumptions`
+- `defects`
+- `revisionPackage`
+- `negativeExamples`
+
+Controlled negative examples are executed and expected to be detected via reduced acceptance completeness.
+
+### Full regression evidence
+
+Python full suite:
+
+- Command: `LUAU_BIN=build/luau-0.744/luau LUAU_COMPILE_BIN=build/luau-0.744/luau-compile python3 -m pytest -q`
+- Result: `1902 passed, 84 subtests passed`
+
+Node compatibility suite:
+
+- Command: `npm test`
+- Result: receiver and Luau parser suites passing (`4/4` Node tests passed)
+
+
+
 ## Update — 2026-12-06 — strict functional correctness + benchmark integrity expansion
 
 ### Work completed in this phase

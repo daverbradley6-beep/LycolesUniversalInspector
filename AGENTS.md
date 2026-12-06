@@ -48,6 +48,22 @@ Target experiences are third-party games that the user does not own and cannot o
 - Prompt summary packaging now includes external-AI execution contracts:
   - `functionalAcceptance`, `dependencyContracts`, `stateTransitionContracts`, and `revisionPackage` in `tools/lycoles_generation_service.py::_bundle_prompt_summary`.
 
+- Expanded executable functional coverage now lives in `tools/functional_quality_suite_v2.py` (wrapper entrypoint remains `tools/functional_quality_suite.py`).
+  - Covers all 12 audited benchmark categories plus dedicated `place-mismatch-recovery` special scenario.
+  - Produces `build/functional-quality-suite.json` and concise `build/functional-quality-summary-v2.json`.
+- Place-mismatch investigation now separates:
+  - historical legacy coverage (`0.727273` preserved for comparability),
+  - supported requirement fulfillment,
+  - correct rejection coverage.
+- Mutation taxonomy now includes 10 classes with explicit meaningful/equivalent split:
+  - detected meaningful: 9/9, equivalent: 1, surviving meaningful: 0.
+- Standalone external-AI package builder:
+  - `python3 tools/independent_ai_generation_package.py --output-dir build/independent-ai-packages --runtime-results build/functional-quality-suite.json --output build/independent-ai-packages/index.json`
+- External script evaluator for authorized developer-controlled environments:
+  - `python3 tools/external_script_evaluation_workflow.py --script <candidate.lua> --package-dir <package-dir> --luau build/luau-0.744/luau --output <evaluation.json>`
+  - Evaluates functional correctness, completeness, syntax/runtime compatibility, reliability, security/privacy, performance, unsupported assumptions, defects, revision package.
+  - Includes controlled negative-example checks (`placeholderDetected`, `fabricatedSuccessDetected`).
+
 
 ## Session notes — 2026-12-06 autonomous script-quality improvement phase
 

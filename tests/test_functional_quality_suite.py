@@ -24,26 +24,43 @@ LUAU = next((candidate for candidate in LUAU_CANDIDATES if isinstance(candidate,
 class FunctionalQualitySuiteTests(unittest.TestCase):
     def test_functional_suite_outputs_expected_sections(self):
         result = SUITE.functional_quality_suite(LUAU)
-        self.assertEqual(result["schemaVersion"], "30.6.functional-quality-suite.1")
+        self.assertEqual(result["schemaVersion"], "30.6.functional-quality-suite.2")
         self.assertIn("architectures", result)
+        self.assertIn("specialScenarios", result)
         self.assertIn("mutationTesting", result)
         self.assertIn("aggregate", result)
-        self.assertGreaterEqual(len(result["architectures"]), 5)
+        self.assertEqual(len(result["architectures"]), 12)
 
-    def test_mutation_detection_rate_is_strictly_positive(self):
+    def test_place_mismatch_investigation_reports_supported_and_rejection_coverage(self):
         result = SUITE.functional_quality_suite(LUAU)
-        detection_rate = result["mutationTesting"]["detectionRate"]
-        self.assertGreater(detection_rate, 0.0)
-        self.assertLessEqual(detection_rate, 1.0)
-        self.assertTrue(any(item["detected"] for item in result["mutationTesting"]["mutations"]))
+        investigation = result["specialScenarios"]["placeMismatchInvestigation"]
+        self.assertIn("supportedRequirementFulfillment", investigation)
+        self.assertIn("correctRejectionCoverage", investigation)
+        self.assertIn("unmetRequirements", investigation)
+        self.assertGreaterEqual(investigation["supportedRequirementFulfillment"], 0.0)
+        self.assertLessEqual(investigation["supportedRequirementFulfillment"], 1.0)
+        self.assertGreaterEqual(investigation["correctRejectionCoverage"], 0.0)
+        self.assertLessEqual(investigation["correctRejectionCoverage"], 1.0)
 
-    def test_requirement_coverage_is_bounded(self):
+    def test_mutation_counts_are_structured(self):
+        result = SUITE.functional_quality_suite(LUAU)
+        mutation = result["mutationTesting"]
+        counts = mutation["counts"]
+        self.assertGreaterEqual(counts["totalMutations"], 10)
+        self.assertGreaterEqual(counts["meaningfulMutations"], 1)
+        self.assertGreaterEqual(counts["detectedMutations"], 1)
+        self.assertGreaterEqual(counts["equivalentMutations"], 1)
+        self.assertLessEqual(counts["detectionRate"], 1.0)
+        self.assertTrue(any(item["status"] == "equivalent" for item in mutation["mutations"]))
+
+    def test_supported_requirement_fulfillment_is_bounded(self):
         result = SUITE.functional_quality_suite(LUAU)
         for architecture in result["architectures"]:
-            self.assertGreaterEqual(architecture["requirementCoverage"], 0.0)
-            self.assertLessEqual(architecture["requirementCoverage"], 1.0)
-            self.assertIn("requirements", architecture)
-            self.assertTrue(isinstance(architecture["requirements"], dict))
+            report = architecture["requirementReport"]
+            self.assertGreaterEqual(report["supportedRequirementFulfillment"], 0.0)
+            self.assertLessEqual(report["supportedRequirementFulfillment"], 1.0)
+            self.assertIn("requirements", report)
+            self.assertIsInstance(report["requirements"], list)
 
 
 if __name__ == "__main__":
