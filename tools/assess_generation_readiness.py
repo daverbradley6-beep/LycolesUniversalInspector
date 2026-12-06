@@ -251,6 +251,20 @@ def _selected_workflow(workflow_plan,plan,actions):
 
 def _generated_workflow_capability(candidate):
     steps=candidate["steps"]
+    selected_keys=[step.get("selectedOutcome",{}).get("key") for step in steps
+        if isinstance(step.get("selectedOutcome"),dict)
+        and isinstance(step["selectedOutcome"].get("key"),str)]
+    entry_prerequisites=[]
+    for step in steps:
+        prerequisite=step.get("entryStatePrerequisite")
+        if (isinstance(prerequisite,dict)
+                and isinstance(prerequisite.get("key"),str)
+                and isinstance(prerequisite.get("value"),(str,int,float,bool))):
+            entry_prerequisites.append({
+                "key":prerequisite["key"],
+                "value":prerequisite["value"],
+                "classification":prerequisite.get("classification"),
+            })
     return {"id":"linked-gameplay-workflow-trial","kind":"mixed-action-workflow-trial",
         "candidateId":candidate["id"],"transactionId":candidate["transactionId"],
         "executionMode":candidate.get("executionMode","mixed-guided"),
@@ -259,6 +273,9 @@ def _generated_workflow_capability(candidate):
         "targetPaths":[step["targetPath"] for step in steps],
         "targetFeatures":sorted({step.get("targetFeature") for step in steps
             if isinstance(step.get("targetFeature"),str)}),
+        "selectedOutcomeKeys":selected_keys,
+        "entryStatePrerequisites":entry_prerequisites,
+        "stateContinuityLinks":candidate.get("stateContinuityLinks",[]),
         "requestMatchedTerms":candidate.get("selection",{}).get("matchedTerms",[]),
         "requestMatchScore":candidate.get("selection",{}).get("requestScore",0),
         "manualGuiActivationRequired":candidate["manualGuiActivationRequired"],

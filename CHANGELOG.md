@@ -1,3 +1,55 @@
+## v30.6.41 — Autonomous script-quality remediations, benchmark audit, and holdout generalization
+
+- Root-cause remediation for mixed-workflow regression paths:
+  - `tools/plan_generated_workflows.py`
+    - aligns prompt-step workflow mapping with bounded discovery contracts,
+    - supports legacy prompt identity mode and key-only prompt transition evidence,
+    - preserves strict GUI/tool workflow contract validation.
+  - `tools/generate_guided_workflow.py`
+    - validates bounded legacy prompt workflow steps (optional prompt anchor identity/state identity) without weakening GUI/tool constraints.
+  - `tools/assess_generation_readiness.py`
+    - enriches mixed workflow capability output with `selectedOutcomeKeys`, entry prerequisites, and continuity links.
+
+- Fixed workflow behavior contract reporting in `tools/generate_script.py`:
+  - `workflow.request_aligned_executable` now derives from request-aligned execution-ready readiness evidence instead of static false defaults.
+
+- Benchmarks and validation methodology:
+  - Preserved original benchmark semantics in `tools/generation_quality_benchmark_legacy.py` for strict historical comparability.
+  - Refactored `tools/generation_quality_benchmark.py` with audited metric semantics:
+    - transition coverage from generated outcome keys,
+    - execution-readiness-aware workflow requirement checks,
+    - conditional request-alignment scoring for non-generated expected statuses,
+    - structured defect reports (requirement, expected/actual, evidence, root cause, correction, validation requirements),
+    - explicit validation-layer distinction (executed functional vs static/syntax/proxy checks),
+    - aggregate `legacyBaseline` subsection retained.
+
+- Added unseen holdout benchmark for overfitting protection:
+  - `tools/generation_quality_holdout_benchmark.py`
+  - `tests/test_generation_quality_holdout_benchmark.py`
+  - includes asynchronous and negative scenarios (missing dependencies, unlinked actions, review-only transitions, failure/recovery chain).
+
+- Classification/rule consistency fixes:
+  - updated canonical mapping defaults in `tools/understand_gameplay.py`,
+  - updated `tools/gameplay_classification_rules.json` for `upgrades` and `ui_navigation` feature mappings plus expanded navigation aliases.
+
+- New/expanded regression coverage:
+  - `tests/test_generated_workflow_planning.py`
+  - `tests/test_generation_quality_benchmark.py`
+  - `tests/test_generation_quality_holdout_benchmark.py`
+  - existing readiness/generator suites remain passing.
+
+- Validation outcomes:
+  - Main audited benchmark (`build/generation-quality-benchmark.json`):
+    - functionality/completeness/accuracy/reliability/compatibility/codeQuality = **1.0 / 1.0 / 1.0 / 1.0 / 1.0 / 1.0**
+  - Holdout audited benchmark (`build/generation-quality-holdout-benchmark.json`):
+    - functionality/completeness/accuracy/reliability/compatibility/codeQuality = **1.0 / 1.0 / 1.0 / 1.0 / 1.0 / 1.0**
+  - Full Python regression with official Luau 0.744:
+    - **1896 passed, 84 subtests passed**
+  - Node/Luau compatibility:
+    - **4 passed**
+
+
+
 ## v30.6.40 — Quality-first evidence-assisted generation benchmark and prompt-contract hardening
 
 - Added comprehensive controlled benchmark workflow:

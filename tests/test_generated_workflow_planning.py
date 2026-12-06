@@ -448,6 +448,37 @@ class GeneratedWorkflowPlanningTests(unittest.TestCase):
         self.assertFalse(candidate["automaticallyExecutable"])
         self.assertEqual(result["summary"]["executionReadyWorkflows"],1)
 
+
+    def test_mixed_prompt_gui_workflow_without_prompt_anchor_metadata_is_generation_ready(self):
+        value=plan();value["observedInteractionHistory"]=[
+            prompt_event(1,0,1,"prompt-gui-no-anchor"),event("Confirm",2,1,2,"prompt-gui-no-anchor")]
+        value["observedInteractionHistory"][0]["controlMetadata"].pop("anchorPath",None)
+        value["observedInteractionHistory"][0]["controlMetadata"].pop("anchorPosition",None)
+        result=self.analyze(value)
+        candidate=result["workflowCandidates"][0]
+        self.assertTrue(candidate["guidedTrialGenerationReady"])
+        self.assertTrue(candidate["executionReady"])
+        self.assertEqual(candidate["executionMode"],"mixed-guided")
+        self.assertEqual([step["kind"] for step in candidate["steps"]],[
+            "proximity-prompt-trial","guided-gui-activation-trial"])
+        self.assertEqual(result["summary"]["executionReadyWorkflows"],1)
+
+
+    def test_mixed_prompt_gui_workflow_without_prompt_state_identity_stays_generation_ready(self):
+        value=plan();value["observedInteractionHistory"]=[
+            prompt_event(1,0,1,"prompt-gui-no-state-identity"),
+            event("Confirm",2,1,2,"prompt-gui-no-state-identity")]
+        prompt_change=value["observedInteractionHistory"][0]["stateChanges"][0]
+        prompt_change.pop("stateIdentityStatus",None)
+        prompt_change.pop("stateIdentity",None)
+        result=self.analyze(value)
+        candidate=result["workflowCandidates"][0]
+        self.assertTrue(candidate["guidedTrialGenerationReady"])
+        self.assertTrue(candidate["executionReady"])
+        self.assertEqual([step["kind"] for step in candidate["steps"]],[
+            "proximity-prompt-trial","guided-gui-activation-trial"])
+        self.assertEqual(result["summary"]["executionReadyWorkflows"],1)
+
     def test_tool_prompt_workflow_is_bounded_automatic_candidate(self):
         value=plan();value["observedInteractionHistory"]=[
             tool_event(1,0,1,"automatic-flow"),prompt_event(2,1,2,"automatic-flow")]

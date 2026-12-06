@@ -1,4 +1,134 @@
-## Update — 2026-12-06 — script-quality-first generation audit and benchmark
+## Update — 2026-12-06 — autonomous script-quality improvement phase (root-cause remediations + holdouts)
+
+### Objective status
+
+- Continued autonomous quality-first development.
+- Kept Claude/API integration deferred.
+- Kept paid generation APIs disabled.
+- Preserved existing Inspector/Settings/Generator behavior and reproducible bundling constraints.
+
+### Confirmed root causes fixed
+
+1. **Workflow readiness contract mismatch (discovery vs planner):**
+   - Planner required prompt anchor/state-identity details that discovery could omit while still marking prompt trials generation-ready.
+   - This suppressed mixed workflow generation in event-driven/interconnected cases.
+
+2. **Guided workflow validator incompatibility with bounded legacy prompt evidence:**
+   - Validator rejected prompt workflow steps when prompt path identity/state identity were unresolved but bounded path+state-key evidence existed.
+
+3. **Workflow behavior coverage contract hardcoded false in module contract generation:**
+   - `workflow.request_aligned_executable` stayed false even when readiness had request-aligned execution-ready workflows.
+
+4. **Benchmark semantics defects (legacy model):**
+   - Legacy completeness used `expectedChange` substring matching, which did not measure transition coverage.
+   - Legacy functionality used raw `workflowSelection.available` equality rather than execution-readiness requirements.
+   - Capability-line checks penalized scenarios intentionally expecting no generated capability lines.
+
+5. **Classification-rule override drift:**
+   - Runtime JSON classification rules omitted newer canonical mappings (`upgrades`, `ui_navigation`) and aliases, causing holdout taxonomy fallback IDs.
+
+### Implemented improvements
+
+- **Workflow planning and validation robustness**
+  - Updated `tools/plan_generated_workflows.py`:
+    - accepts bounded prompt targets without anchor metadata when other prompt prerequisites are valid,
+    - supports legacy prompt path identity mode in linked workflow mapping,
+    - supports prompt transition key-only state evidence for bounded workflow steps.
+  - Updated `tools/generate_guided_workflow.py`:
+    - validator now handles bounded legacy prompt step identity/state patterns safely,
+    - prompt anchor metadata is optional-but-consistent (pair validation),
+    - strict validation preserved for GUI/tool step contracts.
+  - Updated `tools/assess_generation_readiness.py`:
+    - enriched mixed workflow capabilities with selected outcome keys, entry-state prerequisites, and continuity links.
+
+- **Workflow contract coverage correctness**
+  - Updated `tools/generate_script.py::build_generated_module_contract()`:
+    - `workflow.request_aligned_executable` is now derived from readiness evidence (request alignment + execution-ready workflow diagnostics), not hardcoded false.
+
+- **Benchmark hardening and comparability**
+  - Preserved original benchmark as `tools/generation_quality_benchmark_legacy.py`.
+  - Refactored `tools/generation_quality_benchmark.py` to audited metric semantics while retaining legacy comparison in output:
+    - audited transition coverage from generated outcome keys,
+    - request-alignment scoring conditioned on expected request status,
+    - structured defect reports (requirement, expected/actual, evidence, root cause, correction, validation requirements),
+    - explicit validation-layer distinction (`executedFunctionalBehavior`, `staticValidation`, `syntaxValidation`, etc.),
+    - legacy aggregate retained under `aggregate.legacyBaseline`.
+
+- **Overfitting prevention via unseen holdouts**
+  - Added unseen holdout benchmark:
+    - `tools/generation_quality_holdout_benchmark.py`
+    - `tests/test_generation_quality_holdout_benchmark.py`
+  - Includes negative and asynchronous scenarios:
+    - missing dependencies,
+    - review-only GUI transition evidence,
+    - unlinked asynchronous actions,
+    - failure/recovery sequence.
+
+- **Classification rule updates**
+  - Updated both defaults and rule overrides:
+    - `tools/understand_gameplay.py`
+    - `tools/gameplay_classification_rules.json`
+  - Added canonical mappings/aliases for `upgrades` and `ui_navigation`-like signals.
+
+### Benchmark results
+
+#### User-provided baseline before this phase
+- functionality: `0.75`
+- completeness: `0.5`
+- accuracy: `0.916667`
+- reliability: `1.0`
+- compatibility: `1.0`
+- code quality: `0.857143`
+- event-driven accuracy: `0.5`
+- complex interconnected accuracy: `0.5`
+
+#### Current audited benchmark (main 12 architectures)
+From `build/generation-quality-benchmark.json`:
+- functionality: `1.0`
+- completeness: `1.0`
+- accuracy: `1.0`
+- reliability: `1.0`
+- compatibility: `1.0`
+- code quality: `1.0`
+- event-driven accuracy: `1.0`
+- complex interconnected accuracy: `1.0`
+
+#### Preserved legacy benchmark comparability (current code, legacy metric model)
+From `build/generation-quality-benchmark-legacy-current.json`:
+- functionality: `0.791667`
+- completeness: `0.5`
+- accuracy: `1.0`
+- reliability: `1.0`
+- compatibility: `1.0`
+- code quality: `0.880952`
+
+#### Holdout benchmark (unseen fixtures)
+From `build/generation-quality-holdout-benchmark.json`:
+- functionality: `1.0`
+- completeness: `1.0`
+- accuracy: `1.0`
+- reliability: `1.0`
+- compatibility: `1.0`
+- code quality: `1.0`
+
+### Regression validation
+
+- Focused changed-path suites:
+  - `tests/test_generated_workflow_planning.py`
+  - `tests/test_generation_readiness.py`
+  - `tests/test_generation_quality_benchmark.py`
+  - `tests/test_generation_quality_holdout_benchmark.py`
+  - `tests/test_generate_script.py`
+  - `tests/test_generated_result.py`
+  - **92 passed, 3 subtests passed**
+- Full Python regression with official Luau 0.744:
+  - `LUAU_BIN=build/luau-0.744/luau LUAU_COMPILE_BIN=build/luau-0.744/luau-compile python3 -m pytest -q`
+  - **1896 passed, 84 subtests passed**
+- Node/Luau compatibility:
+  - `npm test -- --runInBand`
+  - **4 passed**
+
+
 
 ### Scope change applied
 

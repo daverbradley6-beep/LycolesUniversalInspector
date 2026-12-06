@@ -627,6 +627,39 @@ def build_generated_module_contract(plan,generation_readiness=None):
         "workflow.request_aligned_executable": {"generated":False,"evidenceSupported":False,"offlineValidated":False},
     }
 
+    workflow_generated=False
+    workflow_supported=False
+    if isinstance(generation_readiness,dict):
+        request_data=generation_readiness.get("request") if isinstance(
+            generation_readiness.get("request"),dict) else {}
+        request_feature=generation_readiness.get("requestFeatureReadiness") if isinstance(
+            generation_readiness.get("requestFeatureReadiness"),dict) else {}
+        workflow_evidence=request_feature.get("workflowEvidence") if isinstance(
+            request_feature.get("workflowEvidence"),dict) else {}
+        workflow_selection=generation_readiness.get("workflowSelection") if isinstance(
+            generation_readiness.get("workflowSelection"),dict) else {}
+        planning=workflow_selection.get("planningDiagnostics") if isinstance(
+            workflow_selection.get("planningDiagnostics"),dict) else {}
+        execution_ready=planning.get("executionReadyWorkflows")
+        execution_ready_count=(execution_ready if type(execution_ready) is int and execution_ready>=0 else 0)
+        matched_ids=request_data.get("matchedGeneratedCapabilityIds") if isinstance(
+            request_data.get("matchedGeneratedCapabilityIds"),list) else []
+        workflow_generated=(
+            "linked-gameplay-workflow-trial" in matched_ids
+            and execution_ready_count>0
+            and request_data.get("status")=="generated-bounded-subset"
+        )
+        workflow_supported=(
+            workflow_evidence.get("available") is True
+            and workflow_evidence.get("selectedCandidateRequestAligned") is True
+            and execution_ready_count>0
+        )
+    behavior["workflow.request_aligned_executable"]={
+        "generated":workflow_generated,
+        "evidenceSupported":workflow_supported,
+        "offlineValidated":workflow_generated,
+    }
+
     feature_contracts=[
         {
             "featureId":"loadout_telemetry_reader",

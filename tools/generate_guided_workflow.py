@@ -103,6 +103,17 @@ def _step(value):
         "proximity-prompt-trial":("ProximityPrompt.Triggered",
             "executor-fireproximityprompt",False,"Workspace","ProximityPrompt")}
     contract=contracts.get(kind)
+    identity_validated=_identity(path_identity)
+    if kind=="proximity-prompt-trial":
+        identity_valid=(path_identity is None or (
+            identity_validated
+            and path_identity[0]["name"]==contract[3]
+            and path_identity[-1]["className"]==contract[4]))
+    else:
+        identity_valid=(identity_validated and path_identity[0]["name"]==contract[3] and (
+            path_identity[-1]["className"]==contract[4]
+            or (contract[4]=="GuiButton" and path_identity[-1]["className"] in
+                ("TextButton","ImageButton"))))
     if (not isinstance(value,dict) or contract is None
             or value.get("manualActivationRequired") is not contract[2]
             or value.get("activationMode",contract[1])!=contract[1]
@@ -115,10 +126,7 @@ def _step(value):
             or type(value.get("sequence")) is not int or value["sequence"]<1
             or type(value.get("transactionOrder")) is not int or value["transactionOrder"]<1
             or type(value.get("observedSequence")) is not int or value["observedSequence"]<1
-            or not _identity(path_identity) or path_identity[0]["name"]!=contract[3]
-            or path_identity[-1]["className"]!=contract[4]
-                and not (contract[4]=="GuiButton" and path_identity[-1]["className"] in
-                    ("TextButton","ImageButton"))):
+            or not identity_valid):
         raise ValueError("Malformed guided workflow step")
     baseline=value.get("observationBaseline")
     baseline_valid=(baseline is None or isinstance(baseline,dict)
@@ -159,15 +167,20 @@ def _step(value):
             valid_metadata=valid_metadata and (key not in metadata or isinstance(metadata[key],str))
         valid_metadata=valid_metadata and ("enabled" not in metadata or type(metadata["enabled"]) is bool)
         valid_metadata=valid_metadata and metadata.get("enabled") is True
-        valid_metadata=valid_metadata and _text(metadata.get("anchorPath"),400)
         valid_metadata=valid_metadata and type(metadata.get("maxActivationDistance")) in (int,float)
         for key in ("holdDuration","maxActivationDistance"):
             valid_metadata=valid_metadata and (key not in metadata or type(metadata[key]) in (int,float)
                 and math.isfinite(metadata[key]) and metadata[key]>=0)
-        position=metadata.get("anchorPosition")
-        valid_metadata=valid_metadata and (isinstance(position,dict)
-            and set(position)=={"x","y","z"} and all(type(position[key]) in (int,float)
-                and math.isfinite(position[key]) for key in ("x","y","z")))
+        has_anchor_path="anchorPath" in metadata
+        has_anchor_position="anchorPosition" in metadata
+        if has_anchor_path:
+            valid_metadata=valid_metadata and _text(metadata.get("anchorPath"),400)
+        if has_anchor_position:
+            position=metadata.get("anchorPosition")
+            valid_metadata=valid_metadata and (isinstance(position,dict)
+                and set(position)=={"x","y","z"} and all(type(position[key]) in (int,float)
+                    and math.isfinite(position[key]) for key in ("x","y","z")))
+        valid_metadata=valid_metadata and (has_anchor_path==has_anchor_position)
     state_identity=outcome.get("stateIdentity") if isinstance(outcome,dict) else None
     change=outcome.get("change") if isinstance(outcome,dict) else None
     outcome_key=outcome.get("key") if isinstance(outcome,dict) else None
@@ -179,11 +192,24 @@ def _step(value):
         and entry.get("stateIdentity")==state_identity and _scalar(entry.get("value"))
         and entry.get("classification")=="exact-observed-entry-state"
         and entry.get("causalityProven") is False)
+    state_identity_validated=_identity(state_identity)
+    if kind=="proximity-prompt-trial":
+        state_identity_valid=(
+            state_identity is None
+            or (state_identity_validated
+                and state_identity[0]["name"] in ("leaderstats","Data")
+                and ".".join(item["name"] for item in state_identity)==outcome["key"])
+        )
+    else:
+        state_identity_valid=(
+            state_identity_validated
+            and state_identity[0]["name"] in ("leaderstats","Data")
+            and ".".join(item["name"] for item in state_identity)==outcome["key"]
+        )
     if (not valid_metadata or not entry_valid or not isinstance(outcome,dict)
             or not _text(outcome.get("key"),200)
             or change not in ("increased","decreased","changed")
-            or not _identity(state_identity) or state_identity[0]["name"] not in ("leaderstats","Data")
-            or ".".join(item["name"] for item in state_identity)!=outcome["key"]
+            or not state_identity_valid
             or "observedBefore" not in outcome or "observedAfter" not in outcome
             or not _transition(outcome["observedBefore"],outcome["observedAfter"],change)):
         raise ValueError("Malformed guided workflow step contract")

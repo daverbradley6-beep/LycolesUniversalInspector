@@ -40,6 +40,22 @@ Target experiences are third-party games that the user does not own and cannot o
 - Prompt-summary regressions live in `tests/test_lycoles_generation_service.py::PromptSummaryPackagingTests`.
 
 
+## Session notes — 2026-12-06 autonomous script-quality improvement phase
+
+- Preserve `tools/generation_quality_benchmark_legacy.py` as immutable baseline-comparability benchmark logic.
+- Use `tools/generation_quality_benchmark.py` as audited benchmark logic (transition-key coverage, workflow execution-readiness semantics, structured defect reports, and validation-layer distinction).
+- Run commands:
+  - `python3 tools/generation_quality_benchmark.py --output build/generation-quality-benchmark.json`
+  - `python3 tools/generation_quality_holdout_benchmark.py --output build/generation-quality-holdout-benchmark.json`
+  - `python3 tools/generation_quality_benchmark_legacy.py --output build/generation-quality-benchmark-legacy-current.json`
+- Root-cause fixes introduced:
+  - prompt workflow planning now supports bounded legacy prompt identity/state evidence without weakening GUI/tool strictness,
+  - guided workflow validator accepts bounded legacy prompt contracts,
+  - generated module contract now derives `workflow.request_aligned_executable` from readiness evidence instead of hardcoded false.
+- Holdout benchmark is intentionally separate from core 12-architecture benchmark and includes negative scenarios (missing dependencies, review-only transitions, unlinked async actions, failure/recovery).
+- Keep gameplay classification defaults and JSON overrides in sync (`tools/understand_gameplay.py` and `tools/gameplay_classification_rules.json`) when adding new canonical feature mappings.
+
+
 
 
 

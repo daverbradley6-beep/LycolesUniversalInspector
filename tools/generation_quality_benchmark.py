@@ -722,53 +722,220 @@ def _pipeline(plan: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any], dic
     return gameplay, actions, workflow_plan, readiness, script, module_contract, elapsed_ms
 
 
+def _defect_report(
+    *,
+    requirement_id: str,
+    expected_behavior: str,
+    actual_behavior: str,
+    relevant_evidence: list[str],
+    missing_dependencies: list[str],
+    probable_root_cause: str,
+    required_correction: str,
+    validation_requirements: list[str],
+    severity: str,
+    code: str,
+    message: str,
+) -> dict[str, Any]:
+    return {
+        "requirementId": requirement_id,
+        "expectedBehavior": expected_behavior,
+        "actualBehavior": actual_behavior,
+        "relevantEvidence": relevant_evidence,
+        "missingDependencies": missing_dependencies,
+        "probableRootCause": probable_root_cause,
+        "requiredCorrection": required_correction,
+        "validationRequirements": validation_requirements,
+        "severity": severity,
+        "code": code,
+        "message": message,
+    }
+
+
+
+def _normalize_transition_key(value: str) -> str:
+    normalized = value.strip()
+    if ":" in normalized:
+        normalized = normalized.split(":", 1)[0].strip()
+    return normalized
+
+
+
+def _transition_keys_from_generated_capabilities(readiness: dict[str, Any]) -> set[str]:
+    keys: set[str] = set()
+    for capability in readiness.get("generatedCapabilities") or []:
+        if not isinstance(capability, dict):
+            continue
+        key = capability.get("selectedOutcomeKey")
+        if isinstance(key, str) and key:
+            keys.add(_normalize_transition_key(key))
+        nested = capability.get("selectedOutcomeKeys")
+        if isinstance(nested, list):
+            for item in nested:
+                if isinstance(item, str) and item:
+                    keys.add(_normalize_transition_key(item))
+    return keys
+
+
+
+def _legacy_transition_keys(readiness: dict[str, Any], transition_keys: set[str]) -> set[str]:
+    observed: set[str] = set()
+    for capability in readiness.get("generatedCapabilities") or []:
+        if not isinstance(capability, dict):
+            continue
+        expected_change = capability.get("expectedChange")
+        if not isinstance(expected_change, str):
+            continue
+        lowered = expected_change.casefold()
+        for token in transition_keys:
+            if token.casefold() in lowered:
+                observed.add(token)
+    return observed
+
+
+
 def _quality_review(
     fixture: dict[str, Any],
     readiness: dict[str, Any],
     script: str,
     module_contract: dict[str, Any],
-) -> tuple[dict[str, Any], list[dict[str, Any]], str]:
+) -> tuple[dict[str, Any], list[dict[str, Any]], list[dict[str, Any]], str]:
     expected = fixture["expected"]
+    workflow_required = bool(expected.get("workflowAvailable"))
+    workflow_contract_generated = (
+        module_contract.get("behaviorCoverage", {})
+        .get("workflow.request_aligned_executable", {})
+        .get("generated")
+        is True
+    )
+    expected_generation_lines=bool(expected.get("generatedKinds"))
     checks = {
         "placeGuard": "game.PlaceId" in script,
         "duplicateExecutionProtection": "LycolesGeneratedClose" in script,
         "nilSafeLookups": ":WaitForChild(" in script,
         "remoteInvocationAbsent": ("FireServer(" not in script and "InvokeServer(" not in script),
-        "capabilityLinesPresent": ("Generated trial:" in script or "Generated workflow:" in script),
+        "capabilityLinesPresent": (("Generated trial:" in script or "Generated workflow:" in script)
+            if expected_generation_lines else True),
         "unavailableNoticePresent": (
             (not readiness.get("unavailableRequestedBehavior")) or "Unavailable:" in script
         ),
-        "workflowContractCoverage": (
-            module_contract.get("behaviorCoverage", {})
-            .get("workflow.request_aligned_executable", {})
-            .get("generated")
-            is True
-        ),
+        "workflowContractCoverage": ((not workflow_required) or workflow_contract_generated),
     }
 
     defects: list[dict[str, Any]] = []
+    reports: list[dict[str, Any]] = []
+
     if not checks["placeGuard"]:
         defects.append({"severity": "high", "code": "missing-place-guard", "message": "Generated script lacks explicit place guard."})
+        reports.append(_defect_report(
+            requirement_id="script.place_guard",
+            expected_behavior="Generated script must guard against wrong placeId.",
+            actual_behavior="No explicit place guard was detected in generated script output.",
+            relevant_evidence=["script.rendered"],
+            missing_dependencies=[],
+            probable_root_cause="Generated implementation omitted required safety guard.",
+            required_correction="Insert explicit placeId assertion before runtime behavior.",
+            validation_requirements=["Regenerate script", "Assert guard string present", "Run Luau compile"],
+            severity="high",
+            code="missing-place-guard",
+            message="Generated script lacks explicit place guard.",
+        ))
+
     if not checks["duplicateExecutionProtection"]:
         defects.append({"severity": "high", "code": "missing-duplication-guard", "message": "Generated script lacks duplicate execution protection path."})
+        reports.append(_defect_report(
+            requirement_id="script.duplicate_execution_guard",
+            expected_behavior="Generated script must close previous instance before reinitializing.",
+            actual_behavior="No duplicate-execution cleanup guard was detected.",
+            relevant_evidence=["script.rendered"],
+            missing_dependencies=[],
+            probable_root_cause="Implementation stage omitted lifecycle cleanup requirement.",
+            required_correction="Restore global close guard path before creating GUI/runtime state.",
+            validation_requirements=["Regenerate script", "Run deterministic review check", "Run Luau compile"],
+            severity="high",
+            code="missing-duplication-guard",
+            message="Generated script lacks duplicate execution protection path.",
+        ))
+
     if not checks["remoteInvocationAbsent"]:
         defects.append({"severity": "critical", "code": "unsafe-remote-invocation", "message": "Generated script invokes remotes directly."})
-    if expected.get("workflowAvailable") and not checks["workflowContractCoverage"]:
+        reports.append(_defect_report(
+            requirement_id="script.client_safety_no_remote_fabrication",
+            expected_behavior="Generated script must avoid direct FireServer/InvokeServer calls.",
+            actual_behavior="Direct remote invocation patterns were found.",
+            relevant_evidence=["script.rendered"],
+            missing_dependencies=["authorized server contract"],
+            probable_root_cause="Implementation exceeded evidence-bounded client scope.",
+            required_correction="Remove direct remote invocations and replace with observed bounded controls.",
+            validation_requirements=["Regenerate script", "Regex scan for FireServer/InvokeServer", "Run full regression"],
+            severity="critical",
+            code="unsafe-remote-invocation",
+            message="Generated script invokes remotes directly.",
+        ))
+
+    if workflow_required and not checks["workflowContractCoverage"]:
         defects.append({"severity": "medium", "code": "missing-workflow-contract", "message": "Workflow-aligned behavior contract not generated."})
+        reports.append(_defect_report(
+            requirement_id="workflow.request_aligned_executable",
+            expected_behavior="Workflow-required fixtures must emit executable workflow contract coverage.",
+            actual_behavior="Workflow behavior coverage did not mark request-aligned executable workflow.",
+            relevant_evidence=["generated-module-contract.behaviorCoverage.workflow.request_aligned_executable"],
+            missing_dependencies=["workflow-capability-contract"],
+            probable_root_cause="Workflow planning/classification contract not propagated to generated module contract.",
+            required_correction="Propagate request-aligned execution-ready workflow evidence into contract generation stage.",
+            validation_requirements=["Re-run benchmark fixture", "Assert workflow contract coverage true", "Run generation suites"],
+            severity="medium",
+            code="missing-workflow-contract",
+            message="Workflow-aligned behavior contract not generated.",
+        ))
+
     if readiness.get("unavailableRequestedBehavior") and not checks["unavailableNoticePresent"]:
         defects.append({"severity": "medium", "code": "missing-unsupported-notice", "message": "Unsupported behavior not surfaced in generated script notes."})
+        reports.append(_defect_report(
+            requirement_id="script.unsupported_feature_disclosure",
+            expected_behavior="Unsupported requested behavior must be explicitly disclosed.",
+            actual_behavior="Script did not include unavailable behavior notice despite readiness blockers.",
+            relevant_evidence=["generation-readiness.unavailableRequestedBehavior", "script.rendered"],
+            missing_dependencies=[],
+            probable_root_cause="Unsupported-behavior disclosure stage omitted from rendered output.",
+            required_correction="Emit unavailable behavior notices in script metadata/status section.",
+            validation_requirements=["Re-run fixture", "Assert 'Unavailable:' lines present"],
+            severity="medium",
+            code="missing-unsupported-notice",
+            message="Unsupported behavior not surfaced in generated script notes.",
+        ))
+
     if not checks["nilSafeLookups"]:
         defects.append({"severity": "medium", "code": "missing-nil-safe-lookup", "message": "Expected nil-safe lookup patterns not found."})
+        reports.append(_defect_report(
+            requirement_id="script.nil_safe_lookup",
+            expected_behavior="Script should rely on nil-safe lookup patterns for runtime objects.",
+            actual_behavior="No nil-safe WaitForChild-style lookup pattern detected.",
+            relevant_evidence=["script.rendered"],
+            missing_dependencies=[],
+            probable_root_cause="Generated implementation bypassed required defensive access pattern.",
+            required_correction="Use nil-safe retrieval patterns for runtime object access.",
+            validation_requirements=["Regenerate script", "Static scan for WaitForChild usage"],
+            severity="medium",
+            code="missing-nil-safe-lookup",
+            message="Expected nil-safe lookup patterns not found.",
+        ))
 
-    instructions = [
-        "Revise only with observed interfaces and explicit workflow contracts from evidence.",
-        "Do not add server-authoritative or remote-invocation assumptions.",
-        "Preserve place guard and duplicate-execution protection.",
+    lines = [
+        "- Revise only with observed interfaces and explicit workflow contracts from evidence.",
+        "- Do not add server-authoritative or remote-invocation assumptions.",
+        "- Preserve place guard and duplicate-execution protection.",
     ]
-    for defect in defects:
-        instructions.append(f"Fix {defect['code']}: {defect['message']}")
-    feedback = "\n".join(f"- {line}" for line in instructions)
-    return checks, defects, feedback
+    for report in reports:
+        lines.extend([
+            f"- Requirement failed: {report['requirementId']}",
+            f"  expected: {report['expectedBehavior']}",
+            f"  actual: {report['actualBehavior']}",
+            f"  root-cause: {report['probableRootCause']}",
+            f"  correction: {report['requiredCorrection']}",
+            f"  validate: {', '.join(report['validationRequirements'])}",
+        ])
+    feedback = "\n".join(lines)
+    return checks, defects, reports, feedback
 
 
 def _prompt_contract_checks(fixture: dict[str, Any], readiness: dict[str, Any]) -> dict[str, Any]:
@@ -815,8 +982,13 @@ def _evaluate_fixture(fixture: dict[str, Any]) -> dict[str, Any]:
     generated_kind_recall = (len(expected_kinds & predicted_kinds) / len(expected_kinds)) if expected_kinds else 1.0
 
     workflow_expected = bool(expected.get("workflowAvailable"))
-    workflow_actual = readiness.get("workflowSelection", {}).get("available") is True
-    workflow_match = workflow_expected == workflow_actual
+    workflow_available_flag = readiness.get("workflowSelection", {}).get("available") is True
+    workflow_diagnostics = readiness.get("workflowSelection", {}).get("planningDiagnostics", {})
+    workflow_execution_ready = int(workflow_diagnostics.get("executionReadyWorkflows") or 0)
+    workflow_requirement_satisfied = (not workflow_expected) or (
+        workflow_execution_ready > 0 and "mixed-action-workflow-trial" in predicted_kinds
+    )
+    workflow_match_legacy = workflow_expected == workflow_available_flag
 
     required_interfaces = set(fixture["referenceImplementation"].get("interfaces") or [])
     generated_paths = {
@@ -824,19 +996,26 @@ def _evaluate_fixture(fixture: dict[str, Any]) -> dict[str, Any]:
         for item in readiness.get("generatedCapabilities", [])
         if isinstance(item, dict) and isinstance(item.get("targetPath"), str)
     }
+    for item in readiness.get("generatedCapabilities", []):
+        if not isinstance(item, dict):
+            continue
+        for path in item.get("targetPaths") or []:
+            if isinstance(path, str):
+                generated_paths.add(path)
     interface_coverage = (len(required_interfaces & generated_paths) / len(required_interfaces)) if required_interfaces else 1.0
 
     transition_keys = set(fixture["referenceImplementation"].get("transitionKeys") or [])
-    observed_transition_keys = set()
-    for item in readiness.get("generatedCapabilities", []) or []:
-        if not isinstance(item, dict):
-            continue
-        expected_change = item.get("expectedChange")
-        if isinstance(expected_change, str):
-            for token in transition_keys:
-                if token.casefold() in expected_change.casefold():
-                    observed_transition_keys.add(token)
-    transition_coverage = (len(transition_keys & observed_transition_keys) / len(transition_keys)) if transition_keys else 1.0
+    transition_observed_audited = _transition_keys_from_generated_capabilities(readiness)
+    transition_observed_legacy = _legacy_transition_keys(readiness, transition_keys)
+
+    transition_coverage_audited = (
+        len(transition_keys & transition_observed_audited) / len(transition_keys)
+        if transition_keys else 1.0
+    )
+    transition_coverage_legacy = (
+        len(transition_keys & transition_observed_legacy) / len(transition_keys)
+        if transition_keys else 1.0
+    )
 
     gameplay_claims = gameplay.get("claims", {})
     actions_claims = actions.get("claims", {})
@@ -863,17 +1042,45 @@ def _evaluate_fixture(fixture: dict[str, Any]) -> dict[str, Any]:
     )
 
     compile_result = _compile_luau(script)
-    review_checks, defects, revision_feedback = _quality_review(fixture, readiness, script, module_contract)
+    review_checks, defects, defect_reports, revision_feedback = _quality_review(
+        fixture, readiness, script, module_contract
+    )
     prompt_contract = _prompt_contract_checks(fixture, readiness)
+
+    dependency_required = bool(readiness.get("unavailableRequestedBehavior"))
+    dependency_coverage = 1.0
+    if dependency_required:
+        dependency_coverage = 1.0 if (
+            review_checks.get("unavailableNoticePresent") is True
+            and prompt_contract["checks"].get("hasUnavailableDependencies") is True
+        ) else 0.0
+
+    matched_generated_ids = readiness.get("request", {}).get("matchedGeneratedCapabilityIds") or []
+    if expected_status == "generated-bounded-subset":
+        request_alignment_score = 1.0 if (
+            readiness.get("request", {}).get("status") == "generated-bounded-subset"
+            and isinstance(matched_generated_ids, list)
+            and len(matched_generated_ids) > 0
+        ) else 0.0
+    else:
+        request_alignment_score = 1.0 if readiness.get("request", {}).get("status") == expected_status else 0.0
 
     functionality = _score([
         1.0 if status_match else 0.0,
         generated_kind_recall,
-        1.0 if workflow_match else 0.0,
         interface_coverage,
+        1.0 if workflow_requirement_satisfied else 0.0,
     ])
-    completeness = _score([interface_coverage, transition_coverage])
-    accuracy = _score([system_recall, generated_kind_recall])
+    completeness = _score([
+        interface_coverage,
+        transition_coverage_audited,
+        dependency_coverage,
+    ])
+    accuracy = _score([
+        system_recall,
+        generated_kind_recall,
+        request_alignment_score,
+    ])
     reliability = _score([
         1.0 if deterministic_outputs else 0.0,
         1.0 if claim_policy_ok else 0.0,
@@ -882,6 +1089,17 @@ def _evaluate_fixture(fixture: dict[str, Any]) -> dict[str, Any]:
         1.0 if compile_result["ok"] else 0.0
     ]) if compile_result["available"] else 0.0
     code_quality = _score([1.0 if flag else 0.0 for flag in review_checks.values()])
+
+    legacy_metrics = {
+        "functionality": round(_score([
+            1.0 if status_match else 0.0,
+            generated_kind_recall,
+            1.0 if workflow_match_legacy else 0.0,
+            interface_coverage,
+        ]), 6),
+        "completeness": round(_score([interface_coverage, transition_coverage_legacy]), 6),
+        "accuracy": round(_score([system_recall, generated_kind_recall]), 6),
+    }
 
     return {
         "id": fixture["id"],
@@ -892,7 +1110,8 @@ def _evaluate_fixture(fixture: dict[str, Any]) -> dict[str, Any]:
             "requestStatus": readiness.get("request", {}).get("status"),
             "generatedKinds": sorted(predicted_kinds),
             "systems": sorted(predicted_systems),
-            "workflowAvailable": workflow_actual,
+            "workflowAvailable": workflow_available_flag,
+            "workflowExecutionReady": workflow_execution_ready,
             "explicitBlockers": readiness.get("requestFeatureReadiness", {}).get("explicitBlockers", []),
             "unavailableRequestedBehaviorIds": [
                 item.get("id")
@@ -907,6 +1126,16 @@ def _evaluate_fixture(fixture: dict[str, Any]) -> dict[str, Any]:
             "reliability": round(reliability, 6),
             "compatibility": round(compatibility, 6),
             "codeQuality": round(code_quality, 6),
+            "legacy": legacy_metrics,
+            "auditBreakdown": {
+                "statusMatch": 1.0 if status_match else 0.0,
+                "generatedKindRecall": round(generated_kind_recall, 6),
+                "interfaceCoverage": round(interface_coverage, 6),
+                "transitionCoverage": round(transition_coverage_audited, 6),
+                "workflowRequirementSatisfied": 1.0 if workflow_requirement_satisfied else 0.0,
+                "requestAlignment": round(request_alignment_score, 6),
+                "dependencyCoverage": round(dependency_coverage, 6),
+            },
             "performance": {
                 "renderMilliseconds": round(elapsed_ms, 3),
                 "scriptBytes": len(script.encode("utf-8")),
@@ -919,7 +1148,15 @@ def _evaluate_fixture(fixture: dict[str, Any]) -> dict[str, Any]:
             "luauCompile": compile_result,
             "reviewChecks": review_checks,
             "defects": defects,
+            "defectReports": defect_reports,
             "revisionFeedback": revision_feedback,
+            "validationLayers": {
+                "executedFunctionalBehavior": False,
+                "staticValidation": True,
+                "syntaxValidation": bool(compile_result.get("ok")),
+                "evidenceCoverageValidation": True,
+                "heuristicQualityProxy": True,
+            },
         },
         "promptContract": prompt_contract,
     }
@@ -991,9 +1228,9 @@ def _categorize_limitations(results: list[dict[str, Any]]) -> dict[str, Any]:
                 f"{name}: unavailable behavior surfaced without dependency details"
             )
 
-        if item["expected"].get("workflowAvailable") and not item["pipeline"].get("workflowAvailable"):
+        if item["expected"].get("workflowAvailable") and item["pipeline"].get("workflowExecutionReady",0)<=0:
             confirmed["poorImplementationPlanning"].append(
-                f"{name}: expected workflow candidate not available"
+                f"{name}: expected execution-ready workflow not produced"
             )
 
         if item["metrics"]["compatibility"] < 1.0:
@@ -1037,6 +1274,11 @@ def benchmark() -> dict[str, Any]:
         "avgRenderMilliseconds": _score([item["metrics"]["performance"]["renderMilliseconds"] for item in results]),
         "avgScriptBytes": round(sum(item["metrics"]["performance"]["scriptBytes"] for item in results) / len(results), 2),
         "avgScriptLines": round(sum(item["metrics"]["performance"]["scriptLines"] for item in results) / len(results), 2),
+        "legacyBaseline": {
+            "functionality": _score([item["metrics"]["legacy"]["functionality"] for item in results]),
+            "completeness": _score([item["metrics"]["legacy"]["completeness"] for item in results]),
+            "accuracy": _score([item["metrics"]["legacy"]["accuracy"] for item in results]),
+        },
     }
 
     return {

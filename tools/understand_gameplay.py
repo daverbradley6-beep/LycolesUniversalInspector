@@ -22,7 +22,9 @@ SCALARS=(str,int,float,bool)
 DEFAULT_FEATURE_SYSTEMS={
     "pets":("companion_collection","Companions and collectible entities"),
     "shops":("commerce","Purchasing and exchange"),
+    "upgrades":("commerce","Purchasing and exchange"),
     "travel":("navigation","World traversal and area access"),
+    "ui_navigation":("navigation","World traversal and area access"),
     "quests":("task_progression","Tasks and objective progression"),
     "rewards":("reward_collection","Repeatable and milestone rewards"),
     "combat":("combat","Combat and opponent interaction"),
@@ -36,7 +38,7 @@ DEFAULT_FEATURE_SYSTEMS={
 DEFAULT_SYSTEM_ALIASES={
     "companion_collection":{"pet","pets","egg","eggs","hatch","companion"},
     "commerce":{"shop","shops","buy","purchase","sell","upgrade","currency"},
-    "navigation":{"travel","teleport","portal","world","area","move"},
+    "navigation":{"travel","teleport","portal","world","area","move","ui","menu","panel","screen","tab"},
     "task_progression":{"quest","quests","mission","objective","task"},
     "reward_collection":{"reward","rewards","claim","chest","gift","daily"},
     "combat":{"combat","attack","aim","weapon","enemy","player","esp","target"},

@@ -258,16 +258,22 @@ def _targets(actions):
                 continue
             path=target.get("path");control_type=target.get("controlType")
             outcome=target.get("selectedOutcome")
-            if (target.get("identityMode")!="component" or _identity(target.get("pathIdentity")) is None
-                    or not isinstance(outcome,dict) or _identity(outcome.get("stateIdentity")) is None):
+            identity_mode=target.get("identityMode")
+            path_identity=_identity(target.get("pathIdentity"))
+            if not isinstance(outcome,dict):
                 continue
+            outcome_identity=_identity(outcome.get("stateIdentity"))
             if kind=="proximity-prompt-trial":
+                if identity_mode not in ("component","legacy-flat-path"):
+                    continue
+                if identity_mode=="component" and path_identity is None:
+                    continue
                 metadata=target.get(metadata_key)
                 if (not isinstance(metadata,dict) or metadata.get("enabled") is not True
-                        or not isinstance(metadata.get("anchorPath"),str)
-                        or not isinstance(metadata.get("anchorPosition"),dict)
                         or type(metadata.get("maxActivationDistance")) not in (int,float)):
                     continue
+            elif identity_mode!="component" or path_identity is None or outcome_identity is None:
+                continue
             if kind=="guided-gui-activation-trial" and type(target.get("guiMetadataTextDynamic",False)) is not bool:
                 raise ValueError("Malformed generation-ready action target")
             if (not _text(path,400) or not _text(control_type,80) or not _text(target.get("label"),120)
@@ -314,16 +320,20 @@ def _review_only_gui_targets(actions):
         raise ValueError("Malformed review-only GUI diagnostics")
     return values
 
-def _event_delta(event,key):
+def _event_delta(event,key,allow_unresolved_identity=False):
     changes=event.get("stateChanges",[])
     if not isinstance(changes,list) or len(changes)>256:return None
     matches=[item for item in changes if isinstance(item,dict) and item.get("key")==key
         and _scalar(item.get("before")) and _scalar(item.get("after"))]
     if len(matches)!=1:return None
     identity=_identity(matches[0].get("stateIdentity"))
-    if matches[0].get("stateIdentityStatus")!="component-resolved" or identity is None:return None
-    return {"key":key,"before":matches[0]["before"],"after":matches[0]["after"],
-        "stateIdentity":identity}
+    if matches[0].get("stateIdentityStatus")=="component-resolved" and identity is not None:
+        return {"key":key,"before":matches[0]["before"],"after":matches[0]["after"],
+            "stateIdentity":identity}
+    if allow_unresolved_identity:
+        return {"key":key,"before":matches[0]["before"],"after":matches[0]["after"],
+            "stateIdentity":None}
+    return None
 
 
 _BASELINE_SOURCES={"GuiButton.InputBegan","ProximityPrompt.PromptButtonHoldBegan",
@@ -355,17 +365,19 @@ def _baseline(event):
 
 def _step(event,sequence,transaction_order,kind,metadata_key,target):
     outcome=target["selectedOutcome"]
-    observed=_event_delta(event,outcome["key"])
+    outcome_identity=_identity(outcome.get("stateIdentity"))
+    allow_unresolved_identity=(kind=="proximity-prompt-trial" and outcome_identity is None)
+    observed=_event_delta(event,outcome["key"],allow_unresolved_identity)
     metadata_matches=(
         _gui_metadata_matches(event.get("controlMetadata"),target[metadata_key],
             target.get("guiMetadataTextDynamic",False))
         if kind=="guided-gui-activation-trial"
         else event.get("controlMetadata")==target[metadata_key]
     )
-    if (_identity(event.get("pathIdentity"))!=_identity(target["pathIdentity"])
+    if (_identity(event.get("pathIdentity"))!=_identity(target.get("pathIdentity"))
             or not metadata_matches
             or observed is None
-            or observed["stateIdentity"]!=_identity(outcome["stateIdentity"])):
+            or (outcome_identity is not None and observed["stateIdentity"]!=outcome_identity)):
         raise ValueError("Workflow step evidence drift")
     expected=outcome["change"]
     before,after=observed["before"],observed["after"]
