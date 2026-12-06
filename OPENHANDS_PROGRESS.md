@@ -1,3 +1,13 @@
+## Update — 2026-12-04 — final visible navigation reduced to three tabs
+
+- Removed visible Capture and Automation tabs and their content panels from the GUI hierarchy.
+- Preserved their underlying monitoring objects/functions detached for internal observation/report processing compatibility.
+- Final visible navigation is evenly distributed: `Inspector`, `Settings`, `Generator`.
+- Existing theme, manual START/STOP lifecycle, DOWNLOAD AI REPORT, bounded output scrolling, and minimise/restore remain unchanged.
+- Full Python suite remains **1832 passed, 17 skipped, 79 subtests passed**; npm suite passes.
+
+
+
 ## Update — 2026-12-04 — manual inspection lifecycle and GUI simplification
 
 ### Implemented

@@ -1459,8 +1459,6 @@ function themeRefreshTabVisuals()
     local palette = themePalette()
     local selected = THEME_SELECTED_TAB or "inspector"
     if inspectorTab then inspectorTab.BackgroundColor3 = (selected == "inspector") and palette.elevated or palette.button end
-    if captureTab then captureTab.BackgroundColor3 = (selected == "capture") and palette.elevated or palette.button end
-    if automationTab then automationTab.BackgroundColor3 = (selected == "automation") and palette.elevated or palette.button end
     if settingsTab then settingsTab.BackgroundColor3 = (selected == "settings") and palette.elevated or palette.button end
     if generatedScriptTab then generatedScriptTab.BackgroundColor3 = (selected == "generated") and palette.elevated or palette.button end
 end
@@ -1617,35 +1615,21 @@ end
 
 inspectorTab = create("TextButton", {
     Name = "InspectorTab", Text = "Inspector",
-    Size = UDim2.fromOffset(94, 28), Position = UDim2.fromOffset(8, 52),
+    Size = UDim2.fromOffset(158, 28), Position = UDim2.fromOffset(8, 52),
     BackgroundColor3 = Color3.fromRGB(48, 116, 150),
-    TextColor3 = Color3.new(1, 1, 1), TextSize = 11, ZIndex = 6,
-    TextTruncate = Enum.TextTruncate.AtEnd
-}, panel)
-captureTab = create("TextButton", {
-    Name = "CaptureTab", Text = "Capture",
-    Size = UDim2.fromOffset(94, 28), Position = UDim2.fromOffset(106, 52),
-    BackgroundColor3 = Color3.fromRGB(95, 95, 95),
-    TextColor3 = Color3.new(1, 1, 1), TextSize = 11, ZIndex = 6,
-    TextTruncate = Enum.TextTruncate.AtEnd
-}, panel)
-automationTab = create("TextButton", {
-    Name = "AutomationTab", Text = "Automation",
-    Size = UDim2.fromOffset(94, 28), Position = UDim2.fromOffset(204, 52),
-    BackgroundColor3 = Color3.fromRGB(95, 95, 95),
     TextColor3 = Color3.new(1, 1, 1), TextSize = 11, ZIndex = 6,
     TextTruncate = Enum.TextTruncate.AtEnd
 }, panel)
 settingsTab = create("TextButton", {
     Name = "SettingsTab", Text = "Settings",
-    Size = UDim2.fromOffset(94, 28), Position = UDim2.fromOffset(302, 52),
+    Size = UDim2.fromOffset(158, 28), Position = UDim2.fromOffset(170, 52),
     BackgroundColor3 = Color3.fromRGB(95, 95, 95),
     TextColor3 = Color3.new(1, 1, 1), TextSize = 11, ZIndex = 6,
     TextTruncate = Enum.TextTruncate.AtEnd
 }, panel)
 generatedScriptTab = create("TextButton", {
     Name = "GeneratorTab", Text = "Generator",
-    Size = UDim2.fromOffset(94, 28), Position = UDim2.fromOffset(400, 52),
+    Size = UDim2.fromOffset(158, 28), Position = UDim2.fromOffset(332, 52),
     BackgroundColor3 = Color3.fromRGB(95, 95, 95),
     TextColor3 = Color3.new(1, 1, 1), TextSize = 11, ZIndex = 6,
     TextTruncate = Enum.TextTruncate.AtEnd
@@ -2038,16 +2022,12 @@ pushRuntimeStage("tabs-created", "inspector-capture-automation-settings-generate
 local function showGeneratedScriptPane(selectedTab)
     local tab = selectedTab or "inspector"
     inspectorPane.Visible = tab == "inspector"
-    capturePane.Visible = tab == "capture"
-    automationPane.Visible = tab == "automation"
     settingsPane.Visible = tab == "settings"
     generatedScriptPane.Visible = tab == "generated"
     THEME_SELECTED_TAB = tab
     themeRefreshTabVisuals()
 end
 inspectorTab.MouseButton1Click:Connect(function() showGeneratedScriptPane("inspector") end)
-captureTab.MouseButton1Click:Connect(function() showGeneratedScriptPane("capture") end)
-automationTab.MouseButton1Click:Connect(function() showGeneratedScriptPane("automation") end)
 settingsTab.MouseButton1Click:Connect(function() showGeneratedScriptPane("settings") end)
 
 generatedScriptTab.MouseButton1Click:Connect(function()
@@ -12322,6 +12302,10 @@ targetedErrorLabel = create("TextLabel", {
     TextYAlignment = Enum.TextYAlignment.Top
 }, capturePane)
 
+
+capturePane.Parent = nil
+automationPane.Parent = nil
+
 -- Capture and Automation are read-only monitoring panes. Their historical
 -- control objects remain available internally for compatibility but are not visible.
 autoEvidenceToggle.Parent = nil
@@ -12565,16 +12549,12 @@ themeRegister(headerBackground, {bgToken="surface", noBorder=true})
 themeRegister(titleLabel, {textToken="text", noBorder=true})
 themeRegister(tabContentArea, {bgToken="surface", stroke=true, corner=true, noBorder=true})
 themeRegister(inspectorPane, {bgToken="surface", noBorder=true})
-themeRegister(capturePane, {bgToken="surface", noBorder=true})
-themeRegister(automationPane, {bgToken="surface", noBorder=true})
 themeRegister(settingsPane, {bgToken="surface", noBorder=true})
 themeRegister(generatedScriptPane, {bgToken="surface", noBorder=true})
 
 themeRegister(minimise, {bgToken="button", textToken="text", stroke=true, corner=true, noBorder=true, hover=true})
 themeRegister(mini, {bgToken="button", textToken="text", stroke=true, corner=true, noBorder=true, hover=true})
 themeRegister(inspectorTab, {bgToken="button", textToken="text", stroke=true, corner=true, noBorder=true, hover=true})
-themeRegister(captureTab, {bgToken="button", textToken="text", stroke=true, corner=true, noBorder=true, hover=true})
-themeRegister(automationTab, {bgToken="button", textToken="text", stroke=true, corner=true, noBorder=true, hover=true})
 themeRegister(settingsTab, {bgToken="button", textToken="text", stroke=true, corner=true, noBorder=true, hover=true})
 themeRegister(generatedScriptTab, {bgToken="button", textToken="text", stroke=true, corner=true, noBorder=true, hover=true})
 

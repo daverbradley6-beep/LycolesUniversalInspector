@@ -304,6 +304,8 @@ Target experiences are third-party games that the user does not own and cannot o
 - Capture/Automation controls are hidden as user controls and should remain read-only monitoring interfaces; do not reintroduce pause/resume toggles without explicit scope.
 - Output log writes must use `setOutputText` so Roblox uses a bounded scrolling viewport while report-export harnesses receive the fallback setter.
 
+- Final visible navigation contract is exactly three tabs in order: `Inspector`, `Settings`, `Generator`; Capture and Automation panes/controls remain detached internal monitoring objects only.
+
 
 
 

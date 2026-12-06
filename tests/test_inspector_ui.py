@@ -24,14 +24,14 @@ class InspectorUITests(unittest.TestCase):
 
     def test_tab_switching_controls_shared_content_visibility(self):
         self.assertIn('inspectorPane.Visible = tab == "inspector"',SRC)
-        self.assertIn('capturePane.Visible = tab == "capture"',SRC)
-        self.assertIn('automationPane.Visible = tab == "automation"',SRC)
         self.assertIn('settingsPane.Visible = tab == "settings"',SRC)
         self.assertIn('generatedScriptPane.Visible = tab == "generated"',SRC)
         self.assertIn('inspectorTab.MouseButton1Click:Connect(function() showGeneratedScriptPane("inspector") end)',SRC)
-        self.assertIn('captureTab.MouseButton1Click:Connect(function() showGeneratedScriptPane("capture") end)',SRC)
-        self.assertIn('automationTab.MouseButton1Click:Connect(function() showGeneratedScriptPane("automation") end)',SRC)
         self.assertIn('settingsTab.MouseButton1Click:Connect(function() showGeneratedScriptPane("settings") end)',SRC)
+        self.assertNotIn('captureTab.MouseButton1Click',SRC)
+        self.assertNotIn('automationTab.MouseButton1Click',SRC)
+        self.assertIn('capturePane.Parent = nil',SRC)
+        self.assertIn('automationPane.Parent = nil',SRC)
 
 
     def test_layout_bounds_and_control_simplification(self):
@@ -49,11 +49,9 @@ class InspectorUITests(unittest.TestCase):
 
 
     def test_tab_bar_compact_single_row_layout(self):
-        self.assertIn('Position = UDim2.fromOffset(8, 52)',SRC)
-        self.assertIn('Position = UDim2.fromOffset(106, 52)',SRC)
-        self.assertIn('Position = UDim2.fromOffset(204, 52)',SRC)
-        self.assertIn('Position = UDim2.fromOffset(302, 52)',SRC)
-        self.assertIn('Position = UDim2.fromOffset(400, 52)',SRC)
+        self.assertIn('Size = UDim2.fromOffset(158, 28), Position = UDim2.fromOffset(8, 52)',SRC)
+        self.assertIn('Size = UDim2.fromOffset(158, 28), Position = UDim2.fromOffset(170, 52)',SRC)
+        self.assertIn('Size = UDim2.fromOffset(158, 28), Position = UDim2.fromOffset(332, 52)',SRC)
         self.assertNotIn('Position = UDim2.fromOffset(200, 44)',SRC)
 
     def test_settings_tab_contains_functional_appearance_controls(self):
@@ -91,8 +89,8 @@ class InspectorUITests(unittest.TestCase):
 
     def test_no_duplicate_primary_tab_control_instances(self):
         self.assertEqual(SRC.count('Name = "InspectorTab"'), 1)
-        self.assertEqual(SRC.count('Name = "CaptureTab"'), 1)
-        self.assertEqual(SRC.count('Name = "AutomationTab"'), 1)
+        self.assertEqual(SRC.count('Name = "CaptureTab"'), 0)
+        self.assertEqual(SRC.count('Name = "AutomationTab"'), 0)
         self.assertEqual(SRC.count('Name = "SettingsTab"'), 1)
         self.assertEqual(SRC.count('Name = "GeneratorTab"'), 1)
         self.assertEqual(SRC.count('Name = "GeneratedScriptTab"'), 0)
@@ -227,9 +225,9 @@ class InspectorUITests(unittest.TestCase):
 
     def test_tabbed_generation_request_ui(self):
         self.assertIn('Name = "InspectorTab"',SRC)
-        self.assertIn('Name = "CaptureTab"',SRC)
-        self.assertIn('Name = "AutomationTab"',SRC)
         self.assertIn('Name = "SettingsTab"',SRC)
+        self.assertNotIn('Name = "CaptureTab"',SRC)
+        self.assertNotIn('Name = "AutomationTab"',SRC)
         self.assertIn('Name = "GeneratorTab"',SRC)
         self.assertNotIn('Name = "GeneratedScriptTab"',SRC)
         self.assertIn('Name = "GeneratedScriptPane"',SRC)
