@@ -25,7 +25,14 @@ Target experiences are third-party games that the user does not own and cannot o
 - Targeted request templates for milestone analysis are externalized in `tools/targeted_request_templates.json` and loaded by `tools/targeted_capture_milestone.py`; avoid re-embedding those assumptions in Python constants.
 - Game-specific assumption audit utility: `python3 tools/audit_game_specific_assumptions.py`.
 - Report package benchmark utility: `python3 tools/benchmark_report_package.py <report_root>` (baseline approximates pre-navigation format by removing `EvidenceNavigation.json`).
-- Current full-suite skip profile (`17` skips) is environment-only (`official Luau runtime not installed` in `tests/test_controlled_luau_v108.py`), not a known product-functionality regression.
+- Prior full-suite skip profile (`17` skips) was environment-only (`official Luau runtime not installed` in `tests/test_controlled_luau_v108.py`) and is now resolved in this environment.
+- Official Luau runtime setup preference for controlled v108 tests:
+  1. set `LUAU_BIN` explicitly when needed,
+  2. otherwise rely on repo-pinned `build/luau-0.744/luau`,
+  3. legacy fallback remains `/tmp/luau-0.744/luau`.
+- Validation command for previously skipped suite:
+  - `python3 -m pytest -q tests/test_controlled_luau_v108.py::ControlledLuauV108Tests -rs`
+
 
 
 

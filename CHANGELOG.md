@@ -1,3 +1,16 @@
+## v30.6.39 — Official Luau runtime gating removal for controlled v108 suite
+
+- Reused existing official Luau `0.744` runtime binary at `build/luau-0.744/luau` (no reinstall required).
+- Updated `tests/test_controlled_luau_v108.py` runtime detection to prefer:
+  1. `$LUAU_BIN` when provided,
+  2. repository-pinned runtime at `build/luau-0.744/luau`,
+  3. legacy fallback `/tmp/luau-0.744/luau`.
+- Previously skipped controlled Luau class now executes in standard development environments with pinned runtime checkout.
+- Validation:
+  - `tests/test_controlled_luau_v108.py::ControlledLuauV108Tests` → **17 passed, 5 subtests passed**.
+  - Full Python regression rerun → **1885 passed, 84 subtests passed, 0 skipped**.
+  - Node/Luau compatibility suite rerun → **4 passed**.
+
 ## v30.6.38 — Final release-readiness automation pass (optional harness packs, module workspace, navigation robustness)
 
 - **Domain-specific controlled fixture isolation (optional harness packs):**

@@ -25,8 +25,12 @@ from path_identity_v107 import build
 from release_pipeline_v104 import canonical
 
 PLACE = 85896571713843
-DEFAULT_LUAU = Path("/tmp/luau-0.744/luau")
-LUAU = Path(os.environ.get("LUAU_BIN", DEFAULT_LUAU))
+LUAU_CANDIDATES = (
+    Path(os.environ["LUAU_BIN"]) if os.environ.get("LUAU_BIN") else None,
+    Path(__file__).resolve().parents[1] / "build" / "luau-0.744" / "luau",
+    Path("/tmp/luau-0.744/luau"),
+)
+LUAU = next((candidate for candidate in LUAU_CANDIDATES if isinstance(candidate, Path) and candidate.is_file()), Path("/tmp/luau-0.744/luau"))
 
 
 def node(name, class_name, *, properties=None, children=None):

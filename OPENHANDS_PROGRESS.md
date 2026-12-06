@@ -1,3 +1,51 @@
+## Update — 2026-12-06 — Luau runtime unskip completion
+
+### Runtime availability investigation
+
+- Confirmed official Luau `0.744` runtime already existed at:
+  - `build/luau-0.744/luau`
+- No reinstall was required.
+
+### Regression-suite runtime configuration update
+
+- Updated `tests/test_controlled_luau_v108.py` runtime selection order to:
+  1. `$LUAU_BIN` (explicit override),
+  2. `build/luau-0.744/luau` (repo-pinned default),
+  3. `/tmp/luau-0.744/luau` (legacy fallback).
+- This removes environment-only skips when the repository includes the pinned runtime.
+
+### Previously skipped tests execution
+
+- Ran:
+  - `python3 -m pytest -q tests/test_controlled_luau_v108.py::ControlledLuauV108Tests -rs`
+- Result:
+  - **17 passed, 5 subtests passed**.
+
+### Full regression rerun
+
+- Python:
+  - `python3 -m pytest -q -rs`
+  - **1885 passed, 84 subtests passed, 0 skipped**.
+- Node/Luau compatibility:
+  - `npm test --silent`
+  - **4 passed, 0 failed**.
+
+### Benchmark figures from prior final pass (measured)
+
+- Current package:
+  - total bytes: `31485`
+  - estimated tokens: `7872`
+  - navigation accuracy proxy: `0.875`
+  - reference resolution ratio: `1.0`
+- Previous-format approximation (without `EvidenceNavigation.json`):
+  - total bytes: `29509`
+  - estimated tokens: `7378`
+  - navigation accuracy proxy: `0.0`
+- Delta:
+  - bytes: `+1976`
+  - estimated tokens: `+494`
+  - accuracy proxy: `+0.875`
+
 ## Update — 2026-12-06 — final automated release-readiness pass
 
 ### 1) Optional domain harness-pack isolation (completed)
