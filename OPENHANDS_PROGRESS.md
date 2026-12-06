@@ -32,6 +32,16 @@
 - No production deployment changes, no paid API usage, and no `main` branch modifications.
 
 
+### Additional schema-validation completion work in this run
+
+- Added `tools/validate_report_package.py` to provide a reusable CLI/API validation path for report directories.
+- Added `tests/test_validate_report_package.py` with coverage for:
+  - valid package acceptance,
+  - fail-closed missing-required-file diagnostics in `--json` output mode.
+- Additional validation executed:
+  - `python3 -m pytest -q tests/test_validate_report_package.py tests/test_report_format_spec.py tests/test_report_assisted_development_evaluator.py` -> **13 passed**
+  - consolidated suite updated to **149 passed, 3 subtests passed**.
+
 ## Update — 2026-12-06 — centralized report-format schema validation slice
 
 ### Roadmap continuation scope

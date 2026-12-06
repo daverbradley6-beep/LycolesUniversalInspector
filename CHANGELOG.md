@@ -15,6 +15,10 @@
     - top-level `classificationRulesVersion`
     - `profileIndex.classificationRulesVersion`
 
+- **Centralized report schema validation completion slice**
+  - Added `tools/validate_report_package.py` CLI for validating report-package directories against `docs/report-format-spec-v30.6.68.json`.
+  - Added `tests/test_validate_report_package.py` to cover valid-package acceptance and fail-closed missing-file diagnostics.
+
 - **Regression coverage**
   - Extended `tests/test_gameplay_understanding.py` with:
     - rules-version output assertions,

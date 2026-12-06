@@ -18,6 +18,11 @@ Target experiences are third-party games that the user does not own and cannot o
 
 
 
+## Session notes — 2026-12-06 centralized report-package validator CLI
+
+- Use `tools/validate_report_package.py` for deterministic, fail-closed validation of exported report directories against `docs/report-format-spec-v30.6.68.json`.
+- Prefer invoking the shared validator module (`tools/report_format_spec.py`) from tools/tests rather than re-implementing required-file/schema checks.
+
 ## Session notes — 2026-12-06 output runtime verification + data-driven classification rules
 
 - Treat output regression fixes as insufficient unless validated with executable Luau harness tests that assert rendered textbox text and scroll behavior, not just static source checks.
