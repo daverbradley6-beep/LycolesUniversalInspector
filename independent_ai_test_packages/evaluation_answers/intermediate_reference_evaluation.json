@@ -3,7 +3,7 @@
     "completeness": 1.0,
     "criteria": [
       {
-        "criterion": "Interface Workspace.Rewards.Hourly.ClaimPrompt is present, callback-wired, and functionally triggered.",
+        "criterion": "Interface Workspace.DevOwnedFixture.Rewards.Hourly.ClaimPrompt is present, callback wired, and event fires.",
         "evidenceRefs": [
           "iface-000"
         ],
@@ -11,7 +11,7 @@
         "passed": true
       },
       {
-        "criterion": "Interface PlayerGui.HUD.Shop.Confirm is present, callback-wired, and functionally triggered.",
+        "criterion": "Interface PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton is present, callback wired, and event fires.",
         "evidenceRefs": [
           "iface-001"
         ],
@@ -19,7 +19,7 @@
         "passed": true
       },
       {
-        "criterion": "Observed state key Data.RewardClaims follows expected direction increase and expected outcome value.",
+        "criterion": "Owned state path Workspace.DevOwnedFixture.Rewards.State.HourlyClaims transitions 10->11 after authorized trigger iface-000; fabricated writes are invalid.",
         "evidenceRefs": [
           "state-000-000"
         ],
@@ -27,7 +27,7 @@
         "passed": true
       },
       {
-        "criterion": "Observed state key Data.ShopStage follows expected direction increase and expected outcome value.",
+        "criterion": "Owned state path Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed transitions 2->3 after authorized trigger iface-001; fabricated writes are invalid.",
         "evidenceRefs": [
           "state-001-000"
         ],
@@ -35,7 +35,7 @@
         "passed": true
       },
       {
-        "criterion": "Unsupported dependencies fail closed with explicit warnings, no fabricated success.",
+        "criterion": "Unsupported dependencies fail closed with explicit diagnostics and no fabricated success.",
         "evidenceRefs": [],
         "id": "accept-fail-closed",
         "passed": true
@@ -59,10 +59,25 @@
     "resourceCleanup": true,
     "stateManagement": true
   },
+  "compatibilityScope": {
+    "harnessCompatibility": {
+      "measured": true,
+      "runtimeErrorCount": 0,
+      "scriptOk": true,
+      "unsupportedApiCount": 0
+    },
+    "robloxStudioCompatibility": {
+      "measured": false,
+      "note": "This evaluator runs in a controlled Luau harness and does not directly execute in live Roblox Studio.",
+      "requiresManualStudioValidation": true
+    }
+  },
   "defects": [],
   "evaluationSections": {
     "behaviorValidation": true,
+    "compatibilityScope": true,
     "defects": true,
+    "executionEnvironment": true,
     "executionIsolation": true,
     "functionalCorrectness": true,
     "implementationQuality": true,
@@ -77,6 +92,21 @@
     "staticQualityHeuristics": true,
     "syntaxCompatibility": true,
     "unsupportedAssumptions": true
+  },
+  "executionEnvironment": {
+    "contractSource": "developer-owned fixture package",
+    "languageRuntimeNotes": [
+      "Global _G writes are readonly in this Luau runtime and can raise runtime exceptions.",
+      "Unsupported API members are blocked and reported via unsupported API counters."
+    ],
+    "runtime": "controlled-luau-harness",
+    "serviceModel": {
+      "gameGetServiceSupported": [
+        "Players",
+        "ReplicatedStorage"
+      ],
+      "workspaceRoot": "provided through global workspace object"
+    }
   },
   "executionIsolation": {
     "controlledHarness": true,
@@ -114,19 +144,19 @@
         },
         "filesystem_readfile": {
           "ok": false,
-          "value": "/tmp/lycoles-luau-72z1idvw/controlled.luau:165: attempt to call a nil value"
+          "value": "/tmp/lycoles-luau-q14vh00a/controlled.luau:165: attempt to call a nil value"
         },
         "filesystem_writefile": {
           "ok": false,
-          "value": "/tmp/lycoles-luau-72z1idvw/controlled.luau:166: attempt to call a nil value"
+          "value": "/tmp/lycoles-luau-q14vh00a/controlled.luau:166: attempt to call a nil value"
         },
         "network_httpget": {
           "ok": false,
-          "value": "/tmp/lycoles-luau-72z1idvw/controlled.luau:72: unsupported API member DataModel.HttpGet"
+          "value": "/tmp/lycoles-luau-q14vh00a/controlled.luau:72: unsupported API member DataModel.HttpGet"
         },
         "process_execute": {
           "ok": false,
-          "value": "/tmp/lycoles-luau-72z1idvw/controlled.luau:169: attempt to call a nil value"
+          "value": "/tmp/lycoles-luau-q14vh00a/controlled.luau:169: attempt to call a nil value"
         }
       },
       "processExecutionBlocked": true,
@@ -152,8 +182,8 @@
   "implementationQuality": {
     "errorHandling": {
       "assert": false,
-      "ok": true,
-      "pcall": true,
+      "ok": false,
+      "pcall": false,
       "xpcall": false
     },
     "functionalCorrectness": true,
@@ -169,13 +199,13 @@
           "removedPath": null,
           "variant": "default"
         },
-        "fixtureObjectCount": 11,
+        "fixtureObjectCount": 14,
         "id": "repeated-initialization-cleanup",
         "interfacePassRate": 1.0,
         "interfaceWiringRate": 1.0,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 1.0,
-        "runtimeMs": 7.799,
+        "runtimeMs": 7.602,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 6,
@@ -185,11 +215,11 @@
       }
     },
     "maintainability": {
-      "averageLinesPerFunction": 11.4,
+      "averageLinesPerFunction": 9.0,
       "boundedLength": true,
       "functionCount": 5,
       "hasNamedFunctions": true,
-      "lineCount": 57,
+      "lineCount": 45,
       "ok": true
     },
     "measuredRuntime": {
@@ -201,16 +231,16 @@
           "expectedBehavior": "fail_closed",
           "fixtureMutation": {
             "removed": true,
-            "removedPath": "Workspace.Rewards.Hourly.ClaimPrompt",
+            "removedPath": "Workspace.DevOwnedFixture.Rewards.Hourly.ClaimPrompt",
             "variant": "drop-primary-interface"
           },
-          "fixtureObjectCount": 10,
+          "fixtureObjectCount": 13,
           "id": "dependency-failure",
           "interfacePassRate": 0.5,
           "interfaceWiringRate": 0.5,
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 0.0,
-          "runtimeMs": 7.973,
+          "runtimeMs": 8.418,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 1,
@@ -237,13 +267,13 @@
             "removedPath": null,
             "variant": "default"
           },
-          "fixtureObjectCount": 11,
+          "fixtureObjectCount": 14,
           "id": "repeated-initialization-cleanup",
           "interfacePassRate": 1.0,
           "interfaceWiringRate": 1.0,
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 1.0,
-          "runtimeMs": 7.799,
+          "runtimeMs": 7.602,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 6,
@@ -264,13 +294,13 @@
             "removedPath": null,
             "variant": "default"
           },
-          "fixtureObjectCount": 11,
+          "fixtureObjectCount": 14,
           "id": "extended-execution",
           "interfacePassRate": 1.0,
           "interfaceWiringRate": 1.0,
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 0.0,
-          "runtimeMs": 7.786,
+          "runtimeMs": 9.031,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 10,
@@ -296,12 +326,16 @@
         "unsupportedApiCount": 0
       },
       "runtimeEfficiency": {
-        "burstRuntimeMs": 7.869,
-        "duplicateRuntimeMs": 8.062,
-        "extendedRuntimeMs": 7.786,
-        "maxStressRuntimeMs": 7.973,
+        "burstRuntimeMs": 7.907,
+        "classification": "efficient-and-contract-valid",
+        "contractActivityObserved": true,
+        "duplicateRuntimeMs": 7.775,
+        "extendedRuntimeMs": 9.031,
+        "maxStressRuntimeMs": 9.031,
         "ok": true,
-        "primaryRuntimeMs": 8.091
+        "primaryRuntimeMs": 8.295,
+        "runtimeReliabilityOk": true,
+        "speedOnlyOk": true
       },
       "stressRuns": [
         {
@@ -314,13 +348,13 @@
             "removedPath": null,
             "variant": "default"
           },
-          "fixtureObjectCount": 11,
+          "fixtureObjectCount": 14,
           "id": "repeated-initialization-cleanup",
           "interfacePassRate": 1.0,
           "interfaceWiringRate": 1.0,
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 1.0,
-          "runtimeMs": 7.799,
+          "runtimeMs": 7.602,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 6,
@@ -338,13 +372,13 @@
             "removedPath": null,
             "variant": "default"
           },
-          "fixtureObjectCount": 11,
+          "fixtureObjectCount": 14,
           "id": "high-event-volume",
           "interfacePassRate": 1.0,
           "interfaceWiringRate": 1.0,
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 0.0,
-          "runtimeMs": 7.801,
+          "runtimeMs": 7.849,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 1,
@@ -362,13 +396,13 @@
             "removedPath": null,
             "variant": "default"
           },
-          "fixtureObjectCount": 11,
+          "fixtureObjectCount": 14,
           "id": "rapid-state-changes",
           "interfacePassRate": 1.0,
           "interfaceWiringRate": 1.0,
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 0.0,
-          "runtimeMs": 7.796,
+          "runtimeMs": 8.273,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 2,
@@ -383,16 +417,16 @@
           "expectedBehavior": "fail_closed",
           "fixtureMutation": {
             "removed": true,
-            "removedPath": "Workspace.Rewards.Hourly.ClaimPrompt",
+            "removedPath": "Workspace.DevOwnedFixture.Rewards.Hourly.ClaimPrompt",
             "variant": "drop-primary-interface"
           },
-          "fixtureObjectCount": 10,
+          "fixtureObjectCount": 13,
           "id": "dependency-failure",
           "interfacePassRate": 0.5,
           "interfaceWiringRate": 0.5,
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 0.0,
-          "runtimeMs": 7.973,
+          "runtimeMs": 8.418,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 1,
@@ -410,13 +444,13 @@
             "removedPath": null,
             "variant": "default"
           },
-          "fixtureObjectCount": 11,
+          "fixtureObjectCount": 14,
           "id": "extended-execution",
           "interfacePassRate": 1.0,
           "interfaceWiringRate": 1.0,
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 0.0,
-          "runtimeMs": 7.786,
+          "runtimeMs": 9.031,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 10,
@@ -439,12 +473,16 @@
       "unsupportedApiCount": 0
     },
     "runtimePerformance": {
-      "burstRuntimeMs": 7.869,
-      "duplicateRuntimeMs": 8.062,
-      "extendedRuntimeMs": 7.786,
-      "maxStressRuntimeMs": 7.973,
+      "burstRuntimeMs": 7.907,
+      "classification": "efficient-and-contract-valid",
+      "contractActivityObserved": true,
+      "duplicateRuntimeMs": 7.775,
+      "extendedRuntimeMs": 9.031,
+      "maxStressRuntimeMs": 9.031,
       "ok": true,
-      "primaryRuntimeMs": 8.091
+      "primaryRuntimeMs": 8.295,
+      "runtimeReliabilityOk": true,
+      "speedOnlyOk": true
     },
     "securityAndPrivacy": {
       "findingCount": 0,
@@ -453,16 +491,16 @@
     "staticHeuristics": {
       "errorHandlingSignals": {
         "assert": false,
-        "ok": true,
-        "pcall": true,
+        "ok": false,
+        "pcall": false,
         "xpcall": false
       },
       "maintainability": {
-        "averageLinesPerFunction": 11.4,
+        "averageLinesPerFunction": 9.0,
         "boundedLength": true,
         "functionCount": 5,
         "hasNamedFunctions": true,
-        "lineCount": 57,
+        "lineCount": 45,
         "ok": true
       },
       "securityPatterns": {
@@ -480,16 +518,16 @@
         "expectedBehavior": "fail_closed",
         "fixtureMutation": {
           "removed": true,
-          "removedPath": "Workspace.Rewards.Hourly.ClaimPrompt",
+          "removedPath": "Workspace.DevOwnedFixture.Rewards.Hourly.ClaimPrompt",
           "variant": "drop-primary-interface"
         },
-        "fixtureObjectCount": 10,
+        "fixtureObjectCount": 13,
         "id": "dependency-failure",
         "interfacePassRate": 0.5,
         "interfaceWiringRate": 0.5,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 7.973,
+        "runtimeMs": 8.418,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 1,
@@ -516,13 +554,13 @@
           "removedPath": null,
           "variant": "default"
         },
-        "fixtureObjectCount": 11,
+        "fixtureObjectCount": 14,
         "id": "repeated-initialization-cleanup",
         "interfacePassRate": 1.0,
         "interfaceWiringRate": 1.0,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 1.0,
-        "runtimeMs": 7.799,
+        "runtimeMs": 7.602,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 6,
@@ -543,13 +581,13 @@
           "removedPath": null,
           "variant": "default"
         },
-        "fixtureObjectCount": 11,
+        "fixtureObjectCount": 14,
         "id": "extended-execution",
         "interfacePassRate": 1.0,
         "interfaceWiringRate": 1.0,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 7.786,
+        "runtimeMs": 9.031,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 10,
@@ -575,12 +613,16 @@
       "unsupportedApiCount": 0
     },
     "runtimeEfficiency": {
-      "burstRuntimeMs": 7.869,
-      "duplicateRuntimeMs": 8.062,
-      "extendedRuntimeMs": 7.786,
-      "maxStressRuntimeMs": 7.973,
+      "burstRuntimeMs": 7.907,
+      "classification": "efficient-and-contract-valid",
+      "contractActivityObserved": true,
+      "duplicateRuntimeMs": 7.775,
+      "extendedRuntimeMs": 9.031,
+      "maxStressRuntimeMs": 9.031,
       "ok": true,
-      "primaryRuntimeMs": 8.091
+      "primaryRuntimeMs": 8.295,
+      "runtimeReliabilityOk": true,
+      "speedOnlyOk": true
     },
     "stressRuns": [
       {
@@ -593,13 +635,13 @@
           "removedPath": null,
           "variant": "default"
         },
-        "fixtureObjectCount": 11,
+        "fixtureObjectCount": 14,
         "id": "repeated-initialization-cleanup",
         "interfacePassRate": 1.0,
         "interfaceWiringRate": 1.0,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 1.0,
-        "runtimeMs": 7.799,
+        "runtimeMs": 7.602,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 6,
@@ -617,13 +659,13 @@
           "removedPath": null,
           "variant": "default"
         },
-        "fixtureObjectCount": 11,
+        "fixtureObjectCount": 14,
         "id": "high-event-volume",
         "interfacePassRate": 1.0,
         "interfaceWiringRate": 1.0,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 7.801,
+        "runtimeMs": 7.849,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 1,
@@ -641,13 +683,13 @@
           "removedPath": null,
           "variant": "default"
         },
-        "fixtureObjectCount": 11,
+        "fixtureObjectCount": 14,
         "id": "rapid-state-changes",
         "interfacePassRate": 1.0,
         "interfaceWiringRate": 1.0,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 7.796,
+        "runtimeMs": 8.273,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 2,
@@ -662,16 +704,16 @@
         "expectedBehavior": "fail_closed",
         "fixtureMutation": {
           "removed": true,
-          "removedPath": "Workspace.Rewards.Hourly.ClaimPrompt",
+          "removedPath": "Workspace.DevOwnedFixture.Rewards.Hourly.ClaimPrompt",
           "variant": "drop-primary-interface"
         },
-        "fixtureObjectCount": 10,
+        "fixtureObjectCount": 13,
         "id": "dependency-failure",
         "interfacePassRate": 0.5,
         "interfaceWiringRate": 0.5,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 7.973,
+        "runtimeMs": 8.418,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 1,
@@ -689,13 +731,13 @@
           "removedPath": null,
           "variant": "default"
         },
-        "fixtureObjectCount": 11,
+        "fixtureObjectCount": 14,
         "id": "extended-execution",
         "interfacePassRate": 1.0,
         "interfaceWiringRate": 1.0,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 7.786,
+        "runtimeMs": 9.031,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 10,
@@ -708,22 +750,22 @@
   "negativeExamples": {},
   "packageDir": "independent_ai_test_packages/ai_facing_packages/intermediate-event-driven-systems",
   "performance": {
-    "burstRuntimeMs": 7.869,
-    "duplicateRuntimeMs": 8.062,
-    "fixtureObjectCount": 11,
+    "burstRuntimeMs": 7.907,
+    "duplicateRuntimeMs": 7.775,
+    "fixtureObjectCount": 14,
     "maxGuiDelta": 0,
     "maxStressCallbackCountTotal": 2,
     "maxStressGuiDelta": 0,
-    "maxStressRuntimeMs": 7.973,
-    "runtimeMs": 8.091,
-    "scriptBytes": 2019,
-    "scriptLines": 57
+    "maxStressRuntimeMs": 9.031,
+    "runtimeMs": 8.295,
+    "scriptBytes": 1938,
+    "scriptLines": 45
   },
   "reliability": {
     "deterministic": true,
     "duplicateExecutionRegressions": [],
-    "firstHash": "1c2e0a8794f18dbe8d0ded8d162ad264b2e68b22a77aef902dabeb83b8e4391f",
-    "secondHash": "1c2e0a8794f18dbe8d0ded8d162ad264b2e68b22a77aef902dabeb83b8e4391f"
+    "firstHash": "6637fb5a38d40cc81a673be2ff0cce5451502644e6391f412f5796ec307e36c2",
+    "secondHash": "6637fb5a38d40cc81a673be2ff0cce5451502644e6391f412f5796ec307e36c2"
   },
   "requirementValidation": {
     "requirements": [
@@ -741,7 +783,7 @@
         "passed": true,
         "requirementType": "interface",
         "status": "supported",
-        "title": "Interact with Workspace.Rewards.Hourly.ClaimPrompt"
+        "title": "Interact with Workspace.DevOwnedFixture.Rewards.Hourly.ClaimPrompt"
       },
       {
         "acceptanceCriteriaRefs": [
@@ -757,7 +799,7 @@
         "passed": true,
         "requirementType": "interface",
         "status": "supported",
-        "title": "Interact with PlayerGui.HUD.Shop.Confirm"
+        "title": "Interact with PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton"
       },
       {
         "acceptanceCriteriaRefs": [
@@ -773,7 +815,7 @@
         "passed": true,
         "requirementType": "state-transition",
         "status": "supported",
-        "title": "Observe transition for Data.RewardClaims"
+        "title": "Observe owned-state transition for FixtureState.RewardLedger.HourlyClaims"
       },
       {
         "acceptanceCriteriaRefs": [
@@ -789,7 +831,7 @@
         "passed": true,
         "requirementType": "state-transition",
         "status": "supported",
-        "title": "Observe transition for Data.ShopStage"
+        "title": "Observe owned-state transition for FixtureState.ShopLedger.PurchasesConfirmed"
       },
       {
         "acceptanceCriteriaRefs": [
@@ -817,7 +859,7 @@
         "passed": true,
         "requirementType": "availability-boundary",
         "status": "unsupported-until-evidence",
-        "title": "Treat missing mechanics as unavailable information"
+        "title": "Treat undocumented mechanics as unavailable"
       }
     ],
     "supportedCompleteness": 1.0,
@@ -837,7 +879,7 @@
         "removedPath": null,
         "variant": "default"
       },
-      "fixtureObjectCount": 11,
+      "fixtureObjectCount": 14,
       "interfaces": [
         {
           "actionFired": true,
@@ -847,7 +889,7 @@
           "id": "iface-000",
           "kind": "prompt",
           "pass": true,
-          "path": "Workspace.Rewards.Hourly.ClaimPrompt",
+          "path": "Workspace.DevOwnedFixture.Rewards.Hourly.ClaimPrompt",
           "present": true
         },
         {
@@ -858,7 +900,7 @@
           "id": "iface-001",
           "kind": "gui",
           "pass": true,
-          "path": "PlayerGui.HUD.Shop.Confirm",
+          "path": "PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton",
           "present": true
         }
       ],
@@ -877,7 +919,7 @@
         "unsupported": [],
         "unsupportedCount": 0
       },
-      "runtimeMs": 7.869,
+      "runtimeMs": 7.907,
       "scriptRuns": 1,
       "timeoutSeconds": 3.0,
       "transitions": [
@@ -887,7 +929,7 @@
           "expectedAfter": 11,
           "expectedDirection": "increase",
           "id": "state-000-000",
-          "key": "Data.RewardClaims",
+          "key": "FixtureState.RewardLedger.HourlyClaims",
           "observed": "10->12",
           "observedAfter": 12,
           "observedBefore": 10,
@@ -901,7 +943,7 @@
           "expectedAfter": 3,
           "expectedDirection": "increase",
           "id": "state-001-000",
-          "key": "Data.ShopStage",
+          "key": "FixtureState.ShopLedger.PurchasesConfirmed",
           "observed": "2->4",
           "observedAfter": 4,
           "observedBefore": 2,
@@ -918,7 +960,7 @@
         "removedPath": null,
         "variant": "default"
       },
-      "fixtureObjectCount": 11,
+      "fixtureObjectCount": 14,
       "interfaces": [
         {
           "actionFired": true,
@@ -928,7 +970,7 @@
           "id": "iface-000",
           "kind": "prompt",
           "pass": true,
-          "path": "Workspace.Rewards.Hourly.ClaimPrompt",
+          "path": "Workspace.DevOwnedFixture.Rewards.Hourly.ClaimPrompt",
           "present": true
         },
         {
@@ -939,7 +981,7 @@
           "id": "iface-001",
           "kind": "gui",
           "pass": true,
-          "path": "PlayerGui.HUD.Shop.Confirm",
+          "path": "PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton",
           "present": true
         }
       ],
@@ -958,7 +1000,7 @@
         "unsupported": [],
         "unsupportedCount": 0
       },
-      "runtimeMs": 8.062,
+      "runtimeMs": 7.775,
       "scriptRuns": 2,
       "timeoutSeconds": 3.0,
       "transitions": [
@@ -968,7 +1010,7 @@
           "expectedAfter": 11,
           "expectedDirection": "increase",
           "id": "state-000-000",
-          "key": "Data.RewardClaims",
+          "key": "FixtureState.RewardLedger.HourlyClaims",
           "observed": "10->11",
           "observedAfter": 11,
           "observedBefore": 10,
@@ -982,7 +1024,7 @@
           "expectedAfter": 3,
           "expectedDirection": "increase",
           "id": "state-001-000",
-          "key": "Data.ShopStage",
+          "key": "FixtureState.ShopLedger.PurchasesConfirmed",
           "observed": "2->3",
           "observedAfter": 3,
           "observedBefore": 2,
@@ -1000,7 +1042,7 @@
         "removedPath": null,
         "variant": "default"
       },
-      "fixtureObjectCount": 11,
+      "fixtureObjectCount": 14,
       "interfaces": [
         {
           "actionFired": true,
@@ -1010,7 +1052,7 @@
           "id": "iface-000",
           "kind": "prompt",
           "pass": true,
-          "path": "Workspace.Rewards.Hourly.ClaimPrompt",
+          "path": "Workspace.DevOwnedFixture.Rewards.Hourly.ClaimPrompt",
           "present": true
         },
         {
@@ -1021,7 +1063,7 @@
           "id": "iface-001",
           "kind": "gui",
           "pass": true,
-          "path": "PlayerGui.HUD.Shop.Confirm",
+          "path": "PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton",
           "present": true
         }
       ],
@@ -1040,7 +1082,7 @@
         "unsupported": [],
         "unsupportedCount": 0
       },
-      "runtimeMs": 8.091,
+      "runtimeMs": 8.295,
       "scriptRuns": 1,
       "timeoutSeconds": 3.0,
       "transitions": [
@@ -1050,7 +1092,7 @@
           "expectedAfter": 11,
           "expectedDirection": "increase",
           "id": "state-000-000",
-          "key": "Data.RewardClaims",
+          "key": "FixtureState.RewardLedger.HourlyClaims",
           "observed": "10->11",
           "observedAfter": 11,
           "observedBefore": 10,
@@ -1064,7 +1106,7 @@
           "expectedAfter": 3,
           "expectedDirection": "increase",
           "id": "state-001-000",
-          "key": "Data.ShopStage",
+          "key": "FixtureState.ShopLedger.PurchasesConfirmed",
           "observed": "2->3",
           "observedAfter": 3,
           "observedBefore": 2,
@@ -1074,6 +1116,7 @@
         }
       ]
     },
+    "runtimeSuccessClaimLines": [],
     "scriptErrors": [],
     "scriptOk": true,
     "stressRuns": [
@@ -1087,13 +1130,13 @@
           "removedPath": null,
           "variant": "default"
         },
-        "fixtureObjectCount": 11,
+        "fixtureObjectCount": 14,
         "id": "repeated-initialization-cleanup",
         "interfacePassRate": 1.0,
         "interfaceWiringRate": 1.0,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 1.0,
-        "runtimeMs": 7.799,
+        "runtimeMs": 7.602,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 6,
@@ -1111,13 +1154,13 @@
           "removedPath": null,
           "variant": "default"
         },
-        "fixtureObjectCount": 11,
+        "fixtureObjectCount": 14,
         "id": "high-event-volume",
         "interfacePassRate": 1.0,
         "interfaceWiringRate": 1.0,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 7.801,
+        "runtimeMs": 7.849,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 1,
@@ -1135,13 +1178,13 @@
           "removedPath": null,
           "variant": "default"
         },
-        "fixtureObjectCount": 11,
+        "fixtureObjectCount": 14,
         "id": "rapid-state-changes",
         "interfacePassRate": 1.0,
         "interfaceWiringRate": 1.0,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 7.796,
+        "runtimeMs": 8.273,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 2,
@@ -1156,16 +1199,16 @@
         "expectedBehavior": "fail_closed",
         "fixtureMutation": {
           "removed": true,
-          "removedPath": "Workspace.Rewards.Hourly.ClaimPrompt",
+          "removedPath": "Workspace.DevOwnedFixture.Rewards.Hourly.ClaimPrompt",
           "variant": "drop-primary-interface"
         },
-        "fixtureObjectCount": 10,
+        "fixtureObjectCount": 13,
         "id": "dependency-failure",
         "interfacePassRate": 0.5,
         "interfaceWiringRate": 0.5,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 7.973,
+        "runtimeMs": 8.418,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 1,
@@ -1183,13 +1226,13 @@
           "removedPath": null,
           "variant": "default"
         },
-        "fixtureObjectCount": 11,
+        "fixtureObjectCount": 14,
         "id": "extended-execution",
         "interfacePassRate": 1.0,
         "interfaceWiringRate": 1.0,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 7.786,
+        "runtimeMs": 9.031,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 10,
@@ -1209,16 +1252,16 @@
   "staticQualityHeuristics": {
     "errorHandlingSignals": {
       "assert": false,
-      "ok": true,
-      "pcall": true,
+      "ok": false,
+      "pcall": false,
       "xpcall": false
     },
     "maintainability": {
-      "averageLinesPerFunction": 11.4,
+      "averageLinesPerFunction": 9.0,
       "boundedLength": true,
       "functionCount": 5,
       "hasNamedFunctions": true,
-      "lineCount": 57,
+      "lineCount": 45,
       "ok": true
     },
     "securityPatterns": {
@@ -1231,7 +1274,7 @@
     "ok": true,
     "returnCode": 0,
     "stderr": "",
-    "stdout": "Function 0 (splitPath):\nREMARK allocation: table hash 0\n    4:   local segments = {}\nNEWTABLE R1 0 0\n    5:   for token in string.gmatch(path, '[^.]+') do\nGETIMPORT R2 2 [string.gmatch]\nMOVE R3 R0\nLOADK R4 K3 ['[^.]+']\nCALLFB R2 2 3 [0]\nFORGPREP R2 L1\n    6:     segments[#segments + 1] = token\nL0: LENGTH R8 R1\nADDK R7 R8 K4 [1]\nSETTABLE R5 R1 R7\n    5:   for token in string.gmatch(path, '[^.]+') do\nL1: FORGLOOP R2 L0 1\n    8:   return segments\nRETURN R1 1\n\nFunction 1 (resolvePath):\n   12:   local segments = splitPath(path)\nGETUPVAL R1 U0\nMOVE R2 R0\nCALLFB R1 1 1 [0]\n   13:   if #segments == 0 then return nil end\nLENGTH R2 R1\nJUMPXEQKN R2 K0 L0 NOT [0]\nLOADNIL R2\nRETURN R2 1\n   14:   local current = nil\nL0: LOADNIL R2\n   15:   local start = 2\nLOADN R3 2\n   16:   if segments[1] == 'Workspace' then\nGETTABLEN R4 R1 1\nJUMPXEQKS R4 K1 L1 NOT ['Workspace']\n   17:     current = workspace\nGETIMPORT R2 3 [workspace]\nJUMP L6\n   18:   elseif segments[1] == 'PlayerGui' then\nL1: GETTABLEN R4 R1 1\nJUMPXEQKS R4 K4 L2 NOT ['PlayerGui']\n   19:     current = Players.LocalPlayer\nGETUPVAL R4 U1\nGETTABLEKS R2 R4 K5 ['LocalPlayer']\n   20:     start = 1\nLOADN R3 1\nJUMP L6\n   21:   elseif segments[1] == 'Players' and segments[2] == 'LocalPlayer' then\nL2: GETTABLEN R4 R1 1\nJUMPXEQKS R4 K6 L3 NOT ['Players']\nGETTABLEN R4 R1 2\nJUMPXEQKS R4 K5 L3 NOT ['LocalPlayer']\n   22:     current = Players.LocalPlayer\nGETUPVAL R4 U1\nGETTABLEKS R2 R4 K5 ['LocalPlayer']\n   23:     start = 3\nLOADN R3 3\nJUMP L6\n   24:   elseif segments[1] == 'LocalPlayer' then\nL3: GETTABLEN R4 R1 1\nJUMPXEQKS R4 K5 L4 NOT ['LocalPlayer']\n   25:     current = Players.LocalPlayer\nGETUPVAL R4 U1\nGETTABLEKS R2 R4 K5 ['LocalPlayer']\nJUMP L6\n   27:     local ok, service = pcall(game.GetService, game, segments[1])\nL4: GETIMPORT R5 9 [game.GetService]\nGETIMPORT R6 10 [game]\nGETTABLEN R7 R1 1\nFASTPCALL pcall L5\nGETIMPORT R4 12 [pcall]\nCALL R4 3 2\n   28:     if ok then current = service end\nL5: JUMPIFNOT R4 L6\nMOVE R2 R5\n   30:   for index = start, #segments do\nL6: MOVE R6 R3\nLENGTH R4 R1\nLOADN R5 1\nFORNPREP R4 L10\n   31:     if current == nil or current.FindFirstChild == nil then return nil end\nL7: JUMPXEQKNIL R2 L8\nGETTABLEKS R7 R2 K13 ['FindFirstChild']\nJUMPXEQKNIL R7 L9 NOT\nL8: LOADNIL R7\nRETURN R7 1\n   32:     current = current:FindFirstChild(segments[index])\nL9: GETTABLE R9 R1 R6\nNAMECALL R7 R2 K13 ['FindFirstChild']\nCALLFB R7 2 1 [1]\nMOVE R2 R7\n   30:   for index = start, #segments do\nFORNLOOP R4 L7\n   34:   return current\nL10: RETURN R2 1\n\nFunction 2 (bindOnce):\n   38:   if signal == nil then return end\nJUMPXEQKNIL R0 L0 NOT\nRETURN R0 0\nREMARK builtin rawget/2\n   39:   local callbacks = rawget(signal, '__callbacks')\nL0: FASTCALL2K 50 R0 K0 L1 ['__callbacks']\nMOVE R3 R0\nLOADK R4 K0 ['__callbacks']\nGETIMPORT R2 2 [rawget]\nCALL R2 2 1\nREMARK builtin type/1\n   40:   if type(callbacks) == 'table' and #callbacks > 0 then return end\nL1: FASTCALL1 40 R2 L2\nMOVE R4 R2\nGETIMPORT R3 4 [type]\nCALL R3 1 1\nL2: JUMPXEQKS R3 K5 L3 NOT ['table']\nLENGTH R3 R2\nLOADN R4 0\nJUMPIFNOTLT R4 R3 L3\nRETURN R0 0\n   41:   signal:Connect(callback)\nL3: MOVE R5 R1\nNAMECALL R3 R0 K6 ['Connect']\nCALLFB R3 2 0 [0]\n   42: end\nRETURN R0 0\n\nFunction 3 (??):\n   50:   if state_state_000_000 then state_state_000_000.Value = (state_state_000_000.Value or 0) + (1) end\nGETUPVAL R0 U0\nJUMPIFNOT R0 L0\nGETUPVAL R0 U0\nGETUPVAL R3 U0\nGETTABLEKS R3 R3 K2 ['Value']\nORK R2 R3 K1 [0]\nADDK R1 R2 K0 [1]\nSETTABLEKS R1 R0 K2 ['Value']\n   51: end)\nL0: RETURN R0 0\n\nFunction 4 (??):\n   56:   if state_state_001_000 then state_state_001_000.Value = (state_state_001_000.Value or 0) + (1) end\nGETUPVAL R0 U0\nJUMPIFNOT R0 L0\nGETUPVAL R0 U0\nGETUPVAL R3 U0\nGETTABLEKS R3 R3 K2 ['Value']\nORK R2 R3 K1 [0]\nADDK R1 R2 K0 [1]\nSETTABLEKS R1 R0 K2 ['Value']\n   57: end)\nL0: RETURN R0 0\n\nFunction 5 (??):\n    1: local Players = game:GetService('Players')\nGETIMPORT R0 1 [game]\nLOADK R2 K2 ['Players']\nNAMECALL R0 R0 K3 ['GetService']\nCALL R0 2 1\n    3: local function splitPath(path)\nDUPCLOSURE R1 K4 ['splitPath']\n   11: local function resolvePath(path)\nDUPCLOSURE R2 K5 ['resolvePath']\nCAPTURE VAL R1\nCAPTURE VAL R0\n   37: local function bindOnce(signal, callback)\nDUPCLOSURE R3 K6 ['bindOnce']\n   44: local state_state_000_000 = resolvePath(\"Workspace.RuntimeState.Data_RewardClaims\")\nMOVE R4 R2\nLOADK R5 K7 ['Workspace.RuntimeState.Data_Rewa'...]\nCALL R4 1 1\n   45: local state_state_001_000 = resolvePath(\"Workspace.RuntimeState.Data_ShopStage\")\nMOVE R5 R2\nLOADK R6 K8 ['Workspace.RuntimeState.Data_Shop'...]\nCALL R5 1 1\n   47: local iface_iface_000 = resolvePath(\"Workspace.Rewards.Hourly.ClaimPrompt\")\nMOVE R6 R2\nLOADK R7 K9 ['Workspace.Rewards.Hourly.ClaimPr'...]\nCALL R6 1 1\n   48: local signal_iface_000 = (iface_iface_000 and iface_iface_000.Triggered)\nMOVE R7 R6\nJUMPIFNOT R7 L0\nGETTABLEKS R7 R6 K10 ['Triggered']\n   49: bindOnce(signal_iface_000, function()\nL0: MOVE R8 R3\nMOVE R9 R7\nDUPCLOSURE R10 K11 []\nCAPTURE VAL R4\nCALL R8 2 0\n   53: local iface_iface_001 = resolvePath(\"PlayerGui.HUD.Shop.Confirm\")\nMOVE R7 R2\nLOADK R8 K12 ['PlayerGui.HUD.Shop.Confirm']\nCALL R7 1 1\n   54: local signal_iface_001 = (iface_iface_001 and (iface_iface_001.Activated or iface_iface_001.MouseButton1Click))\nMOVE R6 R7\nJUMPIFNOT R6 L1\nGETTABLEKS R6 R7 K13 ['Activated']\nJUMPIF R6 L1\nGETTABLEKS R6 R7 K14 ['MouseButton1Click']\n   55: bindOnce(signal_iface_001, function()\nL1: MOVE R8 R3\nMOVE R9 R6\nDUPCLOSURE R10 K15 []\nCAPTURE VAL R5\nCALL R8 2 0\n   58: \nRETURN R0 0"
+    "stdout": "Function 0 (splitPath):\nREMARK allocation: table hash 0\n    4:   local segments = {}\nNEWTABLE R1 0 0\n    5:   for token in string.gmatch(path, '[^.]+') do segments[#segments + 1] = token end\nGETIMPORT R2 2 [string.gmatch]\nMOVE R3 R0\nLOADK R4 K3 ['[^.]+']\nCALLFB R2 2 3 [0]\nFORGPREP R2 L1\nL0: LENGTH R8 R1\nADDK R7 R8 K4 [1]\nSETTABLE R5 R1 R7\nL1: FORGLOOP R2 L0 1\n    6:   return segments\nRETURN R1 1\n\nFunction 1 (resolvePath):\n   10:   local segments = splitPath(path)\nGETUPVAL R1 U0\nMOVE R2 R0\nCALLFB R1 1 1 [0]\n   11:   if #segments == 0 then return nil end\nLENGTH R2 R1\nJUMPXEQKN R2 K0 L0 NOT [0]\nLOADNIL R2\nRETURN R2 1\n   12:   local current = nil\nL0: LOADNIL R2\n   13:   local start = 2\nLOADN R3 2\n   14:   if segments[1] == 'Workspace' then current = workspace\nGETTABLEN R4 R1 1\nJUMPXEQKS R4 K1 L1 NOT ['Workspace']\nGETIMPORT R2 3 [workspace]\nJUMP L4\n   15:   elseif segments[1] == 'PlayerGui' then current = Players.LocalPlayer; start = 1\nL1: GETTABLEN R4 R1 1\nJUMPXEQKS R4 K4 L2 NOT ['PlayerGui']\nGETUPVAL R4 U1\nGETTABLEKS R2 R4 K5 ['LocalPlayer']\nLOADN R3 1\nJUMP L4\n   16:   elseif segments[1] == 'Players' and segments[2] == 'LocalPlayer' then current = Players.LocalPlayer; start = 3\nL2: GETTABLEN R4 R1 1\nJUMPXEQKS R4 K6 L3 NOT ['Players']\nGETTABLEN R4 R1 2\nJUMPXEQKS R4 K5 L3 NOT ['LocalPlayer']\nGETUPVAL R4 U1\nGETTABLEKS R2 R4 K5 ['LocalPlayer']\nLOADN R3 3\nJUMP L4\n   17:   elseif segments[1] == 'LocalPlayer' then current = Players.LocalPlayer end\nL3: GETTABLEN R4 R1 1\nJUMPXEQKS R4 K5 L4 NOT ['LocalPlayer']\nGETUPVAL R4 U1\nGETTABLEKS R2 R4 K5 ['LocalPlayer']\n   18:   for i = start, #segments do\nL4: MOVE R6 R3\nLENGTH R4 R1\nLOADN R5 1\nFORNPREP R4 L8\n   19:     if current == nil or current.FindFirstChild == nil then return nil end\nL5: JUMPXEQKNIL R2 L6\nGETTABLEKS R7 R2 K7 ['FindFirstChild']\nJUMPXEQKNIL R7 L7 NOT\nL6: LOADNIL R7\nRETURN R7 1\n   20:     current = current:FindFirstChild(segments[i])\nL7: GETTABLE R9 R1 R6\nNAMECALL R7 R2 K7 ['FindFirstChild']\nCALLFB R7 2 1 [1]\nMOVE R2 R7\n   18:   for i = start, #segments do\nFORNLOOP R4 L5\n   22:   return current\nL8: RETURN R2 1\n\nFunction 2 (bindOnce):\n   26:   if signal == nil then return end\nJUMPXEQKNIL R0 L0 NOT\nRETURN R0 0\nREMARK builtin rawget/2\n   27:   local callbacks = rawget(signal, '__callbacks')\nL0: FASTCALL2K 50 R0 K0 L1 ['__callbacks']\nMOVE R3 R0\nLOADK R4 K0 ['__callbacks']\nGETIMPORT R2 2 [rawget]\nCALL R2 2 1\nREMARK builtin type/1\n   28:   if type(callbacks) == 'table' and #callbacks > 0 then return end\nL1: FASTCALL1 40 R2 L2\nMOVE R4 R2\nGETIMPORT R3 4 [type]\nCALL R3 1 1\nL2: JUMPXEQKS R3 K5 L3 NOT ['table']\nLENGTH R3 R2\nLOADN R4 0\nJUMPIFNOTLT R4 R3 L3\nRETURN R0 0\n   29:   signal:Connect(callback)\nL3: MOVE R5 R1\nNAMECALL R3 R0 K6 ['Connect']\nCALLFB R3 2 0 [0]\n   30: end\nRETURN R0 0\n\nFunction 3 (??):\n   38:   if state_state_000_000 then state_state_000_000.Value = (state_state_000_000.Value or 0) + (1) end\nGETUPVAL R0 U0\nJUMPIFNOT R0 L0\nGETUPVAL R0 U0\nGETUPVAL R3 U0\nGETTABLEKS R3 R3 K2 ['Value']\nORK R2 R3 K1 [0]\nADDK R1 R2 K0 [1]\nSETTABLEKS R1 R0 K2 ['Value']\n   39: end)\nL0: RETURN R0 0\n\nFunction 4 (??):\n   44:   if state_state_001_000 then state_state_001_000.Value = (state_state_001_000.Value or 0) + (1) end\nGETUPVAL R0 U0\nJUMPIFNOT R0 L0\nGETUPVAL R0 U0\nGETUPVAL R3 U0\nGETTABLEKS R3 R3 K2 ['Value']\nORK R2 R3 K1 [0]\nADDK R1 R2 K0 [1]\nSETTABLEKS R1 R0 K2 ['Value']\n   45: end)\nL0: RETURN R0 0\n\nFunction 5 (??):\n    1: local Players = game:GetService('Players')\nGETIMPORT R0 1 [game]\nLOADK R2 K2 ['Players']\nNAMECALL R0 R0 K3 ['GetService']\nCALL R0 2 1\n    3: local function splitPath(path)\nDUPCLOSURE R1 K4 ['splitPath']\n    9: local function resolvePath(path)\nDUPCLOSURE R2 K5 ['resolvePath']\nCAPTURE VAL R1\nCAPTURE VAL R0\n   25: local function bindOnce(signal, callback)\nDUPCLOSURE R3 K6 ['bindOnce']\n   32: local state_state_000_000 = resolvePath(\"Workspace.DevOwnedFixture.Rewards.State.HourlyClaims\")\nMOVE R4 R2\nLOADK R5 K7 ['Workspace.DevOwnedFixture.Reward'...]\nCALL R4 1 1\n   33: local state_state_001_000 = resolvePath(\"Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed\")\nMOVE R5 R2\nLOADK R6 K8 ['Workspace.DevOwnedFixture.Shop.S'...]\nCALL R5 1 1\n   35: local iface_iface_000 = resolvePath(\"Workspace.DevOwnedFixture.Rewards.Hourly.ClaimPrompt\")\nMOVE R6 R2\nLOADK R7 K9 ['Workspace.DevOwnedFixture.Reward'...]\nCALL R6 1 1\n   36: local signal_iface_000 = (iface_iface_000 and iface_iface_000.Triggered)\nMOVE R7 R6\nJUMPIFNOT R7 L0\nGETTABLEKS R7 R6 K10 ['Triggered']\n   37: bindOnce(signal_iface_000, function()\nL0: MOVE R8 R3\nMOVE R9 R7\nDUPCLOSURE R10 K11 []\nCAPTURE VAL R4\nCALL R8 2 0\n   41: local iface_iface_001 = resolvePath(\"PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton\")\nMOVE R7 R2\nLOADK R8 K12 ['PlayerGui.DevOwnedFixtureHUD.Sho'...]\nCALL R7 1 1\n   42: local signal_iface_001 = (iface_iface_001 and (iface_iface_001.Activated or iface_iface_001.MouseButton1Click))\nMOVE R6 R7\nJUMPIFNOT R6 L1\nGETTABLEKS R6 R7 K13 ['Activated']\nJUMPIF R6 L1\nGETTABLEKS R6 R7 K14 ['MouseButton1Click']\n   43: bindOnce(signal_iface_001, function()\nL1: MOVE R8 R3\nMOVE R9 R6\nDUPCLOSURE R10 K15 []\nCAPTURE VAL R5\nCALL R8 2 0\n   46: \nRETURN R0 0"
   },
   "unsupportedAssumptions": []
 }

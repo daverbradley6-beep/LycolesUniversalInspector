@@ -1,4 +1,71 @@
+## Update — 2026-12-06 — independent evaluator diagnostic corrections + autonomous readiness completion
+
+### Scope completed in this pass
+
+- Corrected independent evaluator diagnostic behavior in `tools/external_script_evaluation_workflow.py`:
+  - removed source-token false positives for fabricated success claims,
+  - fabricated-success defects now require **runtime-emitted** success-like lines when acceptance is incomplete,
+  - runtime efficiency now separates speed-only evidence from validity (`speedOnlyOk`, `runtimeReliabilityOk`, `contractActivityObserved`, `classification`),
+  - added primary vs cascading defect classification (`defectClass`, `rootCauseDefectIds`),
+  - added explicit `compatibilityScope` and `executionEnvironment` output sections,
+  - preserved execution-isolation and security boundaries.
+- Extended evaluator regression coverage in `tests/test_external_script_evaluation_workflow.py` for:
+  - fabricated-success false-positive rejection,
+  - runtime-root-cause cascading classification,
+  - corrected runtime-efficiency validity semantics,
+  - compatibility/environment metadata presence.
+- Added comprehensive developer-owned synthetic validation suite:
+  - `tools/developer_owned_evaluator_validation_suite.py`
+  - runs independently designed valid + deliberately defective scripts across simple/intermediate/complex packages,
+  - checks functional correctness, requirement completeness, reliability, efficiency, repeated execution, long-duration stability, event lifecycle, resource management, dependency-failure handling, security/privacy, and evaluator false-positive/false-negative behavior.
+- Expanded package-generation documentation contracts in `tools/prepare_independent_ai_manual_testing_assets_v2.py`:
+  - new AI-facing `ExecutionEnvironmentRequirements.json` per tier,
+  - `EvidenceNavigation.json` + instruction prompts updated to require environment-boundary compliance.
+- Added package-generation regression:
+  - `tests/test_prepare_independent_ai_manual_testing_assets_v2.py`.
+- Added separate manual Studio validation runbook for non-simulated behavior:
+  - `docs/ROBLOX_STUDIO_MANUAL_VALIDATION_PROCEDURE.md`.
+- Updated workflow docs:
+  - `docs/INDEPENDENT_AI_TESTING_PREPARATION.md`
+  - `docs/INDEPENDENT_AI_ACCEPTANCE_PROCEDURE.md`
+  - `independent_ai_test_packages/README.md`.
+- Preserved historical comparison artifacts unchanged and generated corrected comparison output separately:
+  - historical: `independent_ai_test_packages/external_submissions/test01_simple/simple_first_pass_evaluation.json` (unchanged),
+  - corrected comparison: `build/independent-test01-audit/simple_first_pass_re_evaluation_corrected.json`.
+
+### Validation evidence
+
+- Syntax checks:
+  - `python3 -m py_compile tools/external_script_evaluation_workflow.py tools/prepare_independent_ai_manual_testing_assets_v2.py tools/prepare_independent_ai_manual_testing_assets.py tools/developer_owned_evaluator_validation_suite.py`
+- Package regeneration:
+  - `python3 tools/prepare_independent_ai_manual_testing_assets.py --output-root independent_ai_test_packages --luau build/luau-0.744/luau`
+- Comprehensive synthetic suite:
+  - `python3 tools/developer_owned_evaluator_validation_suite.py --packages-root independent_ai_test_packages/ai_facing_packages --luau build/luau-0.744/luau --output build/evaluator-validation-suite/summary.json`
+  - result: `allScenariosPassed=true`, `falsePositiveCount=0`, `falseNegativeCount=0`, `scenarioCount=14`.
+- Corrected re-evaluation of original Claude simple submission:
+  - `python3 tools/external_script_evaluation_workflow.py --script /home/openhands/workspace/project/644a5123c7d143b19d8980eff6e52d0c/Simple.lua --package-dir independent_ai_test_packages/ai_facing_packages/simple-resource-management --luau build/luau-0.744/luau --output build/independent-test01-audit/simple_first_pass_re_evaluation_corrected.json`
+  - delta vs historical output:
+    - defects reduced `7 -> 6` (removed fabricated-success false positive),
+    - runtime efficiency no longer reports misleading pass (`ok=false`, `classification=efficient-but-invalid`),
+    - cascading defects now explicitly linked to runtime root cause.
+- Relevant regression suites:
+  - `python3 -m pytest -q tests/test_external_script_evaluation_workflow.py`
+    - result: `10 passed`
+  - `python3 -m pytest -q tests/test_external_script_evaluation_workflow.py tests/test_prepare_independent_ai_manual_testing_assets_v2.py tests/test_independent_ai_generation_package.py tests/test_script_quality_assurance_workflow.py tests/test_advanced_implementation_quality_suite.py`
+    - result: `15 passed`
+
+### Constraints verification
+
+- No paid API activation.
+- No public game execution.
+- Execution isolation boundaries preserved.
+- Historical submission/evaluation artifacts preserved for comparison.
+
+
 ## Update — 2026-12-06 — independent manual AI testing preparation (baseline `3aaeb5f`)
+
+
+
 
 ### Scope completed in this pass
 

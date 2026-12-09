@@ -1,11 +1,16 @@
 [
   {
     "after": 3,
+    "authorizedMutationClassification": "authorized-state-mutation-contract",
     "before": 2,
     "classification": "verified",
-    "evidenceSource": "observedInteractionHistory",
+    "evidenceSource": "developer-owned-roblox-studio-fixture",
     "expectedDirection": "increase",
     "id": "state-000-000",
-    "key": "Data.DailyClaims"
+    "key": "FixtureState.ResourceLedger.DailyClaims",
+    "observedStateChangeClassification": "verified-observed-state-change",
+    "ownershipRef": "owner-000",
+    "path": "Workspace.DevOwnedFixture.ResourceSystem.State.DailyClaims",
+    "triggerInterfaceRef": "iface-000"
   }
 ]

@@ -1,18 +1,31 @@
 {
-  "classification": "inferred",
+  "classification": "verified",
+  "fixtureProvenance": {
+    "fixtureId": "fixture-intermediate-event-driven",
+    "publicGameInspectionDerived": false,
+    "sourceType": "developer-owned-roblox-studio-fixture"
+  },
   "requiredInterfaces": [
-    "Workspace.Rewards.Hourly.ClaimPrompt",
-    "PlayerGui.HUD.Shop.Confirm"
+    "Workspace.DevOwnedFixture.Rewards.Hourly.ClaimPrompt",
+    "PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton"
   ],
-  "requiredPlaceId": 85896571713843,
+  "requiredPlaceId": 910001002,
   "requiredStateKeys": [
-    "Data.RewardClaims",
-    "Data.ShopStage"
+    "FixtureState.RewardLedger.HourlyClaims",
+    "FixtureState.ShopLedger.PurchasesConfirmed"
   ],
-  "schemaVersion": "30.6.independent-ai-generation-package.1",
+  "requiredStatePaths": [
+    "Workspace.DevOwnedFixture.Rewards.State.HourlyClaims",
+    "Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed"
+  ],
+  "schemaVersion": "30.6.independent-ai-manual-testing-assets.2",
+  "stateOwnershipRefs": [
+    "owner-000",
+    "owner-001"
+  ],
   "unsupportedUntilEvidence": [
     "Live gameplay/server authority assertions",
-    "Hidden server-side mechanics not represented in evidence",
-    "Any interface not listed in InterfaceContracts.json"
+    "Undocumented interfaces or remotes",
+    "Any state mutation outside StateOwnershipContracts.json"
   ]
 }

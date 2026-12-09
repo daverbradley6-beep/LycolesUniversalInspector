@@ -1,9 +1,18 @@
 {
-  "architectureId": "event-driven-systems",
-  "category": "event-driven systems",
-  "requestText": "Complete the observed claim then purchase flow",
-  "runtimeSummary": {},
-  "schemaVersion": "30.6.independent-ai-generation-package.1",
+  "architectureId": "studio-fixture-intermediate-event-driven",
+  "category": "developer-owned-studio-fixture",
+  "contractCoverage": {
+    "interfaceContracts": 2,
+    "stateOwnershipContracts": 2,
+    "stateTransitionContracts": 2
+  },
+  "fixtureProvenance": {
+    "fixtureId": "fixture-intermediate-event-driven",
+    "publicGameInspectionDerived": false,
+    "sourceType": "developer-owned-roblox-studio-fixture"
+  },
+  "requestText": "Process hourly claim and shop confirm interactions while mutating only owned fixture states.",
+  "schemaVersion": "30.6.independent-ai-manual-testing-assets.2",
   "verificationBoundaries": {
     "gameplayVerified": false,
     "runtimeVerified": false,

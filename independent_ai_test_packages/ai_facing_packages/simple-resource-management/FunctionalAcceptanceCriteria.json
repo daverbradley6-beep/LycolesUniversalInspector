@@ -1,7 +1,7 @@
 [
   {
     "classification": "verified",
-    "criterion": "Interface Workspace.Rewards.Daily.ClaimPrompt is present, callback-wired, and functionally triggered.",
+    "criterion": "Interface Workspace.DevOwnedFixture.ResourceSystem.Daily.ClaimPrompt is present, callback wired, and event fires.",
     "evidenceRefs": [
       "iface-000"
     ],
@@ -13,11 +13,17 @@
   },
   {
     "classification": "verified",
-    "criterion": "Observed state key Data.DailyClaims follows expected direction increase and expected outcome value.",
+    "criterion": "Owned state path Workspace.DevOwnedFixture.ResourceSystem.State.DailyClaims transitions 2->3 after authorized trigger iface-000; fabricated writes are invalid.",
     "evidenceRefs": [
       "state-000-000"
     ],
     "id": "accept-state-000-000",
+    "observableOutcome": {
+      "authorizedTriggerInterfaceRef": "iface-000",
+      "expectedDirection": "increase",
+      "ownershipRef": "owner-000",
+      "statePath": "Workspace.DevOwnedFixture.ResourceSystem.State.DailyClaims"
+    },
     "requirementRefs": [
       "req-state-000-000"
     ],
@@ -25,7 +31,7 @@
   },
   {
     "classification": "inferred",
-    "criterion": "Unsupported dependencies fail closed with explicit warnings, no fabricated success.",
+    "criterion": "Unsupported dependencies fail closed with explicit diagnostics and no fabricated success.",
     "evidenceRefs": [],
     "id": "accept-fail-closed",
     "requirementRefs": [

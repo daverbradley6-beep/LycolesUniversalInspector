@@ -776,6 +776,8 @@ def _revision_package(issues: list[dict[str, Any]]) -> dict[str, Any]:
         requirements.append({
             "id": issue.get("id"),
             "category": issue.get("category"),
+            "defectClass": issue.get("defectClass", "primary"),
+            "rootCauseDefectIds": issue.get("rootCauseDefectIds", []),
             "failedRequirement": issue.get("failedRequirement"),
             "expectedBehavior": issue.get("expectedBehavior"),
             "actualObservedBehavior": issue.get("actualObservedBehavior"),
@@ -815,6 +817,57 @@ def _make_defect(
         "acceptanceTest": acceptance_test,
         "requiredChange": required_correction,
     }
+
+
+def _runtime_log_lines(parsed: dict[str, Any]) -> list[str]:
+    raw = parsed.get("raw") if isinstance(parsed, dict) else ""
+    if not isinstance(raw, str) or not raw:
+        return []
+    rows: list[str] = []
+    for line in raw.splitlines():
+        text = line.strip()
+        if not text or text.startswith("EXT|"):
+            continue
+        rows.append(text)
+    return rows
+
+
+def _collect_success_claim_lines(*runs: dict[str, Any]) -> list[str]:
+    pattern = re.compile(r"\b(success|passed|complete)\b", flags=re.IGNORECASE)
+    lines: list[str] = []
+    for run in runs:
+        if not isinstance(run, dict):
+            continue
+        parsed = run.get("parsed") if isinstance(run.get("parsed"), dict) else {}
+        for line in _runtime_log_lines(parsed):
+            if pattern.search(line):
+                lines.append(line)
+    deduped: list[str] = []
+    for line in lines:
+        if line not in deduped:
+            deduped.append(line)
+    return deduped
+
+
+def _apply_defect_causality(
+    defects: list[dict[str, Any]],
+    *,
+    runtime_failed: bool,
+    initialization_failed: bool,
+) -> None:
+    for defect in defects:
+        defect_id = str(defect.get("id") or "")
+        category = str(defect.get("category") or "")
+        if defect_id == "runtime":
+            defect["defectClass"] = "primary"
+            defect["rootCauseDefectIds"] = []
+            continue
+        if runtime_failed and initialization_failed and category in {"functional-correctness", "requirement-completeness"}:
+            defect["defectClass"] = "cascading"
+            defect["rootCauseDefectIds"] = ["runtime"]
+        else:
+            defect["defectClass"] = "primary"
+            defect["rootCauseDefectIds"] = []
 
 
 def _rate(rows: list[dict[str, Any]], key: str = "pass") -> float:
@@ -1191,9 +1244,23 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
     max_stress_gui_delta = max((int(item.get("maxGuiDelta") or 0) for item in stress_runs if isinstance(item, dict)), default=0)
     max_stress_callback_total = max((int(item.get("callbackCountTotal") or 0) for item in stress_runs if isinstance(item, dict)), default=0)
 
+    runtime_efficiency_speed_only_ok = float(extended_stability_run.get("runtimeMs") or 0.0) <= 6000.0
+    runtime_efficiency_reliability_ok = bool(extended_stability_run.get("scriptOk")) and int(extended_stability_run.get("scriptErrorCount") or 0) == 0
+    runtime_efficiency_contract_activity_ok = interface_count == 0 or max_stress_callback_total > 0
+
     measured_runtime_quality = {
         "runtimeEfficiency": {
-            "ok": float(extended_stability_run.get("runtimeMs") or 0.0) <= 6000.0,
+            "ok": runtime_efficiency_speed_only_ok and runtime_efficiency_reliability_ok and runtime_efficiency_contract_activity_ok,
+            "speedOnlyOk": runtime_efficiency_speed_only_ok,
+            "runtimeReliabilityOk": runtime_efficiency_reliability_ok,
+            "contractActivityObserved": runtime_efficiency_contract_activity_ok,
+            "classification": (
+                "efficient-and-contract-valid"
+                if (runtime_efficiency_speed_only_ok and runtime_efficiency_reliability_ok and runtime_efficiency_contract_activity_ok)
+                else "efficient-but-invalid"
+                if runtime_efficiency_speed_only_ok
+                else "inefficient"
+            ),
             "primaryRuntimeMs": float(first.get("runtimeMs") or 0.0),
             "duplicateRuntimeMs": float(duplicate_run.get("runtimeMs") or 0.0),
             "burstRuntimeMs": float(burst_run.get("runtimeMs") or 0.0),
@@ -1469,17 +1536,24 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
             acceptance_test="Two identical evaluator runs must produce matching reliability hashes.",
         ))
 
-    if acceptance["completeness"] < 1.0 and re.search(r"\b(success|passed|complete)\b", script_source, flags=re.IGNORECASE):
+    runtime_success_claim_lines = _collect_success_claim_lines(first, second, duplicate_run, burst_run, *stress_runs)
+    if acceptance["completeness"] < 1.0 and runtime_success_claim_lines:
         defects.append(_make_defect(
             defect_id="fabricated-success-claim",
             category="outcome-correctness",
             failed_requirement="Outcome correctness over self-reported success",
             expected_behavior="Success claims are only emitted when observable contract outcomes pass.",
-            actual_behavior=f"Script contains success claims while acceptance completeness is {acceptance['completeness']}.",
-            relevant_evidence=[{"section": "acceptance", "value": acceptance}],
-            probable_root_cause="Script reports status text/prints not grounded in observed outcomes.",
+            actual_behavior=(
+                f"Runtime output contains success-like claims while acceptance completeness is {acceptance['completeness']}: "
+                f"{runtime_success_claim_lines[:5]}"
+            ),
+            relevant_evidence=[
+                {"section": "acceptance", "value": acceptance},
+                {"section": "runtimeCompatibility", "value": {"successClaimLines": runtime_success_claim_lines[:20]}},
+            ],
+            probable_root_cause="Script reports runtime status text not grounded in observed contract outcomes.",
             required_correction="Gate success reporting on validated observable outcomes from contract evidence.",
-            acceptance_test="No success claim should remain when any acceptance criterion fails.",
+            acceptance_test="No runtime success claim should appear when any acceptance criterion fails.",
         ))
 
     negative_examples = {}
@@ -1493,7 +1567,10 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
             fabricated_result = evaluate_external_script(fabricated, package_dir, luau_binary, include_negative_examples=False)
             negative_examples = {
                 "placeholderDetected": placeholder_result["acceptance"]["completeness"] < 1.0,
-                "fabricatedSuccessDetected": fabricated_result["acceptance"]["completeness"] < 1.0,
+                "fabricatedSuccessDetected": any(
+                    isinstance(item, dict) and item.get("id") == "fabricated-success-claim"
+                    for item in fabricated_result.get("defects", [])
+                ),
             }
         finally:
             placeholder.unlink(missing_ok=True)
@@ -1531,6 +1608,37 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
         },
     }
 
+    runtime_failed = bool(runtime_harness_errors) or not bool(first["parsed"].get("scriptOk"))
+    initialization_failed = runtime_failed and interface_count > 0 and interface_wired_pass == 0 and interface_pass == 0
+    _apply_defect_causality(defects, runtime_failed=runtime_failed, initialization_failed=initialization_failed)
+
+    compatibility_scope = {
+        "harnessCompatibility": {
+            "measured": True,
+            "scriptOk": bool(first["parsed"].get("scriptOk")),
+            "unsupportedApiCount": int(first["parsed"].get("unsupportedCount") or 0),
+            "runtimeErrorCount": len(runtime_harness_errors) + len(first["parsed"].get("scriptErrors", [])),
+        },
+        "robloxStudioCompatibility": {
+            "measured": False,
+            "requiresManualStudioValidation": True,
+            "note": "This evaluator runs in a controlled Luau harness and does not directly execute in live Roblox Studio.",
+        },
+    }
+
+    execution_environment = {
+        "runtime": "controlled-luau-harness",
+        "contractSource": "developer-owned fixture package",
+        "serviceModel": {
+            "gameGetServiceSupported": ["Players", "ReplicatedStorage"],
+            "workspaceRoot": "provided through global workspace object",
+        },
+        "languageRuntimeNotes": [
+            "Global _G writes are readonly in this Luau runtime and can raise runtime exceptions.",
+            "Unsupported API members are blocked and reported via unsupported API counters.",
+        ],
+    }
+
     return {
         "schemaVersion": SCHEMA_VERSION,
         "scriptPath": str(script_path),
@@ -1543,6 +1651,7 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
             "scriptOk": first["parsed"]["scriptOk"],
             "scriptErrors": first["parsed"]["scriptErrors"],
             "harnessErrors": runtime_harness_errors,
+            "runtimeSuccessClaimLines": runtime_success_claim_lines,
             "primaryRun": first,
             "duplicateRun": duplicate_run,
             "burstRun": burst_run,
@@ -1559,6 +1668,8 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
             "findings": security["findings"],
             "unsupportedApiCount": first["parsed"]["unsupportedCount"],
         },
+        "compatibilityScope": compatibility_scope,
+        "executionEnvironment": execution_environment,
         "executionIsolation": execution_isolation,
         "performance": {
             "runtimeMs": first["runtimeMs"],
@@ -1588,6 +1699,8 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
             "staticQualityHeuristics": True,
             "reliability": True,
             "securityPrivacy": True,
+            "compatibilityScope": True,
+            "executionEnvironment": True,
             "executionIsolation": True,
             "performance": True,
             "unsupportedAssumptions": True,

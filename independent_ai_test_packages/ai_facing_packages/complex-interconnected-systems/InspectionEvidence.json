@@ -1,207 +1,70 @@
 {
   "classification": "verified",
   "features": [
-    {
-      "clientCorroboratedEvents": 0,
-      "feature": "training",
-      "featureGuiCorrelations": 0,
-      "featureStateCorrelations": 1,
-      "implementationReady": false,
-      "interactionEvents": 1,
-      "observableOutcomeCandidates": 1,
-      "observedEvents": 1,
-      "reason": "passive evidence",
-      "status": "observable-outcome-candidate-unverified",
-      "temporalTransitionEvents": 1,
-      "verifiedClientOutcomes": 0
-    },
-    {
-      "clientCorroboratedEvents": 0,
-      "feature": "travel",
-      "featureGuiCorrelations": 0,
-      "featureStateCorrelations": 1,
-      "implementationReady": false,
-      "interactionEvents": 1,
-      "observableOutcomeCandidates": 1,
-      "observedEvents": 1,
-      "reason": "passive evidence",
-      "status": "observable-outcome-candidate-unverified",
-      "temporalTransitionEvents": 1,
-      "verifiedClientOutcomes": 0
-    },
-    {
-      "clientCorroboratedEvents": 0,
-      "feature": "shops",
-      "featureGuiCorrelations": 0,
-      "featureStateCorrelations": 1,
-      "implementationReady": false,
-      "interactionEvents": 1,
-      "observableOutcomeCandidates": 1,
-      "observedEvents": 1,
-      "reason": "passive evidence",
-      "status": "observable-outcome-candidate-unverified",
-      "temporalTransitionEvents": 1,
-      "verifiedClientOutcomes": 0
-    }
+    "perform-training-activation",
+    "travel-city-portal",
+    "confirm-shop-purchase"
   ],
+  "fixtureProvenance": {
+    "fixtureId": "fixture-complex-interconnected",
+    "publicGameInspectionDerived": false,
+    "sourceType": "developer-owned-roblox-studio-fixture"
+  },
   "observedInteractionHistory": [
     {
-      "controlMetadata": {
-        "canBeDropped": false,
-        "enabled": true,
-        "manualActivationOnly": false,
-        "requiresHandle": false,
-        "tooltip": "Train"
-      },
       "controlType": "Tool.Activated",
-      "featureCandidate": "training",
-      "outcomeVerified": false,
-      "path": "LocalPlayer.Backpack.Training Sword",
-      "pathIdentity": [
-        {
-          "className": "Player",
-          "name": "LocalPlayer",
-          "ordinal": 1
-        },
-        {
-          "className": "Backpack",
-          "name": "Backpack",
-          "ordinal": 1
-        },
-        {
-          "className": "Tool",
-          "name": "Training Sword",
-          "ordinal": 1
-        }
-      ],
-      "sequence": 1,
+      "path": "LocalPlayer.Backpack.DevOwnedTrainingTool",
       "stateChanges": [
         {
           "after": 41,
           "before": 40,
-          "key": "Data.Strength",
-          "stateIdentity": [
-            {
-              "className": "Folder",
-              "name": "Data",
-              "ordinal": 1
-            },
-            {
-              "className": "IntValue",
-              "name": "Strength",
-              "ordinal": 1
-            }
-          ],
-          "stateIdentityStatus": "component-resolved"
+          "key": "FixtureState.TrainingLedger.SessionsCompleted",
+          "ownerPath": "Workspace.DevOwnedFixture.Training.State",
+          "path": "Workspace.DevOwnedFixture.Training.State.SessionsCompleted"
         }
       ],
-      "transactionId": "inter-flow",
       "workflow": {
-        "action": "train",
-        "confidence": "bounded-name-context-heuristic",
-        "phase": "initiated",
-        "verified": false
+        "action": "perform-training-activation"
       }
     },
     {
-      "controlMetadata": {
-        "actionText": "Open",
-        "enabled": true,
-        "holdDuration": 0,
-        "maxActivationDistance": 12,
-        "objectText": "City Portal"
-      },
       "controlType": "ProximityPrompt.Triggered",
-      "featureCandidate": "travel",
-      "outcomeVerified": false,
-      "path": "Workspace.WorldPortals.City.Prompt",
-      "sequence": 2,
+      "path": "Workspace.DevOwnedFixture.Portals.City.TravelPrompt",
       "stateChanges": [
         {
           "after": 2,
           "before": 1,
-          "key": "Data.WorldIndex"
+          "key": "FixtureState.NavigationLedger.CityTravels",
+          "ownerPath": "Workspace.DevOwnedFixture.Portals.State",
+          "path": "Workspace.DevOwnedFixture.Portals.State.CityTravels"
         }
       ],
-      "transactionId": "inter-flow",
       "workflow": {
-        "action": "travel",
-        "confidence": "bounded-name-context-heuristic",
-        "phase": "initiated",
-        "verified": false
+        "action": "travel-city-portal"
       }
     },
     {
-      "controlMetadata": {
-        "active": true,
-        "ancestorVisible": true,
-        "autoButtonColor": true,
-        "controlClass": "TextButton",
-        "effectiveVisible": true,
-        "interactable": true,
-        "screenEnabled": true,
-        "selectable": true,
-        "text": "Confirm",
-        "visible": true,
-        "withinScrollingBounds": true
-      },
       "controlType": "GuiButton.Activated",
-      "featureCandidate": "shops",
-      "outcomeVerified": false,
-      "path": "PlayerGui.HUD.Shop.Confirm",
-      "pathIdentity": [
-        {
-          "className": "PlayerGui",
-          "name": "PlayerGui",
-          "ordinal": 1
-        },
-        {
-          "className": "ScreenGui",
-          "name": "HUD",
-          "ordinal": 1
-        },
-        {
-          "className": "Frame",
-          "name": "Shop",
-          "ordinal": 1
-        },
-        {
-          "className": "TextButton",
-          "name": "Confirm",
-          "ordinal": 1
-        }
-      ],
-      "sequence": 3,
+      "path": "PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton",
       "stateChanges": [
         {
           "after": 3,
           "before": 2,
-          "key": "Data.ShopStage",
-          "stateIdentity": [
-            {
-              "className": "Folder",
-              "name": "Data",
-              "ordinal": 1
-            },
-            {
-              "className": "IntValue",
-              "name": "ShopStage",
-              "ordinal": 1
-            }
-          ],
-          "stateIdentityStatus": "component-resolved"
+          "key": "FixtureState.ShopLedger.PurchasesConfirmed",
+          "ownerPath": "Workspace.DevOwnedFixture.Shop.State",
+          "path": "Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed"
         }
       ],
-      "transactionId": "inter-flow",
       "workflow": {
-        "action": "purchase",
-        "confidence": "bounded-name-context-heuristic",
-        "phase": "initiated",
-        "verified": false
+        "action": "confirm-shop-purchase"
       }
     }
   ],
-  "placeId": 85896571713843,
-  "scanId": "bench-interconnected",
-  "schemaVersion": "30.6.independent-ai-generation-package.1"
+  "observedVsAuthorizedBoundary": {
+    "authorizedMutations": "authorized-state-mutation-contract",
+    "observedStateChanges": "verified-observed-state-change"
+  },
+  "placeId": 910001003,
+  "scanId": "DEVFIX-COMPLEX-001",
+  "schemaVersion": "30.6.independent-ai-manual-testing-assets.2"
 }

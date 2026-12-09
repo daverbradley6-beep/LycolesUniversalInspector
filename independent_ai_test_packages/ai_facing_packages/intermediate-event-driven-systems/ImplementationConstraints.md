@@ -1,7 +1,7 @@
 # Implementation Constraints
 
-- Use only documented interfaces and transitions from this package.
-- Fail closed when dependencies are missing.
-- Do not fabricate success outcomes.
+- Use only documented interface/state ownership contracts.
+- Mutate only documented owned-state paths.
+- Distinguish observed state evidence from authorized mutation contracts.
+- Fail closed when dependencies are unavailable.
 - Do not claim gameplay/server verification.
-- Preserve privacy and avoid remote data exfiltration assumptions.

@@ -16,6 +16,20 @@ Target experiences are third-party games that the user does not own and cannot o
 
 
 
+
+## Session notes — 2026-12-06 independent evaluator diagnostic correction baseline
+
+- `tools/external_script_evaluation_workflow.py` fabricated-success detection now relies on runtime-emitted success-like output lines, not static source-token scanning.
+- Runtime-efficiency reporting now distinguishes speed-only behavior from valid execution (`speedOnlyOk`, `runtimeReliabilityOk`, `contractActivityObserved`, `classification`) and avoids reporting invalid fast-fail scripts as efficient passes.
+- Defects now include causality metadata (`defectClass`, `rootCauseDefectIds`) so runtime-rooted failures can mark downstream functional/requirement defects as cascading.
+- Evaluator output now carries explicit environment/compatibility diagnostics:
+  - `compatibilityScope` (harness measured vs Studio manual validation required),
+  - `executionEnvironment` (harness restrictions including readonly `_G` behavior and bounded service model).
+- Independent AI-facing package generation now emits `ExecutionEnvironmentRequirements.json`; treat it as mandatory input when generating or reviewing external scripts.
+- Comprehensive synthetic evaluator-accuracy suite:
+  - `tools/developer_owned_evaluator_validation_suite.py`
+  - validates valid and deliberately defective scripts across simple/intermediate/complex tiers with false-positive/false-negative checks.
+
 ## Session notes — 2026-12-06 advanced implementation-quality and stress-evidence expansion
 
 - `tools/external_script_evaluation_workflow.py` now separates measured runtime evidence from static heuristics:

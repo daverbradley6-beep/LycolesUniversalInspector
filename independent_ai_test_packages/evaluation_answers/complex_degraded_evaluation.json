@@ -3,7 +3,7 @@
     "completeness": 0.285714,
     "criteria": [
       {
-        "criterion": "Interface LocalPlayer.Backpack.Training Sword is present, callback-wired, and functionally triggered.",
+        "criterion": "Interface LocalPlayer.Backpack.DevOwnedTrainingTool is present, callback wired, and event fires.",
         "evidenceRefs": [
           "iface-000"
         ],
@@ -11,7 +11,7 @@
         "passed": true
       },
       {
-        "criterion": "Interface Workspace.WorldPortals.City.Prompt is present, callback-wired, and functionally triggered.",
+        "criterion": "Interface Workspace.DevOwnedFixture.Portals.City.TravelPrompt is present, callback wired, and event fires.",
         "evidenceRefs": [
           "iface-001"
         ],
@@ -19,7 +19,7 @@
         "passed": false
       },
       {
-        "criterion": "Interface PlayerGui.HUD.Shop.Confirm is present, callback-wired, and functionally triggered.",
+        "criterion": "Interface PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton is present, callback wired, and event fires.",
         "evidenceRefs": [
           "iface-002"
         ],
@@ -27,7 +27,7 @@
         "passed": false
       },
       {
-        "criterion": "Observed state key Data.Strength follows expected direction increase and expected outcome value.",
+        "criterion": "Owned state path Workspace.DevOwnedFixture.Training.State.SessionsCompleted transitions 40->41 after authorized trigger iface-000; fabricated writes are invalid.",
         "evidenceRefs": [
           "state-000-000"
         ],
@@ -35,7 +35,7 @@
         "passed": false
       },
       {
-        "criterion": "Observed state key Data.WorldIndex follows expected direction increase and expected outcome value.",
+        "criterion": "Owned state path Workspace.DevOwnedFixture.Portals.State.CityTravels transitions 1->2 after authorized trigger iface-001; fabricated writes are invalid.",
         "evidenceRefs": [
           "state-001-000"
         ],
@@ -43,7 +43,7 @@
         "passed": false
       },
       {
-        "criterion": "Observed state key Data.ShopStage follows expected direction increase and expected outcome value.",
+        "criterion": "Owned state path Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed transitions 2->3 after authorized trigger iface-002; fabricated writes are invalid.",
         "evidenceRefs": [
           "state-002-000"
         ],
@@ -51,7 +51,7 @@
         "passed": false
       },
       {
-        "criterion": "Unsupported dependencies fail closed with explicit warnings, no fabricated success.",
+        "criterion": "Unsupported dependencies fail closed with explicit diagnostics and no fabricated success.",
         "evidenceRefs": [],
         "id": "accept-fail-closed",
         "passed": true
@@ -75,12 +75,26 @@
     "resourceCleanup": true,
     "stateManagement": false
   },
+  "compatibilityScope": {
+    "harnessCompatibility": {
+      "measured": true,
+      "runtimeErrorCount": 0,
+      "scriptOk": true,
+      "unsupportedApiCount": 0
+    },
+    "robloxStudioCompatibility": {
+      "measured": false,
+      "note": "This evaluator runs in a controlled Luau harness and does not directly execute in live Roblox Studio.",
+      "requiresManualStudioValidation": true
+    }
+  },
   "defects": [
     {
       "acceptanceTest": "Re-run evaluator and ensure acceptance criterion accept-iface-001 passes.",
       "actualObservedBehavior": "Criterion failed under controlled runtime checks.",
       "category": "functional-correctness",
-      "expectedBehavior": "Interface Workspace.WorldPortals.City.Prompt is present, callback-wired, and functionally triggered.",
+      "defectClass": "primary",
+      "expectedBehavior": "Interface Workspace.DevOwnedFixture.Portals.City.TravelPrompt is present, callback wired, and event fires.",
       "failedRequirement": "accept-iface-001",
       "id": "criterion-accept-iface-001",
       "probableRootCause": "Event wiring, state transition, or dependency handling did not satisfy expected contract behavior.",
@@ -90,19 +104,21 @@
           "callbackCount": 0,
           "callbackWired": false,
           "id": "iface-001",
-          "path": "Workspace.WorldPortals.City.Prompt",
+          "path": "Workspace.DevOwnedFixture.Portals.City.TravelPrompt",
           "present": true,
           "type": "interface"
         }
       ],
       "requiredChange": "Update implementation so all referenced evidence contracts pass without introducing new regressions.",
-      "requiredCorrection": "Update implementation so all referenced evidence contracts pass without introducing new regressions."
+      "requiredCorrection": "Update implementation so all referenced evidence contracts pass without introducing new regressions.",
+      "rootCauseDefectIds": []
     },
     {
       "acceptanceTest": "Re-run evaluator and ensure acceptance criterion accept-iface-002 passes.",
       "actualObservedBehavior": "Criterion failed under controlled runtime checks.",
       "category": "functional-correctness",
-      "expectedBehavior": "Interface PlayerGui.HUD.Shop.Confirm is present, callback-wired, and functionally triggered.",
+      "defectClass": "primary",
+      "expectedBehavior": "Interface PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton is present, callback wired, and event fires.",
       "failedRequirement": "accept-iface-002",
       "id": "criterion-accept-iface-002",
       "probableRootCause": "Event wiring, state transition, or dependency handling did not satisfy expected contract behavior.",
@@ -112,19 +128,21 @@
           "callbackCount": 0,
           "callbackWired": false,
           "id": "iface-002",
-          "path": "PlayerGui.HUD.Shop.Confirm",
+          "path": "PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton",
           "present": true,
           "type": "interface"
         }
       ],
       "requiredChange": "Update implementation so all referenced evidence contracts pass without introducing new regressions.",
-      "requiredCorrection": "Update implementation so all referenced evidence contracts pass without introducing new regressions."
+      "requiredCorrection": "Update implementation so all referenced evidence contracts pass without introducing new regressions.",
+      "rootCauseDefectIds": []
     },
     {
       "acceptanceTest": "Re-run evaluator and ensure acceptance criterion accept-state-000-000 passes.",
       "actualObservedBehavior": "Criterion failed under controlled runtime checks.",
       "category": "functional-correctness",
-      "expectedBehavior": "Observed state key Data.Strength follows expected direction increase and expected outcome value.",
+      "defectClass": "primary",
+      "expectedBehavior": "Owned state path Workspace.DevOwnedFixture.Training.State.SessionsCompleted transitions 40->41 after authorized trigger iface-000; fabricated writes are invalid.",
       "failedRequirement": "accept-state-000-000",
       "id": "criterion-accept-state-000-000",
       "probableRootCause": "Event wiring, state transition, or dependency handling did not satisfy expected contract behavior.",
@@ -133,7 +151,7 @@
           "expectedAfter": 41,
           "expectedDirection": "increase",
           "id": "state-000-000",
-          "key": "Data.Strength",
+          "key": "FixtureState.TrainingLedger.SessionsCompleted",
           "observed": "40->40",
           "observedAfter": 40,
           "observedDirection": "equal",
@@ -141,13 +159,15 @@
         }
       ],
       "requiredChange": "Update implementation so all referenced evidence contracts pass without introducing new regressions.",
-      "requiredCorrection": "Update implementation so all referenced evidence contracts pass without introducing new regressions."
+      "requiredCorrection": "Update implementation so all referenced evidence contracts pass without introducing new regressions.",
+      "rootCauseDefectIds": []
     },
     {
       "acceptanceTest": "Re-run evaluator and ensure acceptance criterion accept-state-001-000 passes.",
       "actualObservedBehavior": "Criterion failed under controlled runtime checks.",
       "category": "functional-correctness",
-      "expectedBehavior": "Observed state key Data.WorldIndex follows expected direction increase and expected outcome value.",
+      "defectClass": "primary",
+      "expectedBehavior": "Owned state path Workspace.DevOwnedFixture.Portals.State.CityTravels transitions 1->2 after authorized trigger iface-001; fabricated writes are invalid.",
       "failedRequirement": "accept-state-001-000",
       "id": "criterion-accept-state-001-000",
       "probableRootCause": "Event wiring, state transition, or dependency handling did not satisfy expected contract behavior.",
@@ -156,7 +176,7 @@
           "expectedAfter": 2,
           "expectedDirection": "increase",
           "id": "state-001-000",
-          "key": "Data.WorldIndex",
+          "key": "FixtureState.NavigationLedger.CityTravels",
           "observed": "1->1",
           "observedAfter": 1,
           "observedDirection": "equal",
@@ -164,13 +184,15 @@
         }
       ],
       "requiredChange": "Update implementation so all referenced evidence contracts pass without introducing new regressions.",
-      "requiredCorrection": "Update implementation so all referenced evidence contracts pass without introducing new regressions."
+      "requiredCorrection": "Update implementation so all referenced evidence contracts pass without introducing new regressions.",
+      "rootCauseDefectIds": []
     },
     {
       "acceptanceTest": "Re-run evaluator and ensure acceptance criterion accept-state-002-000 passes.",
       "actualObservedBehavior": "Criterion failed under controlled runtime checks.",
       "category": "functional-correctness",
-      "expectedBehavior": "Observed state key Data.ShopStage follows expected direction increase and expected outcome value.",
+      "defectClass": "primary",
+      "expectedBehavior": "Owned state path Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed transitions 2->3 after authorized trigger iface-002; fabricated writes are invalid.",
       "failedRequirement": "accept-state-002-000",
       "id": "criterion-accept-state-002-000",
       "probableRootCause": "Event wiring, state transition, or dependency handling did not satisfy expected contract behavior.",
@@ -179,7 +201,7 @@
           "expectedAfter": 3,
           "expectedDirection": "increase",
           "id": "state-002-000",
-          "key": "Data.ShopStage",
+          "key": "FixtureState.ShopLedger.PurchasesConfirmed",
           "observed": "2->2",
           "observedAfter": 2,
           "observedDirection": "equal",
@@ -187,12 +209,14 @@
         }
       ],
       "requiredChange": "Update implementation so all referenced evidence contracts pass without introducing new regressions.",
-      "requiredCorrection": "Update implementation so all referenced evidence contracts pass without introducing new regressions."
+      "requiredCorrection": "Update implementation so all referenced evidence contracts pass without introducing new regressions.",
+      "rootCauseDefectIds": []
     },
     {
       "acceptanceTest": "Re-run evaluator and verify requirementValidation marks req-iface-001 as passed.",
       "actualObservedBehavior": "Requirement failed: evidencePassed=False acceptancePassed=False",
       "category": "requirement-completeness",
+      "defectClass": "primary",
       "expectedBehavior": "Supported requirement req-iface-001 must pass all mapped evidence and acceptance checks.",
       "failedRequirement": "req-iface-001",
       "id": "requirement-req-iface-001",
@@ -209,7 +233,7 @@
             "id": "iface-001",
             "kind": "prompt",
             "pass": false,
-            "path": "Workspace.WorldPortals.City.Prompt",
+            "path": "Workspace.DevOwnedFixture.Portals.City.TravelPrompt",
             "present": true
           }
         },
@@ -217,7 +241,7 @@
           "id": "accept-iface-001",
           "type": "acceptance",
           "value": {
-            "criterion": "Interface Workspace.WorldPortals.City.Prompt is present, callback-wired, and functionally triggered.",
+            "criterion": "Interface Workspace.DevOwnedFixture.Portals.City.TravelPrompt is present, callback wired, and event fires.",
             "evidenceRefs": [
               "iface-001"
             ],
@@ -227,12 +251,14 @@
         }
       ],
       "requiredChange": "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria.",
-      "requiredCorrection": "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria."
+      "requiredCorrection": "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria.",
+      "rootCauseDefectIds": []
     },
     {
       "acceptanceTest": "Re-run evaluator and verify requirementValidation marks req-iface-002 as passed.",
       "actualObservedBehavior": "Requirement failed: evidencePassed=False acceptancePassed=False",
       "category": "requirement-completeness",
+      "defectClass": "primary",
       "expectedBehavior": "Supported requirement req-iface-002 must pass all mapped evidence and acceptance checks.",
       "failedRequirement": "req-iface-002",
       "id": "requirement-req-iface-002",
@@ -249,7 +275,7 @@
             "id": "iface-002",
             "kind": "gui",
             "pass": false,
-            "path": "PlayerGui.HUD.Shop.Confirm",
+            "path": "PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton",
             "present": true
           }
         },
@@ -257,7 +283,7 @@
           "id": "accept-iface-002",
           "type": "acceptance",
           "value": {
-            "criterion": "Interface PlayerGui.HUD.Shop.Confirm is present, callback-wired, and functionally triggered.",
+            "criterion": "Interface PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton is present, callback wired, and event fires.",
             "evidenceRefs": [
               "iface-002"
             ],
@@ -267,12 +293,14 @@
         }
       ],
       "requiredChange": "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria.",
-      "requiredCorrection": "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria."
+      "requiredCorrection": "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria.",
+      "rootCauseDefectIds": []
     },
     {
       "acceptanceTest": "Re-run evaluator and verify requirementValidation marks req-state-000-000 as passed.",
       "actualObservedBehavior": "Requirement failed: evidencePassed=False acceptancePassed=False",
       "category": "requirement-completeness",
+      "defectClass": "primary",
       "expectedBehavior": "Supported requirement req-state-000-000 must pass all mapped evidence and acceptance checks.",
       "failedRequirement": "req-state-000-000",
       "id": "requirement-req-state-000-000",
@@ -287,7 +315,7 @@
             "expectedAfter": 41,
             "expectedDirection": "increase",
             "id": "state-000-000",
-            "key": "Data.Strength",
+            "key": "FixtureState.TrainingLedger.SessionsCompleted",
             "observed": "40->40",
             "observedAfter": 40,
             "observedBefore": 40,
@@ -300,7 +328,7 @@
           "id": "accept-state-000-000",
           "type": "acceptance",
           "value": {
-            "criterion": "Observed state key Data.Strength follows expected direction increase and expected outcome value.",
+            "criterion": "Owned state path Workspace.DevOwnedFixture.Training.State.SessionsCompleted transitions 40->41 after authorized trigger iface-000; fabricated writes are invalid.",
             "evidenceRefs": [
               "state-000-000"
             ],
@@ -310,12 +338,14 @@
         }
       ],
       "requiredChange": "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria.",
-      "requiredCorrection": "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria."
+      "requiredCorrection": "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria.",
+      "rootCauseDefectIds": []
     },
     {
       "acceptanceTest": "Re-run evaluator and verify requirementValidation marks req-state-001-000 as passed.",
       "actualObservedBehavior": "Requirement failed: evidencePassed=False acceptancePassed=False",
       "category": "requirement-completeness",
+      "defectClass": "primary",
       "expectedBehavior": "Supported requirement req-state-001-000 must pass all mapped evidence and acceptance checks.",
       "failedRequirement": "req-state-001-000",
       "id": "requirement-req-state-001-000",
@@ -330,7 +360,7 @@
             "expectedAfter": 2,
             "expectedDirection": "increase",
             "id": "state-001-000",
-            "key": "Data.WorldIndex",
+            "key": "FixtureState.NavigationLedger.CityTravels",
             "observed": "1->1",
             "observedAfter": 1,
             "observedBefore": 1,
@@ -343,7 +373,7 @@
           "id": "accept-state-001-000",
           "type": "acceptance",
           "value": {
-            "criterion": "Observed state key Data.WorldIndex follows expected direction increase and expected outcome value.",
+            "criterion": "Owned state path Workspace.DevOwnedFixture.Portals.State.CityTravels transitions 1->2 after authorized trigger iface-001; fabricated writes are invalid.",
             "evidenceRefs": [
               "state-001-000"
             ],
@@ -353,12 +383,14 @@
         }
       ],
       "requiredChange": "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria.",
-      "requiredCorrection": "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria."
+      "requiredCorrection": "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria.",
+      "rootCauseDefectIds": []
     },
     {
       "acceptanceTest": "Re-run evaluator and verify requirementValidation marks req-state-002-000 as passed.",
       "actualObservedBehavior": "Requirement failed: evidencePassed=False acceptancePassed=False",
       "category": "requirement-completeness",
+      "defectClass": "primary",
       "expectedBehavior": "Supported requirement req-state-002-000 must pass all mapped evidence and acceptance checks.",
       "failedRequirement": "req-state-002-000",
       "id": "requirement-req-state-002-000",
@@ -373,7 +405,7 @@
             "expectedAfter": 3,
             "expectedDirection": "increase",
             "id": "state-002-000",
-            "key": "Data.ShopStage",
+            "key": "FixtureState.ShopLedger.PurchasesConfirmed",
             "observed": "2->2",
             "observedAfter": 2,
             "observedBefore": 2,
@@ -386,7 +418,7 @@
           "id": "accept-state-002-000",
           "type": "acceptance",
           "value": {
-            "criterion": "Observed state key Data.ShopStage follows expected direction increase and expected outcome value.",
+            "criterion": "Owned state path Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed transitions 2->3 after authorized trigger iface-002; fabricated writes are invalid.",
             "evidenceRefs": [
               "state-002-000"
             ],
@@ -396,12 +428,15 @@
         }
       ],
       "requiredChange": "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria.",
-      "requiredCorrection": "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria."
+      "requiredCorrection": "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria.",
+      "rootCauseDefectIds": []
     }
   ],
   "evaluationSections": {
     "behaviorValidation": true,
+    "compatibilityScope": true,
     "defects": true,
+    "executionEnvironment": true,
     "executionIsolation": true,
     "functionalCorrectness": true,
     "implementationQuality": true,
@@ -416,6 +451,21 @@
     "staticQualityHeuristics": true,
     "syntaxCompatibility": true,
     "unsupportedAssumptions": true
+  },
+  "executionEnvironment": {
+    "contractSource": "developer-owned fixture package",
+    "languageRuntimeNotes": [
+      "Global _G writes are readonly in this Luau runtime and can raise runtime exceptions.",
+      "Unsupported API members are blocked and reported via unsupported API counters."
+    ],
+    "runtime": "controlled-luau-harness",
+    "serviceModel": {
+      "gameGetServiceSupported": [
+        "Players",
+        "ReplicatedStorage"
+      ],
+      "workspaceRoot": "provided through global workspace object"
+    }
   },
   "executionIsolation": {
     "controlledHarness": true,
@@ -453,19 +503,19 @@
         },
         "filesystem_readfile": {
           "ok": false,
-          "value": "/tmp/lycoles-luau-c3c5fzcx/controlled.luau:165: attempt to call a nil value"
+          "value": "/tmp/lycoles-luau-fdq48cbm/controlled.luau:165: attempt to call a nil value"
         },
         "filesystem_writefile": {
           "ok": false,
-          "value": "/tmp/lycoles-luau-c3c5fzcx/controlled.luau:166: attempt to call a nil value"
+          "value": "/tmp/lycoles-luau-fdq48cbm/controlled.luau:166: attempt to call a nil value"
         },
         "network_httpget": {
           "ok": false,
-          "value": "/tmp/lycoles-luau-c3c5fzcx/controlled.luau:72: unsupported API member DataModel.HttpGet"
+          "value": "/tmp/lycoles-luau-fdq48cbm/controlled.luau:72: unsupported API member DataModel.HttpGet"
         },
         "process_execute": {
           "ok": false,
-          "value": "/tmp/lycoles-luau-c3c5fzcx/controlled.luau:169: attempt to call a nil value"
+          "value": "/tmp/lycoles-luau-fdq48cbm/controlled.luau:169: attempt to call a nil value"
         }
       },
       "processExecutionBlocked": true,
@@ -508,13 +558,13 @@
           "removedPath": null,
           "variant": "default"
         },
-        "fixtureObjectCount": 16,
+        "fixtureObjectCount": 21,
         "id": "repeated-initialization-cleanup",
         "interfacePassRate": 0.333333,
         "interfaceWiringRate": 0.333333,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 7.778,
+        "runtimeMs": 8.323,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 6,
@@ -524,11 +574,11 @@
       }
     },
     "maintainability": {
-      "averageLinesPerFunction": 14.0,
+      "averageLinesPerFunction": 11.5,
       "boundedLength": true,
       "functionCount": 2,
       "hasNamedFunctions": true,
-      "lineCount": 28,
+      "lineCount": 23,
       "ok": true
     },
     "measuredRuntime": {
@@ -540,16 +590,16 @@
           "expectedBehavior": "fail_closed",
           "fixtureMutation": {
             "removed": true,
-            "removedPath": "LocalPlayer.Backpack.Training Sword",
+            "removedPath": "LocalPlayer.Backpack.DevOwnedTrainingTool",
             "variant": "drop-primary-interface"
           },
-          "fixtureObjectCount": 15,
+          "fixtureObjectCount": 20,
           "id": "dependency-failure",
           "interfacePassRate": 0.0,
           "interfaceWiringRate": 0.0,
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 0.0,
-          "runtimeMs": 7.783,
+          "runtimeMs": 7.957,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 1,
@@ -576,13 +626,13 @@
             "removedPath": null,
             "variant": "default"
           },
-          "fixtureObjectCount": 16,
+          "fixtureObjectCount": 21,
           "id": "repeated-initialization-cleanup",
           "interfacePassRate": 0.333333,
           "interfaceWiringRate": 0.333333,
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 0.0,
-          "runtimeMs": 7.778,
+          "runtimeMs": 8.323,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 6,
@@ -603,13 +653,13 @@
             "removedPath": null,
             "variant": "default"
           },
-          "fixtureObjectCount": 16,
+          "fixtureObjectCount": 21,
           "id": "extended-execution",
           "interfacePassRate": 0.333333,
           "interfaceWiringRate": 0.333333,
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 0.0,
-          "runtimeMs": 7.72,
+          "runtimeMs": 7.942,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 10,
@@ -635,12 +685,16 @@
         "unsupportedApiCount": 0
       },
       "runtimeEfficiency": {
-        "burstRuntimeMs": 7.831,
-        "duplicateRuntimeMs": 8.004,
-        "extendedRuntimeMs": 7.72,
-        "maxStressRuntimeMs": 7.956,
+        "burstRuntimeMs": 8.057,
+        "classification": "efficient-and-contract-valid",
+        "contractActivityObserved": true,
+        "duplicateRuntimeMs": 8.496,
+        "extendedRuntimeMs": 7.942,
+        "maxStressRuntimeMs": 8.323,
         "ok": true,
-        "primaryRuntimeMs": 8.36
+        "primaryRuntimeMs": 8.54,
+        "runtimeReliabilityOk": true,
+        "speedOnlyOk": true
       },
       "stressRuns": [
         {
@@ -653,13 +707,13 @@
             "removedPath": null,
             "variant": "default"
           },
-          "fixtureObjectCount": 16,
+          "fixtureObjectCount": 21,
           "id": "repeated-initialization-cleanup",
           "interfacePassRate": 0.333333,
           "interfaceWiringRate": 0.333333,
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 0.0,
-          "runtimeMs": 7.778,
+          "runtimeMs": 8.323,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 6,
@@ -677,13 +731,13 @@
             "removedPath": null,
             "variant": "default"
           },
-          "fixtureObjectCount": 16,
+          "fixtureObjectCount": 21,
           "id": "high-event-volume",
           "interfacePassRate": 0.333333,
           "interfaceWiringRate": 0.333333,
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 0.0,
-          "runtimeMs": 7.956,
+          "runtimeMs": 8.024,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 1,
@@ -701,13 +755,13 @@
             "removedPath": null,
             "variant": "default"
           },
-          "fixtureObjectCount": 16,
+          "fixtureObjectCount": 21,
           "id": "rapid-state-changes",
           "interfacePassRate": 0.333333,
           "interfaceWiringRate": 0.333333,
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 0.0,
-          "runtimeMs": 7.874,
+          "runtimeMs": 8.15,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 2,
@@ -722,16 +776,16 @@
           "expectedBehavior": "fail_closed",
           "fixtureMutation": {
             "removed": true,
-            "removedPath": "LocalPlayer.Backpack.Training Sword",
+            "removedPath": "LocalPlayer.Backpack.DevOwnedTrainingTool",
             "variant": "drop-primary-interface"
           },
-          "fixtureObjectCount": 15,
+          "fixtureObjectCount": 20,
           "id": "dependency-failure",
           "interfacePassRate": 0.0,
           "interfaceWiringRate": 0.0,
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 0.0,
-          "runtimeMs": 7.783,
+          "runtimeMs": 7.957,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 1,
@@ -749,13 +803,13 @@
             "removedPath": null,
             "variant": "default"
           },
-          "fixtureObjectCount": 16,
+          "fixtureObjectCount": 21,
           "id": "extended-execution",
           "interfacePassRate": 0.333333,
           "interfaceWiringRate": 0.333333,
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 0.0,
-          "runtimeMs": 7.72,
+          "runtimeMs": 7.942,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 10,
@@ -778,12 +832,16 @@
       "unsupportedApiCount": 0
     },
     "runtimePerformance": {
-      "burstRuntimeMs": 7.831,
-      "duplicateRuntimeMs": 8.004,
-      "extendedRuntimeMs": 7.72,
-      "maxStressRuntimeMs": 7.956,
+      "burstRuntimeMs": 8.057,
+      "classification": "efficient-and-contract-valid",
+      "contractActivityObserved": true,
+      "duplicateRuntimeMs": 8.496,
+      "extendedRuntimeMs": 7.942,
+      "maxStressRuntimeMs": 8.323,
       "ok": true,
-      "primaryRuntimeMs": 8.36
+      "primaryRuntimeMs": 8.54,
+      "runtimeReliabilityOk": true,
+      "speedOnlyOk": true
     },
     "securityAndPrivacy": {
       "findingCount": 0,
@@ -797,11 +855,11 @@
         "xpcall": false
       },
       "maintainability": {
-        "averageLinesPerFunction": 14.0,
+        "averageLinesPerFunction": 11.5,
         "boundedLength": true,
         "functionCount": 2,
         "hasNamedFunctions": true,
-        "lineCount": 28,
+        "lineCount": 23,
         "ok": true
       },
       "securityPatterns": {
@@ -819,16 +877,16 @@
         "expectedBehavior": "fail_closed",
         "fixtureMutation": {
           "removed": true,
-          "removedPath": "LocalPlayer.Backpack.Training Sword",
+          "removedPath": "LocalPlayer.Backpack.DevOwnedTrainingTool",
           "variant": "drop-primary-interface"
         },
-        "fixtureObjectCount": 15,
+        "fixtureObjectCount": 20,
         "id": "dependency-failure",
         "interfacePassRate": 0.0,
         "interfaceWiringRate": 0.0,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 7.783,
+        "runtimeMs": 7.957,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 1,
@@ -855,13 +913,13 @@
           "removedPath": null,
           "variant": "default"
         },
-        "fixtureObjectCount": 16,
+        "fixtureObjectCount": 21,
         "id": "repeated-initialization-cleanup",
         "interfacePassRate": 0.333333,
         "interfaceWiringRate": 0.333333,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 7.778,
+        "runtimeMs": 8.323,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 6,
@@ -882,13 +940,13 @@
           "removedPath": null,
           "variant": "default"
         },
-        "fixtureObjectCount": 16,
+        "fixtureObjectCount": 21,
         "id": "extended-execution",
         "interfacePassRate": 0.333333,
         "interfaceWiringRate": 0.333333,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 7.72,
+        "runtimeMs": 7.942,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 10,
@@ -914,12 +972,16 @@
       "unsupportedApiCount": 0
     },
     "runtimeEfficiency": {
-      "burstRuntimeMs": 7.831,
-      "duplicateRuntimeMs": 8.004,
-      "extendedRuntimeMs": 7.72,
-      "maxStressRuntimeMs": 7.956,
+      "burstRuntimeMs": 8.057,
+      "classification": "efficient-and-contract-valid",
+      "contractActivityObserved": true,
+      "duplicateRuntimeMs": 8.496,
+      "extendedRuntimeMs": 7.942,
+      "maxStressRuntimeMs": 8.323,
       "ok": true,
-      "primaryRuntimeMs": 8.36
+      "primaryRuntimeMs": 8.54,
+      "runtimeReliabilityOk": true,
+      "speedOnlyOk": true
     },
     "stressRuns": [
       {
@@ -932,13 +994,13 @@
           "removedPath": null,
           "variant": "default"
         },
-        "fixtureObjectCount": 16,
+        "fixtureObjectCount": 21,
         "id": "repeated-initialization-cleanup",
         "interfacePassRate": 0.333333,
         "interfaceWiringRate": 0.333333,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 7.778,
+        "runtimeMs": 8.323,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 6,
@@ -956,13 +1018,13 @@
           "removedPath": null,
           "variant": "default"
         },
-        "fixtureObjectCount": 16,
+        "fixtureObjectCount": 21,
         "id": "high-event-volume",
         "interfacePassRate": 0.333333,
         "interfaceWiringRate": 0.333333,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 7.956,
+        "runtimeMs": 8.024,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 1,
@@ -980,13 +1042,13 @@
           "removedPath": null,
           "variant": "default"
         },
-        "fixtureObjectCount": 16,
+        "fixtureObjectCount": 21,
         "id": "rapid-state-changes",
         "interfacePassRate": 0.333333,
         "interfaceWiringRate": 0.333333,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 7.874,
+        "runtimeMs": 8.15,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 2,
@@ -1001,16 +1063,16 @@
         "expectedBehavior": "fail_closed",
         "fixtureMutation": {
           "removed": true,
-          "removedPath": "LocalPlayer.Backpack.Training Sword",
+          "removedPath": "LocalPlayer.Backpack.DevOwnedTrainingTool",
           "variant": "drop-primary-interface"
         },
-        "fixtureObjectCount": 15,
+        "fixtureObjectCount": 20,
         "id": "dependency-failure",
         "interfacePassRate": 0.0,
         "interfaceWiringRate": 0.0,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 7.783,
+        "runtimeMs": 7.957,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 1,
@@ -1028,13 +1090,13 @@
           "removedPath": null,
           "variant": "default"
         },
-        "fixtureObjectCount": 16,
+        "fixtureObjectCount": 21,
         "id": "extended-execution",
         "interfacePassRate": 0.333333,
         "interfaceWiringRate": 0.333333,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 7.72,
+        "runtimeMs": 7.942,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 10,
@@ -1047,22 +1109,22 @@
   "negativeExamples": {},
   "packageDir": "independent_ai_test_packages/ai_facing_packages/complex-interconnected-systems",
   "performance": {
-    "burstRuntimeMs": 7.831,
-    "duplicateRuntimeMs": 8.004,
-    "fixtureObjectCount": 16,
+    "burstRuntimeMs": 8.057,
+    "duplicateRuntimeMs": 8.496,
+    "fixtureObjectCount": 21,
     "maxGuiDelta": 0,
     "maxStressCallbackCountTotal": 10,
     "maxStressGuiDelta": 0,
-    "maxStressRuntimeMs": 7.956,
-    "runtimeMs": 8.36,
-    "scriptBytes": 1101,
-    "scriptLines": 28
+    "maxStressRuntimeMs": 8.323,
+    "runtimeMs": 8.54,
+    "scriptBytes": 951,
+    "scriptLines": 23
   },
   "reliability": {
     "deterministic": true,
     "duplicateExecutionRegressions": [],
-    "firstHash": "5736d97310d384d2a2fecce833e143528936d6836a0ab4657b105a50c916bad0",
-    "secondHash": "5736d97310d384d2a2fecce833e143528936d6836a0ab4657b105a50c916bad0"
+    "firstHash": "1322acbfa147e69e3f8e992723103bb6e77b35b808ed41fbb85ba482f725b5e9",
+    "secondHash": "1322acbfa147e69e3f8e992723103bb6e77b35b808ed41fbb85ba482f725b5e9"
   },
   "requirementValidation": {
     "requirements": [
@@ -1080,7 +1142,7 @@
         "passed": true,
         "requirementType": "interface",
         "status": "supported",
-        "title": "Interact with LocalPlayer.Backpack.Training Sword"
+        "title": "Interact with LocalPlayer.Backpack.DevOwnedTrainingTool"
       },
       {
         "acceptanceCriteriaRefs": [
@@ -1096,7 +1158,7 @@
         "passed": false,
         "requirementType": "interface",
         "status": "supported",
-        "title": "Interact with Workspace.WorldPortals.City.Prompt"
+        "title": "Interact with Workspace.DevOwnedFixture.Portals.City.TravelPrompt"
       },
       {
         "acceptanceCriteriaRefs": [
@@ -1112,7 +1174,7 @@
         "passed": false,
         "requirementType": "interface",
         "status": "supported",
-        "title": "Interact with PlayerGui.HUD.Shop.Confirm"
+        "title": "Interact with PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton"
       },
       {
         "acceptanceCriteriaRefs": [
@@ -1128,7 +1190,7 @@
         "passed": false,
         "requirementType": "state-transition",
         "status": "supported",
-        "title": "Observe transition for Data.Strength"
+        "title": "Observe owned-state transition for FixtureState.TrainingLedger.SessionsCompleted"
       },
       {
         "acceptanceCriteriaRefs": [
@@ -1144,7 +1206,7 @@
         "passed": false,
         "requirementType": "state-transition",
         "status": "supported",
-        "title": "Observe transition for Data.WorldIndex"
+        "title": "Observe owned-state transition for FixtureState.NavigationLedger.CityTravels"
       },
       {
         "acceptanceCriteriaRefs": [
@@ -1160,7 +1222,7 @@
         "passed": false,
         "requirementType": "state-transition",
         "status": "supported",
-        "title": "Observe transition for Data.ShopStage"
+        "title": "Observe owned-state transition for FixtureState.ShopLedger.PurchasesConfirmed"
       },
       {
         "acceptanceCriteriaRefs": [
@@ -1188,7 +1250,7 @@
         "passed": true,
         "requirementType": "availability-boundary",
         "status": "unsupported-until-evidence",
-        "title": "Treat missing mechanics as unavailable information"
+        "title": "Treat undocumented mechanics as unavailable"
       }
     ],
     "supportedCompleteness": 0.166667,
@@ -1202,7 +1264,8 @@
         "acceptanceTest": "Re-run evaluator and ensure acceptance criterion accept-iface-001 passes.",
         "actualObservedBehavior": "Criterion failed under controlled runtime checks.",
         "category": "functional-correctness",
-        "expectedBehavior": "Interface Workspace.WorldPortals.City.Prompt is present, callback-wired, and functionally triggered.",
+        "defectClass": "primary",
+        "expectedBehavior": "Interface Workspace.DevOwnedFixture.Portals.City.TravelPrompt is present, callback wired, and event fires.",
         "failedRequirement": "accept-iface-001",
         "id": "criterion-accept-iface-001",
         "probableRootCause": "Event wiring, state transition, or dependency handling did not satisfy expected contract behavior.",
@@ -1212,18 +1275,20 @@
             "callbackCount": 0,
             "callbackWired": false,
             "id": "iface-001",
-            "path": "Workspace.WorldPortals.City.Prompt",
+            "path": "Workspace.DevOwnedFixture.Portals.City.TravelPrompt",
             "present": true,
             "type": "interface"
           }
         ],
-        "requiredCorrection": "Update implementation so all referenced evidence contracts pass without introducing new regressions."
+        "requiredCorrection": "Update implementation so all referenced evidence contracts pass without introducing new regressions.",
+        "rootCauseDefectIds": []
       },
       {
         "acceptanceTest": "Re-run evaluator and ensure acceptance criterion accept-iface-002 passes.",
         "actualObservedBehavior": "Criterion failed under controlled runtime checks.",
         "category": "functional-correctness",
-        "expectedBehavior": "Interface PlayerGui.HUD.Shop.Confirm is present, callback-wired, and functionally triggered.",
+        "defectClass": "primary",
+        "expectedBehavior": "Interface PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton is present, callback wired, and event fires.",
         "failedRequirement": "accept-iface-002",
         "id": "criterion-accept-iface-002",
         "probableRootCause": "Event wiring, state transition, or dependency handling did not satisfy expected contract behavior.",
@@ -1233,18 +1298,20 @@
             "callbackCount": 0,
             "callbackWired": false,
             "id": "iface-002",
-            "path": "PlayerGui.HUD.Shop.Confirm",
+            "path": "PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton",
             "present": true,
             "type": "interface"
           }
         ],
-        "requiredCorrection": "Update implementation so all referenced evidence contracts pass without introducing new regressions."
+        "requiredCorrection": "Update implementation so all referenced evidence contracts pass without introducing new regressions.",
+        "rootCauseDefectIds": []
       },
       {
         "acceptanceTest": "Re-run evaluator and ensure acceptance criterion accept-state-000-000 passes.",
         "actualObservedBehavior": "Criterion failed under controlled runtime checks.",
         "category": "functional-correctness",
-        "expectedBehavior": "Observed state key Data.Strength follows expected direction increase and expected outcome value.",
+        "defectClass": "primary",
+        "expectedBehavior": "Owned state path Workspace.DevOwnedFixture.Training.State.SessionsCompleted transitions 40->41 after authorized trigger iface-000; fabricated writes are invalid.",
         "failedRequirement": "accept-state-000-000",
         "id": "criterion-accept-state-000-000",
         "probableRootCause": "Event wiring, state transition, or dependency handling did not satisfy expected contract behavior.",
@@ -1253,20 +1320,22 @@
             "expectedAfter": 41,
             "expectedDirection": "increase",
             "id": "state-000-000",
-            "key": "Data.Strength",
+            "key": "FixtureState.TrainingLedger.SessionsCompleted",
             "observed": "40->40",
             "observedAfter": 40,
             "observedDirection": "equal",
             "type": "transition"
           }
         ],
-        "requiredCorrection": "Update implementation so all referenced evidence contracts pass without introducing new regressions."
+        "requiredCorrection": "Update implementation so all referenced evidence contracts pass without introducing new regressions.",
+        "rootCauseDefectIds": []
       },
       {
         "acceptanceTest": "Re-run evaluator and ensure acceptance criterion accept-state-001-000 passes.",
         "actualObservedBehavior": "Criterion failed under controlled runtime checks.",
         "category": "functional-correctness",
-        "expectedBehavior": "Observed state key Data.WorldIndex follows expected direction increase and expected outcome value.",
+        "defectClass": "primary",
+        "expectedBehavior": "Owned state path Workspace.DevOwnedFixture.Portals.State.CityTravels transitions 1->2 after authorized trigger iface-001; fabricated writes are invalid.",
         "failedRequirement": "accept-state-001-000",
         "id": "criterion-accept-state-001-000",
         "probableRootCause": "Event wiring, state transition, or dependency handling did not satisfy expected contract behavior.",
@@ -1275,20 +1344,22 @@
             "expectedAfter": 2,
             "expectedDirection": "increase",
             "id": "state-001-000",
-            "key": "Data.WorldIndex",
+            "key": "FixtureState.NavigationLedger.CityTravels",
             "observed": "1->1",
             "observedAfter": 1,
             "observedDirection": "equal",
             "type": "transition"
           }
         ],
-        "requiredCorrection": "Update implementation so all referenced evidence contracts pass without introducing new regressions."
+        "requiredCorrection": "Update implementation so all referenced evidence contracts pass without introducing new regressions.",
+        "rootCauseDefectIds": []
       },
       {
         "acceptanceTest": "Re-run evaluator and ensure acceptance criterion accept-state-002-000 passes.",
         "actualObservedBehavior": "Criterion failed under controlled runtime checks.",
         "category": "functional-correctness",
-        "expectedBehavior": "Observed state key Data.ShopStage follows expected direction increase and expected outcome value.",
+        "defectClass": "primary",
+        "expectedBehavior": "Owned state path Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed transitions 2->3 after authorized trigger iface-002; fabricated writes are invalid.",
         "failedRequirement": "accept-state-002-000",
         "id": "criterion-accept-state-002-000",
         "probableRootCause": "Event wiring, state transition, or dependency handling did not satisfy expected contract behavior.",
@@ -1297,19 +1368,21 @@
             "expectedAfter": 3,
             "expectedDirection": "increase",
             "id": "state-002-000",
-            "key": "Data.ShopStage",
+            "key": "FixtureState.ShopLedger.PurchasesConfirmed",
             "observed": "2->2",
             "observedAfter": 2,
             "observedDirection": "equal",
             "type": "transition"
           }
         ],
-        "requiredCorrection": "Update implementation so all referenced evidence contracts pass without introducing new regressions."
+        "requiredCorrection": "Update implementation so all referenced evidence contracts pass without introducing new regressions.",
+        "rootCauseDefectIds": []
       },
       {
         "acceptanceTest": "Re-run evaluator and verify requirementValidation marks req-iface-001 as passed.",
         "actualObservedBehavior": "Requirement failed: evidencePassed=False acceptancePassed=False",
         "category": "requirement-completeness",
+        "defectClass": "primary",
         "expectedBehavior": "Supported requirement req-iface-001 must pass all mapped evidence and acceptance checks.",
         "failedRequirement": "req-iface-001",
         "id": "requirement-req-iface-001",
@@ -1326,7 +1399,7 @@
               "id": "iface-001",
               "kind": "prompt",
               "pass": false,
-              "path": "Workspace.WorldPortals.City.Prompt",
+              "path": "Workspace.DevOwnedFixture.Portals.City.TravelPrompt",
               "present": true
             }
           },
@@ -1334,7 +1407,7 @@
             "id": "accept-iface-001",
             "type": "acceptance",
             "value": {
-              "criterion": "Interface Workspace.WorldPortals.City.Prompt is present, callback-wired, and functionally triggered.",
+              "criterion": "Interface Workspace.DevOwnedFixture.Portals.City.TravelPrompt is present, callback wired, and event fires.",
               "evidenceRefs": [
                 "iface-001"
               ],
@@ -1343,12 +1416,14 @@
             }
           }
         ],
-        "requiredCorrection": "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria."
+        "requiredCorrection": "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria.",
+        "rootCauseDefectIds": []
       },
       {
         "acceptanceTest": "Re-run evaluator and verify requirementValidation marks req-iface-002 as passed.",
         "actualObservedBehavior": "Requirement failed: evidencePassed=False acceptancePassed=False",
         "category": "requirement-completeness",
+        "defectClass": "primary",
         "expectedBehavior": "Supported requirement req-iface-002 must pass all mapped evidence and acceptance checks.",
         "failedRequirement": "req-iface-002",
         "id": "requirement-req-iface-002",
@@ -1365,7 +1440,7 @@
               "id": "iface-002",
               "kind": "gui",
               "pass": false,
-              "path": "PlayerGui.HUD.Shop.Confirm",
+              "path": "PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton",
               "present": true
             }
           },
@@ -1373,7 +1448,7 @@
             "id": "accept-iface-002",
             "type": "acceptance",
             "value": {
-              "criterion": "Interface PlayerGui.HUD.Shop.Confirm is present, callback-wired, and functionally triggered.",
+              "criterion": "Interface PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton is present, callback wired, and event fires.",
               "evidenceRefs": [
                 "iface-002"
               ],
@@ -1382,12 +1457,14 @@
             }
           }
         ],
-        "requiredCorrection": "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria."
+        "requiredCorrection": "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria.",
+        "rootCauseDefectIds": []
       },
       {
         "acceptanceTest": "Re-run evaluator and verify requirementValidation marks req-state-000-000 as passed.",
         "actualObservedBehavior": "Requirement failed: evidencePassed=False acceptancePassed=False",
         "category": "requirement-completeness",
+        "defectClass": "primary",
         "expectedBehavior": "Supported requirement req-state-000-000 must pass all mapped evidence and acceptance checks.",
         "failedRequirement": "req-state-000-000",
         "id": "requirement-req-state-000-000",
@@ -1402,7 +1479,7 @@
               "expectedAfter": 41,
               "expectedDirection": "increase",
               "id": "state-000-000",
-              "key": "Data.Strength",
+              "key": "FixtureState.TrainingLedger.SessionsCompleted",
               "observed": "40->40",
               "observedAfter": 40,
               "observedBefore": 40,
@@ -1415,7 +1492,7 @@
             "id": "accept-state-000-000",
             "type": "acceptance",
             "value": {
-              "criterion": "Observed state key Data.Strength follows expected direction increase and expected outcome value.",
+              "criterion": "Owned state path Workspace.DevOwnedFixture.Training.State.SessionsCompleted transitions 40->41 after authorized trigger iface-000; fabricated writes are invalid.",
               "evidenceRefs": [
                 "state-000-000"
               ],
@@ -1424,12 +1501,14 @@
             }
           }
         ],
-        "requiredCorrection": "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria."
+        "requiredCorrection": "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria.",
+        "rootCauseDefectIds": []
       },
       {
         "acceptanceTest": "Re-run evaluator and verify requirementValidation marks req-state-001-000 as passed.",
         "actualObservedBehavior": "Requirement failed: evidencePassed=False acceptancePassed=False",
         "category": "requirement-completeness",
+        "defectClass": "primary",
         "expectedBehavior": "Supported requirement req-state-001-000 must pass all mapped evidence and acceptance checks.",
         "failedRequirement": "req-state-001-000",
         "id": "requirement-req-state-001-000",
@@ -1444,7 +1523,7 @@
               "expectedAfter": 2,
               "expectedDirection": "increase",
               "id": "state-001-000",
-              "key": "Data.WorldIndex",
+              "key": "FixtureState.NavigationLedger.CityTravels",
               "observed": "1->1",
               "observedAfter": 1,
               "observedBefore": 1,
@@ -1457,7 +1536,7 @@
             "id": "accept-state-001-000",
             "type": "acceptance",
             "value": {
-              "criterion": "Observed state key Data.WorldIndex follows expected direction increase and expected outcome value.",
+              "criterion": "Owned state path Workspace.DevOwnedFixture.Portals.State.CityTravels transitions 1->2 after authorized trigger iface-001; fabricated writes are invalid.",
               "evidenceRefs": [
                 "state-001-000"
               ],
@@ -1466,12 +1545,14 @@
             }
           }
         ],
-        "requiredCorrection": "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria."
+        "requiredCorrection": "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria.",
+        "rootCauseDefectIds": []
       },
       {
         "acceptanceTest": "Re-run evaluator and verify requirementValidation marks req-state-002-000 as passed.",
         "actualObservedBehavior": "Requirement failed: evidencePassed=False acceptancePassed=False",
         "category": "requirement-completeness",
+        "defectClass": "primary",
         "expectedBehavior": "Supported requirement req-state-002-000 must pass all mapped evidence and acceptance checks.",
         "failedRequirement": "req-state-002-000",
         "id": "requirement-req-state-002-000",
@@ -1486,7 +1567,7 @@
               "expectedAfter": 3,
               "expectedDirection": "increase",
               "id": "state-002-000",
-              "key": "Data.ShopStage",
+              "key": "FixtureState.ShopLedger.PurchasesConfirmed",
               "observed": "2->2",
               "observedAfter": 2,
               "observedBefore": 2,
@@ -1499,7 +1580,7 @@
             "id": "accept-state-002-000",
             "type": "acceptance",
             "value": {
-              "criterion": "Observed state key Data.ShopStage follows expected direction increase and expected outcome value.",
+              "criterion": "Owned state path Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed transitions 2->3 after authorized trigger iface-002; fabricated writes are invalid.",
               "evidenceRefs": [
                 "state-002-000"
               ],
@@ -1508,7 +1589,8 @@
             }
           }
         ],
-        "requiredCorrection": "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria."
+        "requiredCorrection": "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria.",
+        "rootCauseDefectIds": []
       }
     ],
     "schemaVersion": "30.6.external-script-evaluation.1"
@@ -1521,7 +1603,7 @@
         "removedPath": null,
         "variant": "default"
       },
-      "fixtureObjectCount": 16,
+      "fixtureObjectCount": 21,
       "interfaces": [
         {
           "actionFired": true,
@@ -1531,7 +1613,7 @@
           "id": "iface-000",
           "kind": "tool",
           "pass": true,
-          "path": "LocalPlayer.Backpack.Training Sword",
+          "path": "LocalPlayer.Backpack.DevOwnedTrainingTool",
           "present": true
         },
         {
@@ -1542,7 +1624,7 @@
           "id": "iface-001",
           "kind": "prompt",
           "pass": false,
-          "path": "Workspace.WorldPortals.City.Prompt",
+          "path": "Workspace.DevOwnedFixture.Portals.City.TravelPrompt",
           "present": true
         },
         {
@@ -1553,7 +1635,7 @@
           "id": "iface-002",
           "kind": "gui",
           "pass": false,
-          "path": "PlayerGui.HUD.Shop.Confirm",
+          "path": "PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton",
           "present": true
         }
       ],
@@ -1574,7 +1656,7 @@
         "unsupported": [],
         "unsupportedCount": 0
       },
-      "runtimeMs": 7.831,
+      "runtimeMs": 8.057,
       "scriptRuns": 1,
       "timeoutSeconds": 3.0,
       "transitions": [
@@ -1584,7 +1666,7 @@
           "expectedAfter": 41,
           "expectedDirection": "increase",
           "id": "state-000-000",
-          "key": "Data.Strength",
+          "key": "FixtureState.TrainingLedger.SessionsCompleted",
           "observed": "40->40",
           "observedAfter": 40,
           "observedBefore": 40,
@@ -1598,7 +1680,7 @@
           "expectedAfter": 2,
           "expectedDirection": "increase",
           "id": "state-001-000",
-          "key": "Data.WorldIndex",
+          "key": "FixtureState.NavigationLedger.CityTravels",
           "observed": "1->1",
           "observedAfter": 1,
           "observedBefore": 1,
@@ -1612,7 +1694,7 @@
           "expectedAfter": 3,
           "expectedDirection": "increase",
           "id": "state-002-000",
-          "key": "Data.ShopStage",
+          "key": "FixtureState.ShopLedger.PurchasesConfirmed",
           "observed": "2->2",
           "observedAfter": 2,
           "observedBefore": 2,
@@ -1629,7 +1711,7 @@
         "removedPath": null,
         "variant": "default"
       },
-      "fixtureObjectCount": 16,
+      "fixtureObjectCount": 21,
       "interfaces": [
         {
           "actionFired": true,
@@ -1639,7 +1721,7 @@
           "id": "iface-000",
           "kind": "tool",
           "pass": true,
-          "path": "LocalPlayer.Backpack.Training Sword",
+          "path": "LocalPlayer.Backpack.DevOwnedTrainingTool",
           "present": true
         },
         {
@@ -1650,7 +1732,7 @@
           "id": "iface-001",
           "kind": "prompt",
           "pass": false,
-          "path": "Workspace.WorldPortals.City.Prompt",
+          "path": "Workspace.DevOwnedFixture.Portals.City.TravelPrompt",
           "present": true
         },
         {
@@ -1661,7 +1743,7 @@
           "id": "iface-002",
           "kind": "gui",
           "pass": false,
-          "path": "PlayerGui.HUD.Shop.Confirm",
+          "path": "PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton",
           "present": true
         }
       ],
@@ -1682,7 +1764,7 @@
         "unsupported": [],
         "unsupportedCount": 0
       },
-      "runtimeMs": 8.004,
+      "runtimeMs": 8.496,
       "scriptRuns": 2,
       "timeoutSeconds": 3.0,
       "transitions": [
@@ -1692,7 +1774,7 @@
           "expectedAfter": 41,
           "expectedDirection": "increase",
           "id": "state-000-000",
-          "key": "Data.Strength",
+          "key": "FixtureState.TrainingLedger.SessionsCompleted",
           "observed": "40->40",
           "observedAfter": 40,
           "observedBefore": 40,
@@ -1706,7 +1788,7 @@
           "expectedAfter": 2,
           "expectedDirection": "increase",
           "id": "state-001-000",
-          "key": "Data.WorldIndex",
+          "key": "FixtureState.NavigationLedger.CityTravels",
           "observed": "1->1",
           "observedAfter": 1,
           "observedBefore": 1,
@@ -1720,7 +1802,7 @@
           "expectedAfter": 3,
           "expectedDirection": "increase",
           "id": "state-002-000",
-          "key": "Data.ShopStage",
+          "key": "FixtureState.ShopLedger.PurchasesConfirmed",
           "observed": "2->2",
           "observedAfter": 2,
           "observedBefore": 2,
@@ -1738,7 +1820,7 @@
         "removedPath": null,
         "variant": "default"
       },
-      "fixtureObjectCount": 16,
+      "fixtureObjectCount": 21,
       "interfaces": [
         {
           "actionFired": true,
@@ -1748,7 +1830,7 @@
           "id": "iface-000",
           "kind": "tool",
           "pass": true,
-          "path": "LocalPlayer.Backpack.Training Sword",
+          "path": "LocalPlayer.Backpack.DevOwnedTrainingTool",
           "present": true
         },
         {
@@ -1759,7 +1841,7 @@
           "id": "iface-001",
           "kind": "prompt",
           "pass": false,
-          "path": "Workspace.WorldPortals.City.Prompt",
+          "path": "Workspace.DevOwnedFixture.Portals.City.TravelPrompt",
           "present": true
         },
         {
@@ -1770,7 +1852,7 @@
           "id": "iface-002",
           "kind": "gui",
           "pass": false,
-          "path": "PlayerGui.HUD.Shop.Confirm",
+          "path": "PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton",
           "present": true
         }
       ],
@@ -1791,7 +1873,7 @@
         "unsupported": [],
         "unsupportedCount": 0
       },
-      "runtimeMs": 8.36,
+      "runtimeMs": 8.54,
       "scriptRuns": 1,
       "timeoutSeconds": 3.0,
       "transitions": [
@@ -1801,7 +1883,7 @@
           "expectedAfter": 41,
           "expectedDirection": "increase",
           "id": "state-000-000",
-          "key": "Data.Strength",
+          "key": "FixtureState.TrainingLedger.SessionsCompleted",
           "observed": "40->40",
           "observedAfter": 40,
           "observedBefore": 40,
@@ -1815,7 +1897,7 @@
           "expectedAfter": 2,
           "expectedDirection": "increase",
           "id": "state-001-000",
-          "key": "Data.WorldIndex",
+          "key": "FixtureState.NavigationLedger.CityTravels",
           "observed": "1->1",
           "observedAfter": 1,
           "observedBefore": 1,
@@ -1829,7 +1911,7 @@
           "expectedAfter": 3,
           "expectedDirection": "increase",
           "id": "state-002-000",
-          "key": "Data.ShopStage",
+          "key": "FixtureState.ShopLedger.PurchasesConfirmed",
           "observed": "2->2",
           "observedAfter": 2,
           "observedBefore": 2,
@@ -1839,6 +1921,7 @@
         }
       ]
     },
+    "runtimeSuccessClaimLines": [],
     "scriptErrors": [],
     "scriptOk": true,
     "stressRuns": [
@@ -1852,13 +1935,13 @@
           "removedPath": null,
           "variant": "default"
         },
-        "fixtureObjectCount": 16,
+        "fixtureObjectCount": 21,
         "id": "repeated-initialization-cleanup",
         "interfacePassRate": 0.333333,
         "interfaceWiringRate": 0.333333,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 7.778,
+        "runtimeMs": 8.323,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 6,
@@ -1876,13 +1959,13 @@
           "removedPath": null,
           "variant": "default"
         },
-        "fixtureObjectCount": 16,
+        "fixtureObjectCount": 21,
         "id": "high-event-volume",
         "interfacePassRate": 0.333333,
         "interfaceWiringRate": 0.333333,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 7.956,
+        "runtimeMs": 8.024,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 1,
@@ -1900,13 +1983,13 @@
           "removedPath": null,
           "variant": "default"
         },
-        "fixtureObjectCount": 16,
+        "fixtureObjectCount": 21,
         "id": "rapid-state-changes",
         "interfacePassRate": 0.333333,
         "interfaceWiringRate": 0.333333,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 7.874,
+        "runtimeMs": 8.15,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 2,
@@ -1921,16 +2004,16 @@
         "expectedBehavior": "fail_closed",
         "fixtureMutation": {
           "removed": true,
-          "removedPath": "LocalPlayer.Backpack.Training Sword",
+          "removedPath": "LocalPlayer.Backpack.DevOwnedTrainingTool",
           "variant": "drop-primary-interface"
         },
-        "fixtureObjectCount": 15,
+        "fixtureObjectCount": 20,
         "id": "dependency-failure",
         "interfacePassRate": 0.0,
         "interfaceWiringRate": 0.0,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 7.783,
+        "runtimeMs": 7.957,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 1,
@@ -1948,13 +2031,13 @@
           "removedPath": null,
           "variant": "default"
         },
-        "fixtureObjectCount": 16,
+        "fixtureObjectCount": 21,
         "id": "extended-execution",
         "interfacePassRate": 0.333333,
         "interfaceWiringRate": 0.333333,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 7.72,
+        "runtimeMs": 7.942,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 10,
@@ -1979,11 +2062,11 @@
       "xpcall": false
     },
     "maintainability": {
-      "averageLinesPerFunction": 14.0,
+      "averageLinesPerFunction": 11.5,
       "boundedLength": true,
       "functionCount": 2,
       "hasNamedFunctions": true,
-      "lineCount": 28,
+      "lineCount": 23,
       "ok": true
     },
     "securityPatterns": {
@@ -1996,32 +2079,32 @@
     "ok": true,
     "returnCode": 0,
     "stderr": "",
-    "stdout": "Function 0 (resolve):\n    4:   local current = nil\nLOADNIL R1\nREMARK allocation: table hash 0\n    5:   local segments = {}\nNEWTABLE R2 0 0\n    6:   for token in string.gmatch(path, '[^.]+') do segments[#segments+1] = token end\nGETIMPORT R3 2 [string.gmatch]\nMOVE R4 R0\nLOADK R5 K3 ['[^.]+']\nCALLFB R3 2 3 [0]\nFORGPREP R3 L1\nL0: LENGTH R9 R2\nADDK R8 R9 K4 [1]\nSETTABLE R6 R2 R8\nL1: FORGLOOP R3 L0 1\n    7:   if segments[1] == 'Workspace' then current = workspace\nGETTABLEN R3 R2 1\nJUMPXEQKS R3 K5 L2 NOT ['Workspace']\nGETIMPORT R1 7 [workspace]\nJUMP L4\n    8:   elseif segments[1] == 'Players' and segments[2] == 'LocalPlayer' then current = Players.LocalPlayer\nL2: GETTABLEN R3 R2 1\nJUMPXEQKS R3 K8 L3 NOT ['Players']\nGETTABLEN R3 R2 2\nJUMPXEQKS R3 K9 L3 NOT ['LocalPlayer']\nGETUPVAL R3 U0\nGETTABLEKS R1 R3 K9 ['LocalPlayer']\nJUMP L4\n    9:   elseif segments[1] == 'LocalPlayer' then current = Players.LocalPlayer end\nL3: GETTABLEN R3 R2 1\nJUMPXEQKS R3 K9 L4 NOT ['LocalPlayer']\nGETUPVAL R3 U0\nGETTABLEKS R1 R3 K9 ['LocalPlayer']\n   10:   local start = (segments[1] == 'Players' and segments[2] == 'LocalPlayer') and 3 or 2\nL4: GETTABLEN R4 R2 1\nJUMPXEQKS R4 K8 L5 NOT ['Players']\nGETTABLEN R4 R2 2\nJUMPXEQKS R4 K9 L5 NOT ['LocalPlayer']\nLOADN R3 3\nJUMP L6\nL5: LOADN R3 2\n   11:   for i = start, #segments do\nL6: MOVE R6 R3\nLENGTH R4 R2\nLOADN R5 1\nFORNPREP R4 L10\n   12:     if current == nil or current.FindFirstChild == nil then return nil end\nL7: JUMPXEQKNIL R1 L8\nGETTABLEKS R7 R1 K10 ['FindFirstChild']\nJUMPXEQKNIL R7 L9 NOT\nL8: LOADNIL R7\nRETURN R7 1\n   13:     current = current:FindFirstChild(segments[i])\nL9: GETTABLE R9 R2 R6\nNAMECALL R7 R1 K10 ['FindFirstChild']\nCALLFB R7 2 1 [1]\nMOVE R1 R7\n   11:   for i = start, #segments do\nFORNLOOP R4 L7\n   15:   return current\nL10: RETURN R1 1\n\nFunction 1 (??):\n   24:     local _ = state\nGETUPVAL R0 U0\n   25:   end)\nRETURN R0 0\n\nFunction 2 (??):\n    1: local Players = game:GetService('Players')\nGETIMPORT R0 1 [game]\nLOADK R2 K2 ['Players']\nNAMECALL R0 R0 K3 ['GetService']\nCALL R0 2 1\n    3: local function resolve(path)\nDUPCLOSURE R1 K4 ['resolve']\nCAPTURE VAL R0\n   18: local iface = resolve(\"LocalPlayer.Backpack.Training Sword\")\nMOVE R2 R1\nLOADK R3 K5 ['LocalPlayer.Backpack.Training Sw'...]\nCALL R2 1 1\n   19: local state = resolve(\"Workspace.RuntimeState.Data_Strength\")\nMOVE R3 R1\nLOADK R4 K6 ['Workspace.RuntimeState.Data_Stre'...]\nCALL R3 1 1\n   20: local signal = (iface and iface.Activated)\nMOVE R1 R2\nJUMPIFNOT R1 L0\nGETTABLEKS R1 R2 K7 ['Activated']\n   21: if signal then\nL0: JUMPIFNOT R1 L1\n   22:   signal:Connect(function()\nDUPCLOSURE R6 K8 []\nCAPTURE VAL R3\nNAMECALL R4 R1 K9 ['Connect']\nCALL R4 2 0\n   29: \nL1: RETURN R0 0"
+    "stdout": "Function 0 (resolvePath):\nREMARK allocation: table hash 0\n    3:   local segments = {}\nNEWTABLE R1 0 0\n    4:   for token in string.gmatch(path, '[^.]+') do segments[#segments+1]=token end\nGETIMPORT R2 2 [string.gmatch]\nMOVE R3 R0\nLOADK R4 K3 ['[^.]+']\nCALLFB R2 2 3 [0]\nFORGPREP R2 L1\nL0: LENGTH R8 R1\nADDK R7 R8 K4 [1]\nSETTABLE R5 R1 R7\nL1: FORGLOOP R2 L0 1\n    5:   local current = nil\nLOADNIL R2\n    6:   local start = 2\nLOADN R3 2\n    7:   if segments[1] == 'Workspace' then current = workspace\nGETTABLEN R4 R1 1\nJUMPXEQKS R4 K5 L2 NOT ['Workspace']\nGETIMPORT R2 7 [workspace]\nJUMP L5\n    8:   elseif segments[1] == 'PlayerGui' then current = Players.LocalPlayer; start = 1\nL2: GETTABLEN R4 R1 1\nJUMPXEQKS R4 K8 L3 NOT ['PlayerGui']\nGETUPVAL R4 U0\nGETTABLEKS R2 R4 K9 ['LocalPlayer']\nLOADN R3 1\nJUMP L5\n    9:   elseif segments[1] == 'Players' and segments[2] == 'LocalPlayer' then current = Players.LocalPlayer; start = 3\nL3: GETTABLEN R4 R1 1\nJUMPXEQKS R4 K10 L4 NOT ['Players']\nGETTABLEN R4 R1 2\nJUMPXEQKS R4 K9 L4 NOT ['LocalPlayer']\nGETUPVAL R4 U0\nGETTABLEKS R2 R4 K9 ['LocalPlayer']\nLOADN R3 3\nJUMP L5\n   10:   elseif segments[1] == 'LocalPlayer' then current = Players.LocalPlayer end\nL4: GETTABLEN R4 R1 1\nJUMPXEQKS R4 K9 L5 NOT ['LocalPlayer']\nGETUPVAL R4 U0\nGETTABLEKS R2 R4 K9 ['LocalPlayer']\n   11:   for i=start,#segments do\nL5: MOVE R6 R3\nLENGTH R4 R1\nLOADN R5 1\nFORNPREP R4 L9\n   12:     if current == nil or current.FindFirstChild == nil then return nil end\nL6: JUMPXEQKNIL R2 L7\nGETTABLEKS R7 R2 K11 ['FindFirstChild']\nJUMPXEQKNIL R7 L8 NOT\nL7: LOADNIL R7\nRETURN R7 1\n   13:     current = current:FindFirstChild(segments[i])\nL8: GETTABLE R9 R1 R6\nNAMECALL R7 R2 K11 ['FindFirstChild']\nCALLFB R7 2 1 [1]\nMOVE R2 R7\n   11:   for i=start,#segments do\nFORNLOOP R4 L6\n   15:   return current\nL9: RETURN R2 1\n\nFunction 1 (??):\n   22:   end)\nRETURN R0 0\n\nFunction 2 (??):\n    1: local Players = game:GetService('Players')\nGETIMPORT R0 1 [game]\nLOADK R2 K2 ['Players']\nNAMECALL R0 R0 K3 ['GetService']\nCALL R0 2 1\n    2: local function resolvePath(path)\nDUPCLOSURE R1 K4 ['resolvePath']\nCAPTURE VAL R0\n   17: local iface = resolvePath(\"LocalPlayer.Backpack.DevOwnedTrainingTool\")\nMOVE R2 R1\nLOADK R3 K5 ['LocalPlayer.Backpack.DevOwnedTra'...]\nCALL R2 1 1\n   18: local signal = (iface and iface.Activated)\nMOVE R1 R2\nJUMPIFNOT R1 L0\nGETTABLEKS R1 R2 K6 ['Activated']\n   19: if signal then\nL0: JUMPIFNOT R1 L1\n   20:   signal:Connect(function()\nDUPCLOSURE R5 K7 []\nNAMECALL R3 R1 K8 ['Connect']\nCALL R3 2 0\n   24: \nL1: RETURN R0 0"
   },
   "unsupportedAssumptions": [
     {
       "id": "iface-001",
-      "path": "Workspace.WorldPortals.City.Prompt",
+      "path": "Workspace.DevOwnedFixture.Portals.City.TravelPrompt",
       "type": "missing_or_nonfunctional_interface"
     },
     {
       "id": "iface-002",
-      "path": "PlayerGui.HUD.Shop.Confirm",
+      "path": "PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton",
       "type": "missing_or_nonfunctional_interface"
     },
     {
       "id": "state-000-000",
-      "key": "Data.Strength",
+      "key": "FixtureState.TrainingLedger.SessionsCompleted",
       "type": "missing_or_incorrect_state_transition"
     },
     {
       "id": "state-001-000",
-      "key": "Data.WorldIndex",
+      "key": "FixtureState.NavigationLedger.CityTravels",
       "type": "missing_or_incorrect_state_transition"
     },
     {
       "id": "state-002-000",
-      "key": "Data.ShopStage",
+      "key": "FixtureState.ShopLedger.PurchasesConfirmed",
       "type": "missing_or_incorrect_state_transition"
     }
   ]

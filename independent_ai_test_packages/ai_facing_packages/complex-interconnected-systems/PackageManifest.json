@@ -1,9 +1,18 @@
 {
-  "architectureId": "complex-interconnected",
-  "category": "complex interconnected gameplay systems",
-  "requestText": "Execute the observed training, portal, and shop workflow",
-  "runtimeSummary": {},
-  "schemaVersion": "30.6.independent-ai-generation-package.1",
+  "architectureId": "studio-fixture-complex-interconnected",
+  "category": "developer-owned-studio-fixture",
+  "contractCoverage": {
+    "interfaceContracts": 3,
+    "stateOwnershipContracts": 3,
+    "stateTransitionContracts": 3
+  },
+  "fixtureProvenance": {
+    "fixtureId": "fixture-complex-interconnected",
+    "publicGameInspectionDerived": false,
+    "sourceType": "developer-owned-roblox-studio-fixture"
+  },
+  "requestText": "Coordinate tool, prompt, and UI interactions with deterministic owned-state transitions.",
+  "schemaVersion": "30.6.independent-ai-manual-testing-assets.2",
   "verificationBoundaries": {
     "gameplayVerified": false,
     "runtimeVerified": false,

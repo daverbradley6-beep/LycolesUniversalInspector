@@ -1,32 +1,26 @@
 # Generation Instructions for External AI
 
-You must generate Luau source implementing supported requirements only.
+You must generate Luau implementing supported requirements only.
 
 Request focus:
-- Requested capability: Complete the observed claim then purchase flow
+- Requested capability: Process hourly claim and shop confirm interactions while mutating only owned fixture states.
 - Supported requirement count: 4
 
 Process:
-1. Read EvidenceNavigation.json and all listed contract files.
-2. Implement every supported requirement in SupportedRequirements.json using only documented paths/keys.
-3. Satisfy all FunctionalAcceptanceCriteria.json items and keep each requirement independently verifiable.
-4. Use RequirementEvaluationMatrix.json to map each requirement to acceptance criteria, dependencies, and expected outcomes.
-5. Respect ImplementationConstraints.md and KnownLimitations.md.
-6. Explicitly mark unavailable information rather than guessing.
-
-Implementation quality guardrails:
-- Keep functions cohesive and deterministic; avoid global side effects.
-- Include fail-closed checks for missing interfaces/dependencies.
-- Provide clear initialization and cleanup boundaries for any allocated UI/resources.
-- Do not use unsupported remotes/dynamic execution/network exfiltration patterns.
+1. Read EvidenceNavigation.json and listed files.
+2. Read ExecutionEnvironmentRequirements.json and obey harness restrictions/compatibility scope.
+3. Implement every supported requirement in SupportedRequirements.json.
+4. Use only documented interfaces and owned-state paths.
+5. Distinguish observed transitions from authorized mutation contracts.
+6. Mark unavailable mechanics explicitly and fail closed.
 
 Requirement checklist:
-- [req-iface-000] Interact with Workspace.Rewards.Hourly.ClaimPrompt | acceptance: accept-iface-000 | outcome: interface-activation
-- [req-iface-001] Interact with PlayerGui.HUD.Shop.Confirm | acceptance: accept-iface-001 | outcome: interface-activation
-- [req-state-000-000] Observe transition for Data.RewardClaims | acceptance: accept-state-000-000 | outcome: state-transition
-- [req-state-001-000] Observe transition for Data.ShopStage | acceptance: accept-state-001-000 | outcome: state-transition
+- [req-iface-000] Interact with Workspace.DevOwnedFixture.Rewards.Hourly.ClaimPrompt | acceptance: accept-iface-000
+- [req-iface-001] Interact with PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton | acceptance: accept-iface-001
+- [req-state-000-000] Observe owned-state transition for FixtureState.RewardLedger.HourlyClaims | acceptance: accept-state-000-000
+- [req-state-001-000] Observe owned-state transition for FixtureState.ShopLedger.PurchasesConfirmed | acceptance: accept-state-001-000
 
 Output expectations:
 - Return one executable Luau script.
-- Include concise runtime warnings for unsupported dependencies.
+- Include concise runtime warnings for unavailable dependencies.
 - Do not claim live gameplay/server verification.

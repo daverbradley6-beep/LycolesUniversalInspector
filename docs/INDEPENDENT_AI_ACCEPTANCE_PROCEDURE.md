@@ -9,6 +9,13 @@ This procedure is for final **manual** independent-AI acceptance testing using s
 
 Do not treat controlled-harness metrics as proof of live-game/server-authority behavior.
 
+
+Environment interpretation requirements:
+
+- evaluate harness failures using `executionEnvironment` and `compatibilityScope` fields,
+- treat `_G` readonly behavior and bounded `game:GetService` support as harness/runtime constraints,
+- require separate Roblox Studio manual validation for behaviors that exceed controlled simulation scope.
+
 ---
 
 ## Inputs
@@ -59,6 +66,7 @@ For each package:
   - `InterfaceContracts.json`
   - `StateTransitionContracts.json`
   - `DependenciesAndPrerequisites.json`
+  - `ExecutionEnvironmentRequirements.json`
   - `GenerationInstructions.md`
 - Record package size and token estimate:
   - bytes = sum of package file sizes
@@ -86,7 +94,8 @@ Record:
 - `acceptance.completeness`
 - `functionalCorrectness.*`
 - `requirementValidation.supportedCompleteness`
-- defect count and categories
+- defect count/categories plus `defectClass` and `rootCauseDefectIds`
+- `compatibilityScope.*` and `executionEnvironment.*` for failure interpretation
 
 Acceptance:
 - no fabricated-success defect

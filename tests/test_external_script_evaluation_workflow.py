@@ -171,6 +171,91 @@ class ExternalScriptEvaluationWorkflowTests(unittest.TestCase):
             self.assertTrue(any(item.get("category") == "functional-correctness" for item in incomplete_result["defects"]))
             self.assertTrue(any(item.get("id") == "fabricated-success-claim" for item in misleading_result["defects"]))
 
+
+    def test_avoids_fabricated_success_false_positive_from_non_output_tokens(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            packages = root / "packages"
+            PKG.build_packages(packages, architecture_id="resource-management")
+            package_dir = packages / "resource-management"
+
+            script = root / "non_output_success_token.lua"
+            script.write_text(
+                "\n".join([
+                    "local success = false",
+                    "local prompt = workspace:WaitForChild('Rewards'):WaitForChild('Daily'):WaitForChild('ClaimPrompt')",
+                    "local _ = success and prompt.Name or 'noop'",
+                ]) + "\n",
+                encoding="utf-8",
+            )
+
+            result = EVAL.evaluate_external_script(script, package_dir, LUAU, include_negative_examples=False)
+            self.assertLess(result["acceptance"]["completeness"], 1.0)
+            self.assertFalse(any(item.get("id") == "fabricated-success-claim" for item in result["defects"]))
+
+    def test_runtime_failure_marks_cascading_defects_and_efficiency_invalid(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            packages = root / "packages"
+            PKG.build_packages(packages, architecture_id="resource-management")
+            package_dir = packages / "resource-management"
+
+            script = root / "runtime_failure.lua"
+            script.write_text(
+                "\n".join([
+                    "local g = _G",
+                    "g.__x = 1",
+                ]) + "\n",
+                encoding="utf-8",
+            )
+
+            result = EVAL.evaluate_external_script(script, package_dir, LUAU, include_negative_examples=False)
+            defects = result["defects"]
+            runtime_defect = next(item for item in defects if item.get("id") == "runtime")
+            self.assertEqual(runtime_defect.get("defectClass"), "primary")
+
+            cascading = [
+                item for item in defects
+                if item.get("category") in {"functional-correctness", "requirement-completeness"}
+            ]
+            self.assertTrue(cascading)
+            self.assertTrue(all(item.get("defectClass") == "cascading" for item in cascading))
+            self.assertTrue(all("runtime" in (item.get("rootCauseDefectIds") or []) for item in cascading))
+
+            runtime_eff = result["measuredRuntimeQuality"]["runtimeEfficiency"]
+            self.assertFalse(runtime_eff.get("ok"))
+            self.assertTrue(runtime_eff.get("speedOnlyOk"))
+            self.assertEqual(runtime_eff.get("classification"), "efficient-but-invalid")
+
+    def test_emits_compatibility_scope_and_execution_environment_metadata(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            packages = root / "packages"
+            PKG.build_packages(packages, architecture_id="resource-management")
+            package_dir = packages / "resource-management"
+
+            script = root / "valid.lua"
+            script.write_text(
+                "\n".join([
+                    "local prompt = workspace:WaitForChild('Rewards'):WaitForChild('Daily'):WaitForChild('ClaimPrompt')",
+                    "local state = workspace:WaitForChild('RuntimeState'):WaitForChild('Data_DailyClaims')",
+                    "prompt.Triggered:Connect(function()",
+                    "  state.Value = state.Value + 1",
+                    "end)",
+                ]) + "\n",
+                encoding="utf-8",
+            )
+
+            result = EVAL.evaluate_external_script(script, package_dir, LUAU, include_negative_examples=False)
+            scope = result.get("compatibilityScope", {})
+            env = result.get("executionEnvironment", {})
+            self.assertIn("harnessCompatibility", scope)
+            self.assertIn("robloxStudioCompatibility", scope)
+            self.assertTrue(scope["harnessCompatibility"].get("measured"))
+            self.assertFalse(scope["robloxStudioCompatibility"].get("measured"))
+            self.assertEqual(env.get("runtime"), "controlled-luau-harness")
+            self.assertIn("languageRuntimeNotes", env)
+
     def test_generalizes_to_unseen_fixture_contracts(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)

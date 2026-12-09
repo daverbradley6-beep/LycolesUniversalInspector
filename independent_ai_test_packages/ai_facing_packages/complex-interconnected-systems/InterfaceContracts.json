@@ -2,28 +2,28 @@
   {
     "classification": "verified",
     "controlType": "Tool.Activated",
-    "evidenceSource": "observedInteractionHistory",
+    "evidenceSource": "developer-owned-roblox-studio-fixture",
     "id": "iface-000",
     "kind": "tool",
-    "notes": "train",
-    "path": "LocalPlayer.Backpack.Training Sword"
+    "notes": "perform-training-activation",
+    "path": "LocalPlayer.Backpack.DevOwnedTrainingTool"
   },
   {
     "classification": "verified",
     "controlType": "ProximityPrompt.Triggered",
-    "evidenceSource": "observedInteractionHistory",
+    "evidenceSource": "developer-owned-roblox-studio-fixture",
     "id": "iface-001",
     "kind": "prompt",
-    "notes": "travel",
-    "path": "Workspace.WorldPortals.City.Prompt"
+    "notes": "travel-city-portal",
+    "path": "Workspace.DevOwnedFixture.Portals.City.TravelPrompt"
   },
   {
     "classification": "verified",
     "controlType": "GuiButton.Activated",
-    "evidenceSource": "observedInteractionHistory",
+    "evidenceSource": "developer-owned-roblox-studio-fixture",
     "id": "iface-002",
     "kind": "gui",
-    "notes": "purchase",
-    "path": "PlayerGui.HUD.Shop.Confirm"
+    "notes": "confirm-shop-purchase",
+    "path": "PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton"
   }
 ]

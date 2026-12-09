@@ -44,12 +44,27 @@ Each package is self-contained and includes:
 - `InterfaceContracts.json`
 - `StateTransitionContracts.json`
 - `DependenciesAndPrerequisites.json`
+- `ExecutionEnvironmentRequirements.json`
 - `KnownLimitations.md`
 - `InspectionEvidence.json`
 - `ImplementationConstraints.md`
 - `EvidenceNavigation.json`
 - `PackageManifest.json`
 - `CLAUDE_SUBMISSION_PROMPT.md`
+
+## 2.1) Execution environment boundary (explicit)
+
+`ExecutionEnvironmentRequirements.json` is authoritative for environment constraints and must be read before implementation.
+
+Key explicit restrictions now documented in each package:
+
+- controlled harness execution is measured; Roblox Studio behavior is **not** directly measured,
+- `_G` writes may fail in harness runtime due readonly globals,
+- unsupported APIs and network/filesystem/process operations are blocked by isolation policy,
+- `game:GetService` behavior is bounded in harness and does not represent full Studio semantics.
+
+Use `compatibilityScope` and `executionEnvironment` fields in evaluator output when interpreting failures.
+
 
 ## 3) Separation of AI-facing packages vs references/answers
 
@@ -157,7 +172,9 @@ Measure and record the following from evaluator outputs:
    - `requirementValidation.supportedCompleteness`
    - count of requirement-completeness defects
 3. **Runtime performance**
-   - `measuredRuntimeQuality.runtimeEfficiency`
+   - `measuredRuntimeQuality.runtimeEfficiency.ok`
+   - `measuredRuntimeQuality.runtimeEfficiency.classification`
+   - `measuredRuntimeQuality.runtimeEfficiency.speedOnlyOk`
    - `performance.runtimeMs`, `maxStressRuntimeMs`
 4. **Reliability**
    - `reliability.deterministic`
@@ -166,7 +183,13 @@ Measure and record the following from evaluator outputs:
 5. **Security/privacy**
    - `securityPrivacy.ok`, `securityPrivacy.findings`
    - `staticQualityHeuristics.securityPatterns`
-6. **Revision effectiveness**
+6. **Defect causality interpretation**
+   - `defects[*].defectClass` (`primary` vs `cascading`)
+   - `defects[*].rootCauseDefectIds`
+7. **Compatibility scope**
+   - `compatibilityScope.harnessCompatibility`
+   - `compatibilityScope.robloxStudioCompatibility`
+8. **Revision effectiveness**
    - first-pass vs revised:
      - acceptance improvement,
      - supported completeness improvement,
@@ -211,6 +234,7 @@ Restrictions not independently verified:
 Use this concise checklist during authorized manual runtime validation:
 
 - `docs/MANUAL_INSPECTOR_GUI_REPORT_EXPORT_CHECKLIST.md`
+- `docs/ROBLOX_STUDIO_MANUAL_VALIDATION_PROCEDURE.md`
 
 ## 9) Regeneration command (if needed)
 

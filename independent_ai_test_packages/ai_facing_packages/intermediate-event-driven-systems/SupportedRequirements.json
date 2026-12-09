@@ -5,30 +5,26 @@
     ],
     "classification": "verified",
     "dependencyRefs": [
-      "place:85896571713843",
-      "interface:Workspace.Rewards.Hourly.ClaimPrompt"
+      "place:910001002",
+      "interface-owner:Workspace.DevOwnedFixture.Rewards.Hourly.ClaimPrompt"
     ],
-    "details": "Use documented prompt control path with fail-closed checks.",
     "evidenceRefs": [
       "iface-000"
     ],
     "expectedOutcome": {
       "kind": "prompt",
-      "mustBePresent": true,
-      "mustTriggerAction": true,
       "mustWireCallback": true,
-      "path": "Workspace.Rewards.Hourly.ClaimPrompt",
+      "path": "Workspace.DevOwnedFixture.Rewards.Hourly.ClaimPrompt",
       "type": "interface-activation"
     },
     "id": "req-iface-000",
     "implementationConstraints": [
-      "Use only this documented path; do not infer alternates.",
-      "Wire bounded callbacks and avoid unbounded loops.",
-      "Fail closed when the control is unavailable."
+      "Use only documented interface paths.",
+      "Fail closed when interface is unavailable."
     ],
     "requirementType": "interface",
     "status": "supported",
-    "title": "Interact with Workspace.Rewards.Hourly.ClaimPrompt"
+    "title": "Interact with Workspace.DevOwnedFixture.Rewards.Hourly.ClaimPrompt"
   },
   {
     "acceptanceCriteriaRefs": [
@@ -36,30 +32,26 @@
     ],
     "classification": "verified",
     "dependencyRefs": [
-      "place:85896571713843",
-      "interface:PlayerGui.HUD.Shop.Confirm"
+      "place:910001002",
+      "interface-owner:PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton"
     ],
-    "details": "Use documented gui control path with fail-closed checks.",
     "evidenceRefs": [
       "iface-001"
     ],
     "expectedOutcome": {
       "kind": "gui",
-      "mustBePresent": true,
-      "mustTriggerAction": true,
       "mustWireCallback": true,
-      "path": "PlayerGui.HUD.Shop.Confirm",
+      "path": "PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton",
       "type": "interface-activation"
     },
     "id": "req-iface-001",
     "implementationConstraints": [
-      "Use only this documented path; do not infer alternates.",
-      "Wire bounded callbacks and avoid unbounded loops.",
-      "Fail closed when the control is unavailable."
+      "Use only documented interface paths.",
+      "Fail closed when interface is unavailable."
     ],
     "requirementType": "interface",
     "status": "supported",
-    "title": "Interact with PlayerGui.HUD.Shop.Confirm"
+    "title": "Interact with PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton"
   },
   {
     "acceptanceCriteriaRefs": [
@@ -67,28 +59,32 @@
     ],
     "classification": "verified",
     "dependencyRefs": [
-      "state:Data.RewardClaims"
+      "state-owner:owner-000",
+      "authorized-trigger:iface-000"
     ],
-    "details": "Expected direction: increase from 10 to 11.",
     "evidenceRefs": [
       "state-000-000"
     ],
     "expectedOutcome": {
       "after": 11,
+      "authorizedMutationClassification": "authorized-state-mutation-contract",
+      "authorizedTriggerInterfaceRef": "iface-000",
       "before": 10,
       "expectedDirection": "increase",
-      "key": "Data.RewardClaims",
+      "key": "FixtureState.RewardLedger.HourlyClaims",
+      "observedStateChangeClassification": "verified-observed-state-change",
+      "ownershipRef": "owner-000",
+      "path": "Workspace.DevOwnedFixture.Rewards.State.HourlyClaims",
       "type": "state-transition"
     },
     "id": "req-state-000-000",
     "implementationConstraints": [
-      "Only update the documented state key using observable control flow.",
-      "Avoid fabricated success when state transition fails.",
-      "Preserve deterministic behavior under duplicate-trigger scenarios."
+      "Apply mutations only to documented owned-state paths.",
+      "Treat observed state deltas as evidence records, not arbitrary mutation license."
     ],
     "requirementType": "state-transition",
     "status": "supported",
-    "title": "Observe transition for Data.RewardClaims"
+    "title": "Observe owned-state transition for FixtureState.RewardLedger.HourlyClaims"
   },
   {
     "acceptanceCriteriaRefs": [
@@ -96,28 +92,32 @@
     ],
     "classification": "verified",
     "dependencyRefs": [
-      "state:Data.ShopStage"
+      "state-owner:owner-001",
+      "authorized-trigger:iface-001"
     ],
-    "details": "Expected direction: increase from 2 to 3.",
     "evidenceRefs": [
       "state-001-000"
     ],
     "expectedOutcome": {
       "after": 3,
+      "authorizedMutationClassification": "authorized-state-mutation-contract",
+      "authorizedTriggerInterfaceRef": "iface-001",
       "before": 2,
       "expectedDirection": "increase",
-      "key": "Data.ShopStage",
+      "key": "FixtureState.ShopLedger.PurchasesConfirmed",
+      "observedStateChangeClassification": "verified-observed-state-change",
+      "ownershipRef": "owner-001",
+      "path": "Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed",
       "type": "state-transition"
     },
     "id": "req-state-001-000",
     "implementationConstraints": [
-      "Only update the documented state key using observable control flow.",
-      "Avoid fabricated success when state transition fails.",
-      "Preserve deterministic behavior under duplicate-trigger scenarios."
+      "Apply mutations only to documented owned-state paths.",
+      "Treat observed state deltas as evidence records, not arbitrary mutation license."
     ],
     "requirementType": "state-transition",
     "status": "supported",
-    "title": "Observe transition for Data.ShopStage"
+    "title": "Observe owned-state transition for FixtureState.ShopLedger.PurchasesConfirmed"
   },
   {
     "acceptanceCriteriaRefs": [
@@ -125,19 +125,13 @@
     ],
     "classification": "inferred",
     "dependencyRefs": [],
-    "details": "Runtime/gameplay/server authority remain unverified in this package.",
     "evidenceRefs": [],
     "expectedOutcome": {
-      "gameplayVerified": false,
       "runtimeVerified": false,
       "serverAuthorityVerified": false,
       "type": "claim-boundary"
     },
     "id": "req-runtime-verification-boundary",
-    "implementationConstraints": [
-      "Do not assert runtime/gameplay/server outcomes as verified.",
-      "Use bounded client-observation language only."
-    ],
     "requirementType": "constraint",
     "status": "mandatory-constraint",
     "title": "Do not claim live gameplay/server verification"
@@ -148,19 +142,14 @@
     ],
     "classification": "unavailable",
     "dependencyRefs": [],
-    "details": "Only implement behavior supported by documented interfaces/transitions for request: Complete the observed claim then purchase flow",
     "evidenceRefs": [],
     "expectedOutcome": {
       "requiresAdditionalEvidence": true,
       "type": "unavailable-explicit"
     },
     "id": "req-unavailable-information",
-    "implementationConstraints": [
-      "Do not invent undocumented interfaces, remotes, or server-only mechanics.",
-      "Report unavailable dependencies explicitly with fail-closed behavior."
-    ],
     "requirementType": "availability-boundary",
     "status": "unsupported-until-evidence",
-    "title": "Treat missing mechanics as unavailable information"
+    "title": "Treat undocumented mechanics as unavailable"
   }
 ]

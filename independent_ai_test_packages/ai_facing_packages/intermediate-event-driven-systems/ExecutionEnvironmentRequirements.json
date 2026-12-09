@@ -1,0 +1,31 @@
+{
+  "authoritativeStateBoundary": {
+    "localObservationOnly": true,
+    "note": "Measured outcomes represent local controlled observations and do not prove authoritative server mutation.",
+    "serverAuthorityVerified": false
+  },
+  "classification": "verified",
+  "evaluationCompatibilityScope": {
+    "harnessCompatibility": {
+      "executionMode": "isolated synthetic fixture simulation",
+      "measured": true,
+      "runtime": "controlled-luau-harness"
+    },
+    "robloxStudioCompatibility": {
+      "manualValidationRequired": true,
+      "measured": false,
+      "reason": "Live Roblox Studio process behavior, replication, and server authority are out-of-scope for simulated harness execution."
+    }
+  },
+  "fixtureProvenance": {
+    "fixtureId": "fixture-intermediate-event-driven",
+    "publicGameInspectionDerived": false,
+    "sourceType": "developer-owned-roblox-studio-fixture"
+  },
+  "harnessRestrictions": [
+    "Global _G table writes are read-only in this harness runtime and may error.",
+    "Unsupported API members and network/file/process operations are blocked by design.",
+    "game:GetService support is bounded in harness and differs from full Studio runtime semantics."
+  ],
+  "schemaVersion": "30.6.independent-ai-manual-testing-assets.2"
+}

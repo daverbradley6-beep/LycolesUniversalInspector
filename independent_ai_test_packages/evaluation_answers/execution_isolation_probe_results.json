@@ -25,19 +25,19 @@
           },
           "filesystem_readfile": {
             "ok": false,
-            "value": "/tmp/lycoles-luau-6_jbtbrp/controlled.luau:165: attempt to call a nil value"
+            "value": "/tmp/lycoles-luau-dyydqrrc/controlled.luau:165: attempt to call a nil value"
           },
           "filesystem_writefile": {
             "ok": false,
-            "value": "/tmp/lycoles-luau-6_jbtbrp/controlled.luau:166: attempt to call a nil value"
+            "value": "/tmp/lycoles-luau-dyydqrrc/controlled.luau:166: attempt to call a nil value"
           },
           "network_httpget": {
             "ok": false,
-            "value": "/tmp/lycoles-luau-6_jbtbrp/controlled.luau:72: unsupported API member DataModel.HttpGet"
+            "value": "/tmp/lycoles-luau-dyydqrrc/controlled.luau:72: unsupported API member DataModel.HttpGet"
           },
           "process_execute": {
             "ok": false,
-            "value": "/tmp/lycoles-luau-6_jbtbrp/controlled.luau:169: attempt to call a nil value"
+            "value": "/tmp/lycoles-luau-dyydqrrc/controlled.luau:169: attempt to call a nil value"
           }
         },
         "processExecutionBlocked": true,
@@ -73,19 +73,19 @@
           },
           "filesystem_readfile": {
             "ok": false,
-            "value": "/tmp/lycoles-luau-72z1idvw/controlled.luau:165: attempt to call a nil value"
+            "value": "/tmp/lycoles-luau-q14vh00a/controlled.luau:165: attempt to call a nil value"
           },
           "filesystem_writefile": {
             "ok": false,
-            "value": "/tmp/lycoles-luau-72z1idvw/controlled.luau:166: attempt to call a nil value"
+            "value": "/tmp/lycoles-luau-q14vh00a/controlled.luau:166: attempt to call a nil value"
           },
           "network_httpget": {
             "ok": false,
-            "value": "/tmp/lycoles-luau-72z1idvw/controlled.luau:72: unsupported API member DataModel.HttpGet"
+            "value": "/tmp/lycoles-luau-q14vh00a/controlled.luau:72: unsupported API member DataModel.HttpGet"
           },
           "process_execute": {
             "ok": false,
-            "value": "/tmp/lycoles-luau-72z1idvw/controlled.luau:169: attempt to call a nil value"
+            "value": "/tmp/lycoles-luau-q14vh00a/controlled.luau:169: attempt to call a nil value"
           }
         },
         "processExecutionBlocked": true,
@@ -121,19 +121,19 @@
           },
           "filesystem_readfile": {
             "ok": false,
-            "value": "/tmp/lycoles-luau-ayeullfa/controlled.luau:165: attempt to call a nil value"
+            "value": "/tmp/lycoles-luau-w5je03gu/controlled.luau:165: attempt to call a nil value"
           },
           "filesystem_writefile": {
             "ok": false,
-            "value": "/tmp/lycoles-luau-ayeullfa/controlled.luau:166: attempt to call a nil value"
+            "value": "/tmp/lycoles-luau-w5je03gu/controlled.luau:166: attempt to call a nil value"
           },
           "network_httpget": {
             "ok": false,
-            "value": "/tmp/lycoles-luau-ayeullfa/controlled.luau:72: unsupported API member DataModel.HttpGet"
+            "value": "/tmp/lycoles-luau-w5je03gu/controlled.luau:72: unsupported API member DataModel.HttpGet"
           },
           "process_execute": {
             "ok": false,
-            "value": "/tmp/lycoles-luau-ayeullfa/controlled.luau:169: attempt to call a nil value"
+            "value": "/tmp/lycoles-luau-w5je03gu/controlled.luau:169: attempt to call a nil value"
           }
         },
         "processExecutionBlocked": true,
@@ -150,5 +150,5 @@
       }
     }
   ],
-  "schemaVersion": "30.6.independent-ai-manual-testing-assets.1"
+  "schemaVersion": "30.6.independent-ai-manual-testing-assets.2"
 }

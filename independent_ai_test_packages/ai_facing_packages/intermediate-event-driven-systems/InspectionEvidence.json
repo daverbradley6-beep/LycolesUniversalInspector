@@ -1,135 +1,53 @@
 {
   "classification": "verified",
   "features": [
-    {
-      "clientCorroboratedEvents": 0,
-      "feature": "rewards",
-      "featureGuiCorrelations": 0,
-      "featureStateCorrelations": 1,
-      "implementationReady": false,
-      "interactionEvents": 1,
-      "observableOutcomeCandidates": 1,
-      "observedEvents": 1,
-      "reason": "passive evidence",
-      "status": "observable-outcome-candidate-unverified",
-      "temporalTransitionEvents": 1,
-      "verifiedClientOutcomes": 0
-    },
-    {
-      "clientCorroboratedEvents": 0,
-      "feature": "shops",
-      "featureGuiCorrelations": 0,
-      "featureStateCorrelations": 1,
-      "implementationReady": false,
-      "interactionEvents": 1,
-      "observableOutcomeCandidates": 1,
-      "observedEvents": 1,
-      "reason": "passive evidence",
-      "status": "observable-outcome-candidate-unverified",
-      "temporalTransitionEvents": 1,
-      "verifiedClientOutcomes": 0
-    }
+    "claim-hourly-token",
+    "confirm-shop-purchase"
   ],
+  "fixtureProvenance": {
+    "fixtureId": "fixture-intermediate-event-driven",
+    "publicGameInspectionDerived": false,
+    "sourceType": "developer-owned-roblox-studio-fixture"
+  },
   "observedInteractionHistory": [
     {
-      "controlMetadata": {
-        "actionText": "Claim",
-        "enabled": true,
-        "holdDuration": 0,
-        "maxActivationDistance": 12,
-        "objectText": "Hourly Reward"
-      },
       "controlType": "ProximityPrompt.Triggered",
-      "featureCandidate": "rewards",
-      "outcomeVerified": false,
-      "path": "Workspace.Rewards.Hourly.ClaimPrompt",
-      "sequence": 1,
+      "path": "Workspace.DevOwnedFixture.Rewards.Hourly.ClaimPrompt",
       "stateChanges": [
         {
           "after": 11,
           "before": 10,
-          "key": "Data.RewardClaims"
+          "key": "FixtureState.RewardLedger.HourlyClaims",
+          "ownerPath": "Workspace.DevOwnedFixture.Rewards.State",
+          "path": "Workspace.DevOwnedFixture.Rewards.State.HourlyClaims"
         }
       ],
-      "transactionId": "event-flow",
       "workflow": {
-        "action": "claim",
-        "confidence": "bounded-name-context-heuristic",
-        "phase": "initiated",
-        "verified": false
+        "action": "claim-hourly-token"
       }
     },
     {
-      "controlMetadata": {
-        "active": true,
-        "ancestorVisible": true,
-        "autoButtonColor": true,
-        "controlClass": "TextButton",
-        "effectiveVisible": true,
-        "interactable": true,
-        "screenEnabled": true,
-        "selectable": true,
-        "text": "Confirm",
-        "visible": true,
-        "withinScrollingBounds": true
-      },
       "controlType": "GuiButton.Activated",
-      "featureCandidate": "shops",
-      "outcomeVerified": false,
-      "path": "PlayerGui.HUD.Shop.Confirm",
-      "pathIdentity": [
-        {
-          "className": "PlayerGui",
-          "name": "PlayerGui",
-          "ordinal": 1
-        },
-        {
-          "className": "ScreenGui",
-          "name": "HUD",
-          "ordinal": 1
-        },
-        {
-          "className": "Frame",
-          "name": "Shop",
-          "ordinal": 1
-        },
-        {
-          "className": "TextButton",
-          "name": "Confirm",
-          "ordinal": 1
-        }
-      ],
-      "sequence": 2,
+      "path": "PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton",
       "stateChanges": [
         {
           "after": 3,
           "before": 2,
-          "key": "Data.ShopStage",
-          "stateIdentity": [
-            {
-              "className": "Folder",
-              "name": "Data",
-              "ordinal": 1
-            },
-            {
-              "className": "IntValue",
-              "name": "ShopStage",
-              "ordinal": 1
-            }
-          ],
-          "stateIdentityStatus": "component-resolved"
+          "key": "FixtureState.ShopLedger.PurchasesConfirmed",
+          "ownerPath": "Workspace.DevOwnedFixture.Shop.State",
+          "path": "Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed"
         }
       ],
-      "transactionId": "event-flow",
       "workflow": {
-        "action": "purchase",
-        "confidence": "bounded-name-context-heuristic",
-        "phase": "initiated",
-        "verified": false
+        "action": "confirm-shop-purchase"
       }
     }
   ],
-  "placeId": 85896571713843,
-  "scanId": "bench-event-driven",
-  "schemaVersion": "30.6.independent-ai-generation-package.1"
+  "observedVsAuthorizedBoundary": {
+    "authorizedMutations": "authorized-state-mutation-contract",
+    "observedStateChanges": "verified-observed-state-change"
+  },
+  "placeId": 910001002,
+  "scanId": "DEVFIX-INTERMEDIATE-001",
+  "schemaVersion": "30.6.independent-ai-manual-testing-assets.2"
 }

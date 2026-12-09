@@ -3,36 +3,44 @@
   "files": [
     {
       "name": "InspectionEvidence.json",
-      "purpose": "raw verified evidence"
+      "purpose": "raw verified fixture evidence"
     },
     {
       "name": "InterfaceContracts.json",
-      "purpose": "documented interface contract list"
+      "purpose": "documented interfaces"
     },
     {
       "name": "StateTransitionContracts.json",
-      "purpose": "observed state transition contracts"
+      "purpose": "observed transitions"
+    },
+    {
+      "name": "StateOwnershipContracts.json",
+      "purpose": "owned state mutation authority"
     },
     {
       "name": "SupportedRequirements.json",
-      "purpose": "supported and constrained requirements"
+      "purpose": "supported and bounded requirements"
     },
     {
       "name": "FunctionalAcceptanceCriteria.json",
-      "purpose": "executable acceptance checks"
+      "purpose": "acceptance checks"
     },
     {
       "name": "RequirementEvaluationMatrix.json",
-      "purpose": "requirement-to-acceptance/dependency mapping"
+      "purpose": "traceability map"
     },
     {
       "name": "DependenciesAndPrerequisites.json",
-      "purpose": "dependencies, placeholders, and unavailable info"
+      "purpose": "dependencies and unavailable boundaries"
+    },
+    {
+      "name": "ExecutionEnvironmentRequirements.json",
+      "purpose": "explicit harness restrictions, compatibility scope, and manual Studio-validation boundaries"
     },
     {
       "name": "GenerationInstructions.md",
-      "purpose": "standalone external-AI generation brief"
+      "purpose": "external generation brief"
     }
   ],
-  "schemaVersion": "30.6.independent-ai-generation-package.1"
+  "schemaVersion": "30.6.independent-ai-manual-testing-assets.2"
 }

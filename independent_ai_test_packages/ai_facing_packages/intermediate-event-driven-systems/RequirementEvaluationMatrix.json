@@ -4,18 +4,16 @@
       "accept-iface-000"
     ],
     "dependencyRefs": [
-      "place:85896571713843",
-      "interface:Workspace.Rewards.Hourly.ClaimPrompt"
+      "place:910001002",
+      "interface-owner:Workspace.DevOwnedFixture.Rewards.Hourly.ClaimPrompt"
     ],
     "evidenceRefs": [
       "iface-000"
     ],
     "expectedOutcome": {
       "kind": "prompt",
-      "mustBePresent": true,
-      "mustTriggerAction": true,
       "mustWireCallback": true,
-      "path": "Workspace.Rewards.Hourly.ClaimPrompt",
+      "path": "Workspace.DevOwnedFixture.Rewards.Hourly.ClaimPrompt",
       "type": "interface-activation"
     },
     "requirementId": "req-iface-000",
@@ -27,18 +25,16 @@
       "accept-iface-001"
     ],
     "dependencyRefs": [
-      "place:85896571713843",
-      "interface:PlayerGui.HUD.Shop.Confirm"
+      "place:910001002",
+      "interface-owner:PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton"
     ],
     "evidenceRefs": [
       "iface-001"
     ],
     "expectedOutcome": {
       "kind": "gui",
-      "mustBePresent": true,
-      "mustTriggerAction": true,
       "mustWireCallback": true,
-      "path": "PlayerGui.HUD.Shop.Confirm",
+      "path": "PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton",
       "type": "interface-activation"
     },
     "requirementId": "req-iface-001",
@@ -50,16 +46,22 @@
       "accept-state-000-000"
     ],
     "dependencyRefs": [
-      "state:Data.RewardClaims"
+      "state-owner:owner-000",
+      "authorized-trigger:iface-000"
     ],
     "evidenceRefs": [
       "state-000-000"
     ],
     "expectedOutcome": {
       "after": 11,
+      "authorizedMutationClassification": "authorized-state-mutation-contract",
+      "authorizedTriggerInterfaceRef": "iface-000",
       "before": 10,
       "expectedDirection": "increase",
-      "key": "Data.RewardClaims",
+      "key": "FixtureState.RewardLedger.HourlyClaims",
+      "observedStateChangeClassification": "verified-observed-state-change",
+      "ownershipRef": "owner-000",
+      "path": "Workspace.DevOwnedFixture.Rewards.State.HourlyClaims",
       "type": "state-transition"
     },
     "requirementId": "req-state-000-000",
@@ -71,16 +73,22 @@
       "accept-state-001-000"
     ],
     "dependencyRefs": [
-      "state:Data.ShopStage"
+      "state-owner:owner-001",
+      "authorized-trigger:iface-001"
     ],
     "evidenceRefs": [
       "state-001-000"
     ],
     "expectedOutcome": {
       "after": 3,
+      "authorizedMutationClassification": "authorized-state-mutation-contract",
+      "authorizedTriggerInterfaceRef": "iface-001",
       "before": 2,
       "expectedDirection": "increase",
-      "key": "Data.ShopStage",
+      "key": "FixtureState.ShopLedger.PurchasesConfirmed",
+      "observedStateChangeClassification": "verified-observed-state-change",
+      "ownershipRef": "owner-001",
+      "path": "Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed",
       "type": "state-transition"
     },
     "requirementId": "req-state-001-000",
@@ -94,7 +102,6 @@
     "dependencyRefs": [],
     "evidenceRefs": [],
     "expectedOutcome": {
-      "gameplayVerified": false,
       "runtimeVerified": false,
       "serverAuthorityVerified": false,
       "type": "claim-boundary"

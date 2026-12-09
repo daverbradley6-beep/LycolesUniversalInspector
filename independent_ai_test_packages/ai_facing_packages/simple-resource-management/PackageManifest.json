@@ -1,9 +1,18 @@
 {
-  "architectureId": "resource-management",
-  "category": "resource management",
-  "requestText": "Automatically claim the daily reward",
-  "runtimeSummary": {},
-  "schemaVersion": "30.6.independent-ai-generation-package.1",
+  "architectureId": "studio-fixture-simple-resource-management",
+  "category": "developer-owned-studio-fixture",
+  "contractCoverage": {
+    "interfaceContracts": 1,
+    "stateOwnershipContracts": 1,
+    "stateTransitionContracts": 1
+  },
+  "fixtureProvenance": {
+    "fixtureId": "fixture-simple-resource-management",
+    "publicGameInspectionDerived": false,
+    "sourceType": "developer-owned-roblox-studio-fixture"
+  },
+  "requestText": "Claim a daily resource reward and reflect mutation on documented owned state.",
+  "schemaVersion": "30.6.independent-ai-manual-testing-assets.2",
   "verificationBoundaries": {
     "gameplayVerified": false,
     "runtimeVerified": false,

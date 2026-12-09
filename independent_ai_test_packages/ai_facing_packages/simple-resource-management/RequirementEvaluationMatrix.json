@@ -4,18 +4,16 @@
       "accept-iface-000"
     ],
     "dependencyRefs": [
-      "place:85896571713843",
-      "interface:Workspace.Rewards.Daily.ClaimPrompt"
+      "place:910001001",
+      "interface-owner:Workspace.DevOwnedFixture.ResourceSystem.Daily.ClaimPrompt"
     ],
     "evidenceRefs": [
       "iface-000"
     ],
     "expectedOutcome": {
       "kind": "prompt",
-      "mustBePresent": true,
-      "mustTriggerAction": true,
       "mustWireCallback": true,
-      "path": "Workspace.Rewards.Daily.ClaimPrompt",
+      "path": "Workspace.DevOwnedFixture.ResourceSystem.Daily.ClaimPrompt",
       "type": "interface-activation"
     },
     "requirementId": "req-iface-000",
@@ -27,16 +25,22 @@
       "accept-state-000-000"
     ],
     "dependencyRefs": [
-      "state:Data.DailyClaims"
+      "state-owner:owner-000",
+      "authorized-trigger:iface-000"
     ],
     "evidenceRefs": [
       "state-000-000"
     ],
     "expectedOutcome": {
       "after": 3,
+      "authorizedMutationClassification": "authorized-state-mutation-contract",
+      "authorizedTriggerInterfaceRef": "iface-000",
       "before": 2,
       "expectedDirection": "increase",
-      "key": "Data.DailyClaims",
+      "key": "FixtureState.ResourceLedger.DailyClaims",
+      "observedStateChangeClassification": "verified-observed-state-change",
+      "ownershipRef": "owner-000",
+      "path": "Workspace.DevOwnedFixture.ResourceSystem.State.DailyClaims",
       "type": "state-transition"
     },
     "requirementId": "req-state-000-000",
@@ -50,7 +54,6 @@
     "dependencyRefs": [],
     "evidenceRefs": [],
     "expectedOutcome": {
-      "gameplayVerified": false,
       "runtimeVerified": false,
       "serverAuthorityVerified": false,
       "type": "claim-boundary"

@@ -1,0 +1,23 @@
+[
+  {
+    "authorizedMutation": {
+      "classification": "authorized-state-mutation-contract",
+      "expectedDirection": "increase",
+      "mutationKind": "increment-by-1",
+      "triggerInterfaceRef": "iface-000"
+    },
+    "classification": "verified",
+    "id": "owner-000",
+    "observedStateChange": {
+      "after": 3,
+      "before": 2,
+      "classification": "verified-observed-state-change"
+    },
+    "ownerDescription": "Developer-owned resource fixture state container.",
+    "ownerPath": "Workspace.DevOwnedFixture.ResourceSystem.State",
+    "sourceType": "developer-owned-roblox-studio-fixture",
+    "stateKey": "FixtureState.ResourceLedger.DailyClaims",
+    "statePath": "Workspace.DevOwnedFixture.ResourceSystem.State.DailyClaims",
+    "stateTransitionRef": "state-000-000"
+  }
+]
