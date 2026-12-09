@@ -1,0 +1,29 @@
+[
+  {
+    "after": 41,
+    "before": 40,
+    "classification": "verified",
+    "evidenceSource": "observedInteractionHistory",
+    "expectedDirection": "increase",
+    "id": "state-000-000",
+    "key": "Data.Strength"
+  },
+  {
+    "after": 2,
+    "before": 1,
+    "classification": "verified",
+    "evidenceSource": "observedInteractionHistory",
+    "expectedDirection": "increase",
+    "id": "state-001-000",
+    "key": "Data.WorldIndex"
+  },
+  {
+    "after": 3,
+    "before": 2,
+    "classification": "verified",
+    "evidenceSource": "observedInteractionHistory",
+    "expectedDirection": "increase",
+    "id": "state-002-000",
+    "key": "Data.ShopStage"
+  }
+]

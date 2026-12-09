@@ -1,0 +1,20 @@
+[
+  {
+    "classification": "verified",
+    "controlType": "ProximityPrompt.Triggered",
+    "evidenceSource": "observedInteractionHistory",
+    "id": "iface-000",
+    "kind": "prompt",
+    "notes": "claim",
+    "path": "Workspace.Rewards.Hourly.ClaimPrompt"
+  },
+  {
+    "classification": "verified",
+    "controlType": "GuiButton.Activated",
+    "evidenceSource": "observedInteractionHistory",
+    "id": "iface-001",
+    "kind": "gui",
+    "notes": "purchase",
+    "path": "PlayerGui.HUD.Shop.Confirm"
+  }
+]

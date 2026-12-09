@@ -1,0 +1,11 @@
+[
+  {
+    "classification": "verified",
+    "controlType": "ProximityPrompt.Triggered",
+    "evidenceSource": "observedInteractionHistory",
+    "id": "iface-000",
+    "kind": "prompt",
+    "notes": "claim",
+    "path": "Workspace.Rewards.Daily.ClaimPrompt"
+  }
+]

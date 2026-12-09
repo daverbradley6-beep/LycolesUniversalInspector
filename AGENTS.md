@@ -38,6 +38,27 @@ Target experiences are third-party games that the user does not own and cannot o
   - `inspector_modules/current/06_runtime_observation.lua` moved additional helper declarations into `WORKFLOW_HELPERS` namespace,
   - measured root local pressure returned to `170` (budget restored in `tests/test_inspector_compiler_limits.py`).
 
+
+## Session notes — 2026-12-06 independent manual AI acceptance prep baseline
+
+- Manual independent acceptance assets are now generated reproducibly via:
+  - `python3 tools/prepare_independent_ai_manual_testing_assets.py --output-root independent_ai_test_packages --luau build/luau-0.744/luau`
+- Deliverable structure for external testing:
+  - AI-facing packages only: `independent_ai_test_packages/ai_facing_packages/`
+  - Internal-only references: `independent_ai_test_packages/reference_implementations/`
+  - Internal-only evaluator answers + isolation probes: `independent_ai_test_packages/evaluation_answers/`
+- Three required tiers are prepared and self-contained:
+  - `simple-resource-management`
+  - `intermediate-event-driven-systems`
+  - `complex-interconnected-systems`
+- Isolation probe summary artifact:
+  - `independent_ai_test_packages/evaluation_answers/execution_isolation_probe_results.json`
+  - all current tiers report `runtimeVerification.allChecksPassed=true` under controlled harness constraints.
+- Manual test documentation entrypoints:
+  - `docs/INDEPENDENT_AI_TESTING_PREPARATION.md`
+  - `docs/INDEPENDENT_AI_ACCEPTANCE_PROCEDURE.md`
+  - `docs/MANUAL_INSPECTOR_GUI_REPORT_EXPORT_CHECKLIST.md`
+
 ## Session notes — 2026-12-06 final release-readiness pass
 
 - Domain-specific controlled fixture logic is now isolated into optional harness packs under `tools/harness_packs/`; keep universal runtime/tooling independent from these packs.

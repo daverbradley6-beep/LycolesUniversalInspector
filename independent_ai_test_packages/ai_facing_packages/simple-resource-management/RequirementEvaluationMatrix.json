@@ -1,0 +1,76 @@
+[
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-iface-000"
+    ],
+    "dependencyRefs": [
+      "place:85896571713843",
+      "interface:Workspace.Rewards.Daily.ClaimPrompt"
+    ],
+    "evidenceRefs": [
+      "iface-000"
+    ],
+    "expectedOutcome": {
+      "kind": "prompt",
+      "mustBePresent": true,
+      "mustTriggerAction": true,
+      "mustWireCallback": true,
+      "path": "Workspace.Rewards.Daily.ClaimPrompt",
+      "type": "interface-activation"
+    },
+    "requirementId": "req-iface-000",
+    "requirementType": "interface",
+    "status": "supported"
+  },
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-state-000-000"
+    ],
+    "dependencyRefs": [
+      "state:Data.DailyClaims"
+    ],
+    "evidenceRefs": [
+      "state-000-000"
+    ],
+    "expectedOutcome": {
+      "after": 3,
+      "before": 2,
+      "expectedDirection": "increase",
+      "key": "Data.DailyClaims",
+      "type": "state-transition"
+    },
+    "requirementId": "req-state-000-000",
+    "requirementType": "state-transition",
+    "status": "supported"
+  },
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-fail-closed"
+    ],
+    "dependencyRefs": [],
+    "evidenceRefs": [],
+    "expectedOutcome": {
+      "gameplayVerified": false,
+      "runtimeVerified": false,
+      "serverAuthorityVerified": false,
+      "type": "claim-boundary"
+    },
+    "requirementId": "req-runtime-verification-boundary",
+    "requirementType": "constraint",
+    "status": "mandatory-constraint"
+  },
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-fail-closed"
+    ],
+    "dependencyRefs": [],
+    "evidenceRefs": [],
+    "expectedOutcome": {
+      "requiresAdditionalEvidence": true,
+      "type": "unavailable-explicit"
+    },
+    "requirementId": "req-unavailable-information",
+    "requirementType": "availability-boundary",
+    "status": "unsupported-until-evidence"
+  }
+]

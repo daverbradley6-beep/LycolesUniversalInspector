@@ -1,0 +1,61 @@
+[
+  {
+    "classification": "verified",
+    "criterion": "Interface Workspace.Rewards.Hourly.ClaimPrompt is present, callback-wired, and functionally triggered.",
+    "evidenceRefs": [
+      "iface-000"
+    ],
+    "id": "accept-iface-000",
+    "requirementRefs": [
+      "req-iface-000"
+    ],
+    "validationType": "interface-activation"
+  },
+  {
+    "classification": "verified",
+    "criterion": "Interface PlayerGui.HUD.Shop.Confirm is present, callback-wired, and functionally triggered.",
+    "evidenceRefs": [
+      "iface-001"
+    ],
+    "id": "accept-iface-001",
+    "requirementRefs": [
+      "req-iface-001"
+    ],
+    "validationType": "interface-activation"
+  },
+  {
+    "classification": "verified",
+    "criterion": "Observed state key Data.RewardClaims follows expected direction increase and expected outcome value.",
+    "evidenceRefs": [
+      "state-000-000"
+    ],
+    "id": "accept-state-000-000",
+    "requirementRefs": [
+      "req-state-000-000"
+    ],
+    "validationType": "state-transition"
+  },
+  {
+    "classification": "verified",
+    "criterion": "Observed state key Data.ShopStage follows expected direction increase and expected outcome value.",
+    "evidenceRefs": [
+      "state-001-000"
+    ],
+    "id": "accept-state-001-000",
+    "requirementRefs": [
+      "req-state-001-000"
+    ],
+    "validationType": "state-transition"
+  },
+  {
+    "classification": "inferred",
+    "criterion": "Unsupported dependencies fail closed with explicit warnings, no fabricated success.",
+    "evidenceRefs": [],
+    "id": "accept-fail-closed",
+    "requirementRefs": [
+      "req-runtime-verification-boundary",
+      "req-unavailable-information"
+    ],
+    "validationType": "safety-boundary"
+  }
+]

@@ -22,6 +22,30 @@ Do not treat controlled-harness metrics as proof of live-game/server-authority b
 
 ---
 
+## Reproducibility verification (baseline `3aaeb5f`)
+
+Validated with the current repository baseline using:
+
+```bash
+python3 tools/prepare_independent_ai_manual_testing_assets.py \
+  --output-root independent_ai_test_packages \
+  --luau build/luau-0.744/luau
+```
+
+Validation artifacts:
+
+- `independent_ai_test_packages/index.json`
+- `independent_ai_test_packages/evaluation_answers/execution_isolation_probe_results.json`
+
+Expected baseline outcomes:
+
+- 3 standalone tiers generated (simple/intermediate/complex),
+- reference scripts evaluate with completeness `1.0` and zero defects,
+- degraded scripts evaluate with lower completeness and non-zero defects.
+
+---
+
+
 ## Step-by-step manual acceptance flow
 
 ### 1) Package integrity and footprint

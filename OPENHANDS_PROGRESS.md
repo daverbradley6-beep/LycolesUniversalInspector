@@ -1,3 +1,54 @@
+## Update — 2026-12-06 — independent manual AI testing preparation (baseline `3aaeb5f`)
+
+### Scope completed in this pass
+
+- Added reproducible preparation tooling:
+  - `tools/prepare_independent_ai_manual_testing_assets.py`
+  - generates 3 AI-facing standalone packages (simple/intermediate/complex),
+  - generates separate internal reference and degraded Luau scripts,
+  - runs isolated evaluator for each reference/degraded script,
+  - emits index + execution-isolation artifacts.
+- Generated package and evidence tree:
+  - `independent_ai_test_packages/ai_facing_packages/`
+  - `independent_ai_test_packages/reference_implementations/`
+  - `independent_ai_test_packages/evaluation_answers/`
+  - `independent_ai_test_packages/index.json`
+- Added package handoff and workflow documentation:
+  - `docs/INDEPENDENT_AI_TESTING_PREPARATION.md`
+  - `docs/MANUAL_INSPECTOR_GUI_REPORT_EXPORT_CHECKLIST.md`
+- Updated acceptance procedure with reproducibility verification section:
+  - `docs/INDEPENDENT_AI_ACCEPTANCE_PROCEDURE.md`
+- Added package-root quick-start:
+  - `independent_ai_test_packages/README.md`
+
+### Validation evidence
+
+- Preparation pipeline execution:
+  - `python3 tools/prepare_independent_ai_manual_testing_assets.py --output-root independent_ai_test_packages --luau build/luau-0.744/luau`
+- Preparation-script syntax check:
+  - `python3 -m py_compile tools/prepare_independent_ai_manual_testing_assets.py`
+- Documented evaluator command path sanity check:
+  - `python3 tools/external_script_evaluation_workflow.py --script independent_ai_test_packages/reference_implementations/simple_reference.lua --package-dir independent_ai_test_packages/ai_facing_packages/simple-resource-management --luau build/luau-0.744/luau --output independent_ai_test_packages/external_submissions/simple_first_pass_evaluation.json`
+  - Result summary: `acceptance=1.0`, `supportedCompleteness=1.0`, `defects=0`
+- Tier baseline summary (`independent_ai_test_packages/index.json`):
+  - reference completeness/support: all `1.0`, defects all `0`
+  - degraded completeness/support:
+    - simple: `0.666667` / `0.5` (2 defects)
+    - intermediate: `0.4` / `0.25` (6 defects)
+    - complex: `0.285714` / `0.166667` (10 defects)
+- Isolation probe artifact:
+  - `independent_ai_test_packages/evaluation_answers/execution_isolation_probe_results.json`
+  - all tiers report `runtimeVerification.allChecksPassed=true`.
+
+### Constraints verification
+
+- No paid API activation.
+- No Generator GUI expansion.
+- No production/deployment modifications.
+
+
+
+
 ## Update — 2026-12-06 — advanced implementation-quality evidence + compiler-pressure restoration
 
 ### Scope completed in this pass

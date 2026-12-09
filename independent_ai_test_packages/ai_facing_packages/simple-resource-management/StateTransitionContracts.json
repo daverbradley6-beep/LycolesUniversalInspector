@@ -1,0 +1,11 @@
+[
+  {
+    "after": 3,
+    "before": 2,
+    "classification": "verified",
+    "evidenceSource": "observedInteractionHistory",
+    "expectedDirection": "increase",
+    "id": "state-000-000",
+    "key": "Data.DailyClaims"
+  }
+]

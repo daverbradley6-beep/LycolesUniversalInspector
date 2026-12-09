@@ -1,0 +1,12 @@
+{
+  "architectureId": "complex-interconnected",
+  "category": "complex interconnected gameplay systems",
+  "requestText": "Execute the observed training, portal, and shop workflow",
+  "runtimeSummary": {},
+  "schemaVersion": "30.6.independent-ai-generation-package.1",
+  "verificationBoundaries": {
+    "gameplayVerified": false,
+    "runtimeVerified": false,
+    "serverAuthorityVerified": false
+  }
+}

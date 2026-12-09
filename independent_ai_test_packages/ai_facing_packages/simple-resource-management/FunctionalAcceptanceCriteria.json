@@ -1,0 +1,37 @@
+[
+  {
+    "classification": "verified",
+    "criterion": "Interface Workspace.Rewards.Daily.ClaimPrompt is present, callback-wired, and functionally triggered.",
+    "evidenceRefs": [
+      "iface-000"
+    ],
+    "id": "accept-iface-000",
+    "requirementRefs": [
+      "req-iface-000"
+    ],
+    "validationType": "interface-activation"
+  },
+  {
+    "classification": "verified",
+    "criterion": "Observed state key Data.DailyClaims follows expected direction increase and expected outcome value.",
+    "evidenceRefs": [
+      "state-000-000"
+    ],
+    "id": "accept-state-000-000",
+    "requirementRefs": [
+      "req-state-000-000"
+    ],
+    "validationType": "state-transition"
+  },
+  {
+    "classification": "inferred",
+    "criterion": "Unsupported dependencies fail closed with explicit warnings, no fabricated success.",
+    "evidenceRefs": [],
+    "id": "accept-fail-closed",
+    "requirementRefs": [
+      "req-runtime-verification-boundary",
+      "req-unavailable-information"
+    ],
+    "validationType": "safety-boundary"
+  }
+]

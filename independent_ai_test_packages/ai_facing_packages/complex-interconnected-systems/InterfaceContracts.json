@@ -1,0 +1,29 @@
+[
+  {
+    "classification": "verified",
+    "controlType": "Tool.Activated",
+    "evidenceSource": "observedInteractionHistory",
+    "id": "iface-000",
+    "kind": "tool",
+    "notes": "train",
+    "path": "LocalPlayer.Backpack.Training Sword"
+  },
+  {
+    "classification": "verified",
+    "controlType": "ProximityPrompt.Triggered",
+    "evidenceSource": "observedInteractionHistory",
+    "id": "iface-001",
+    "kind": "prompt",
+    "notes": "travel",
+    "path": "Workspace.WorldPortals.City.Prompt"
+  },
+  {
+    "classification": "verified",
+    "controlType": "GuiButton.Activated",
+    "evidenceSource": "observedInteractionHistory",
+    "id": "iface-002",
+    "kind": "gui",
+    "notes": "purchase",
+    "path": "PlayerGui.HUD.Shop.Confirm"
+  }
+]

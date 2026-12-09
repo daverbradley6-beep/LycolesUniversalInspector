@@ -1,0 +1,164 @@
+[
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-iface-000"
+    ],
+    "dependencyRefs": [
+      "place:85896571713843",
+      "interface:LocalPlayer.Backpack.Training Sword"
+    ],
+    "evidenceRefs": [
+      "iface-000"
+    ],
+    "expectedOutcome": {
+      "kind": "tool",
+      "mustBePresent": true,
+      "mustTriggerAction": true,
+      "mustWireCallback": true,
+      "path": "LocalPlayer.Backpack.Training Sword",
+      "type": "interface-activation"
+    },
+    "requirementId": "req-iface-000",
+    "requirementType": "interface",
+    "status": "supported"
+  },
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-iface-001"
+    ],
+    "dependencyRefs": [
+      "place:85896571713843",
+      "interface:Workspace.WorldPortals.City.Prompt"
+    ],
+    "evidenceRefs": [
+      "iface-001"
+    ],
+    "expectedOutcome": {
+      "kind": "prompt",
+      "mustBePresent": true,
+      "mustTriggerAction": true,
+      "mustWireCallback": true,
+      "path": "Workspace.WorldPortals.City.Prompt",
+      "type": "interface-activation"
+    },
+    "requirementId": "req-iface-001",
+    "requirementType": "interface",
+    "status": "supported"
+  },
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-iface-002"
+    ],
+    "dependencyRefs": [
+      "place:85896571713843",
+      "interface:PlayerGui.HUD.Shop.Confirm"
+    ],
+    "evidenceRefs": [
+      "iface-002"
+    ],
+    "expectedOutcome": {
+      "kind": "gui",
+      "mustBePresent": true,
+      "mustTriggerAction": true,
+      "mustWireCallback": true,
+      "path": "PlayerGui.HUD.Shop.Confirm",
+      "type": "interface-activation"
+    },
+    "requirementId": "req-iface-002",
+    "requirementType": "interface",
+    "status": "supported"
+  },
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-state-000-000"
+    ],
+    "dependencyRefs": [
+      "state:Data.Strength"
+    ],
+    "evidenceRefs": [
+      "state-000-000"
+    ],
+    "expectedOutcome": {
+      "after": 41,
+      "before": 40,
+      "expectedDirection": "increase",
+      "key": "Data.Strength",
+      "type": "state-transition"
+    },
+    "requirementId": "req-state-000-000",
+    "requirementType": "state-transition",
+    "status": "supported"
+  },
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-state-001-000"
+    ],
+    "dependencyRefs": [
+      "state:Data.WorldIndex"
+    ],
+    "evidenceRefs": [
+      "state-001-000"
+    ],
+    "expectedOutcome": {
+      "after": 2,
+      "before": 1,
+      "expectedDirection": "increase",
+      "key": "Data.WorldIndex",
+      "type": "state-transition"
+    },
+    "requirementId": "req-state-001-000",
+    "requirementType": "state-transition",
+    "status": "supported"
+  },
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-state-002-000"
+    ],
+    "dependencyRefs": [
+      "state:Data.ShopStage"
+    ],
+    "evidenceRefs": [
+      "state-002-000"
+    ],
+    "expectedOutcome": {
+      "after": 3,
+      "before": 2,
+      "expectedDirection": "increase",
+      "key": "Data.ShopStage",
+      "type": "state-transition"
+    },
+    "requirementId": "req-state-002-000",
+    "requirementType": "state-transition",
+    "status": "supported"
+  },
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-fail-closed"
+    ],
+    "dependencyRefs": [],
+    "evidenceRefs": [],
+    "expectedOutcome": {
+      "gameplayVerified": false,
+      "runtimeVerified": false,
+      "serverAuthorityVerified": false,
+      "type": "claim-boundary"
+    },
+    "requirementId": "req-runtime-verification-boundary",
+    "requirementType": "constraint",
+    "status": "mandatory-constraint"
+  },
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-fail-closed"
+    ],
+    "dependencyRefs": [],
+    "evidenceRefs": [],
+    "expectedOutcome": {
+      "requiresAdditionalEvidence": true,
+      "type": "unavailable-explicit"
+    },
+    "requirementId": "req-unavailable-information",
+    "requirementType": "availability-boundary",
+    "status": "unsupported-until-evidence"
+  }
+]

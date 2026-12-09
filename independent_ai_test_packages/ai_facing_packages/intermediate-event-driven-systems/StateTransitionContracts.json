@@ -1,0 +1,20 @@
+[
+  {
+    "after": 11,
+    "before": 10,
+    "classification": "verified",
+    "evidenceSource": "observedInteractionHistory",
+    "expectedDirection": "increase",
+    "id": "state-000-000",
+    "key": "Data.RewardClaims"
+  },
+  {
+    "after": 3,
+    "before": 2,
+    "classification": "verified",
+    "evidenceSource": "observedInteractionHistory",
+    "expectedDirection": "increase",
+    "id": "state-001-000",
+    "key": "Data.ShopStage"
+  }
+]

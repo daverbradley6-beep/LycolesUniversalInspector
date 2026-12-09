@@ -1,0 +1,38 @@
+{
+  "classification": "verified",
+  "files": [
+    {
+      "name": "InspectionEvidence.json",
+      "purpose": "raw verified evidence"
+    },
+    {
+      "name": "InterfaceContracts.json",
+      "purpose": "documented interface contract list"
+    },
+    {
+      "name": "StateTransitionContracts.json",
+      "purpose": "observed state transition contracts"
+    },
+    {
+      "name": "SupportedRequirements.json",
+      "purpose": "supported and constrained requirements"
+    },
+    {
+      "name": "FunctionalAcceptanceCriteria.json",
+      "purpose": "executable acceptance checks"
+    },
+    {
+      "name": "RequirementEvaluationMatrix.json",
+      "purpose": "requirement-to-acceptance/dependency mapping"
+    },
+    {
+      "name": "DependenciesAndPrerequisites.json",
+      "purpose": "dependencies, placeholders, and unavailable info"
+    },
+    {
+      "name": "GenerationInstructions.md",
+      "purpose": "standalone external-AI generation brief"
+    }
+  ],
+  "schemaVersion": "30.6.independent-ai-generation-package.1"
+}

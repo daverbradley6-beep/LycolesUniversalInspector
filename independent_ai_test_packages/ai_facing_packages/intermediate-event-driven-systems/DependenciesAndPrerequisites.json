@@ -1,0 +1,18 @@
+{
+  "classification": "inferred",
+  "requiredInterfaces": [
+    "Workspace.Rewards.Hourly.ClaimPrompt",
+    "PlayerGui.HUD.Shop.Confirm"
+  ],
+  "requiredPlaceId": 85896571713843,
+  "requiredStateKeys": [
+    "Data.RewardClaims",
+    "Data.ShopStage"
+  ],
+  "schemaVersion": "30.6.independent-ai-generation-package.1",
+  "unsupportedUntilEvidence": [
+    "Live gameplay/server authority assertions",
+    "Hidden server-side mechanics not represented in evidence",
+    "Any interface not listed in InterfaceContracts.json"
+  ]
+}

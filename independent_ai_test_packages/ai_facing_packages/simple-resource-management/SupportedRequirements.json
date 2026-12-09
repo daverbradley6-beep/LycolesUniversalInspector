@@ -1,0 +1,106 @@
+[
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-iface-000"
+    ],
+    "classification": "verified",
+    "dependencyRefs": [
+      "place:85896571713843",
+      "interface:Workspace.Rewards.Daily.ClaimPrompt"
+    ],
+    "details": "Use documented prompt control path with fail-closed checks.",
+    "evidenceRefs": [
+      "iface-000"
+    ],
+    "expectedOutcome": {
+      "kind": "prompt",
+      "mustBePresent": true,
+      "mustTriggerAction": true,
+      "mustWireCallback": true,
+      "path": "Workspace.Rewards.Daily.ClaimPrompt",
+      "type": "interface-activation"
+    },
+    "id": "req-iface-000",
+    "implementationConstraints": [
+      "Use only this documented path; do not infer alternates.",
+      "Wire bounded callbacks and avoid unbounded loops.",
+      "Fail closed when the control is unavailable."
+    ],
+    "requirementType": "interface",
+    "status": "supported",
+    "title": "Interact with Workspace.Rewards.Daily.ClaimPrompt"
+  },
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-state-000-000"
+    ],
+    "classification": "verified",
+    "dependencyRefs": [
+      "state:Data.DailyClaims"
+    ],
+    "details": "Expected direction: increase from 2 to 3.",
+    "evidenceRefs": [
+      "state-000-000"
+    ],
+    "expectedOutcome": {
+      "after": 3,
+      "before": 2,
+      "expectedDirection": "increase",
+      "key": "Data.DailyClaims",
+      "type": "state-transition"
+    },
+    "id": "req-state-000-000",
+    "implementationConstraints": [
+      "Only update the documented state key using observable control flow.",
+      "Avoid fabricated success when state transition fails.",
+      "Preserve deterministic behavior under duplicate-trigger scenarios."
+    ],
+    "requirementType": "state-transition",
+    "status": "supported",
+    "title": "Observe transition for Data.DailyClaims"
+  },
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-fail-closed"
+    ],
+    "classification": "inferred",
+    "dependencyRefs": [],
+    "details": "Runtime/gameplay/server authority remain unverified in this package.",
+    "evidenceRefs": [],
+    "expectedOutcome": {
+      "gameplayVerified": false,
+      "runtimeVerified": false,
+      "serverAuthorityVerified": false,
+      "type": "claim-boundary"
+    },
+    "id": "req-runtime-verification-boundary",
+    "implementationConstraints": [
+      "Do not assert runtime/gameplay/server outcomes as verified.",
+      "Use bounded client-observation language only."
+    ],
+    "requirementType": "constraint",
+    "status": "mandatory-constraint",
+    "title": "Do not claim live gameplay/server verification"
+  },
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-fail-closed"
+    ],
+    "classification": "unavailable",
+    "dependencyRefs": [],
+    "details": "Only implement behavior supported by documented interfaces/transitions for request: Automatically claim the daily reward",
+    "evidenceRefs": [],
+    "expectedOutcome": {
+      "requiresAdditionalEvidence": true,
+      "type": "unavailable-explicit"
+    },
+    "id": "req-unavailable-information",
+    "implementationConstraints": [
+      "Do not invent undocumented interfaces, remotes, or server-only mechanics.",
+      "Report unavailable dependencies explicitly with fail-closed behavior."
+    ],
+    "requirementType": "availability-boundary",
+    "status": "unsupported-until-evidence",
+    "title": "Treat missing mechanics as unavailable information"
+  }
+]

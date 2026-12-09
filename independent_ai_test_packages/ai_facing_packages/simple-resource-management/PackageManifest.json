@@ -1,0 +1,12 @@
+{
+  "architectureId": "resource-management",
+  "category": "resource management",
+  "requestText": "Automatically claim the daily reward",
+  "runtimeSummary": {},
+  "schemaVersion": "30.6.independent-ai-generation-package.1",
+  "verificationBoundaries": {
+    "gameplayVerified": false,
+    "runtimeVerified": false,
+    "serverAuthorityVerified": false
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "architectureId": "event-driven-systems",
+  "category": "event-driven systems",
+  "requestText": "Complete the observed claim then purchase flow",
+  "runtimeSummary": {},
+  "schemaVersion": "30.6.independent-ai-generation-package.1",
+  "verificationBoundaries": {
+    "gameplayVerified": false,
+    "runtimeVerified": false,
+    "serverAuthorityVerified": false
+  }
+}
