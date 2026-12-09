@@ -17,6 +17,14 @@ Target experiences are third-party games that the user does not own and cannot o
 
 
 
+## Session notes — 2026-12-09 final pre-manual-testing readiness verification
+
+- Full regression baseline comparison now uses `build/final-readiness/final_regression_comparison.json` with explicit prior progress-log references and current rerun evidence.
+- Fixture complexity progression is validated via `tools/verify_independent_fixture_complexity.py`, producing `build/final-readiness/fixture_complexity_report.json`.
+- Developer-owned Roblox Studio fixture scaffolding is generated from package contracts using `tools/build_dev_owned_studio_fixture_assets.py` into `independent_ai_test_packages/studio_fixture_assets/`.
+- Standalone AI-facing ZIP deliverables are generated and audited by `tools/build_independent_ai_package_archives.py`; integrity and exclusion checks are recorded in `independent_ai_test_packages/download_archives/archive_manifest.json`.
+- Studio compatibility boundaries remain explicit: generated fixture assets scaffold contract paths only and do not substitute for manual Studio/runtime-authority validation.
+
 ## Session notes — 2026-12-06 independent evaluator diagnostic correction baseline
 
 - `tools/external_script_evaluation_workflow.py` fabricated-success detection now relies on runtime-emitted success-like output lines, not static source-token scanning.

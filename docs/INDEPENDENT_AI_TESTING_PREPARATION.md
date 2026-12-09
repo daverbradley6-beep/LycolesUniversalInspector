@@ -234,6 +234,7 @@ Restrictions not independently verified:
 Use this concise checklist during authorized manual runtime validation:
 
 - `docs/MANUAL_INSPECTOR_GUI_REPORT_EXPORT_CHECKLIST.md`
+- `docs/DEVELOPER_OWNED_STUDIO_FIXTURE_SETUP.md`
 - `docs/ROBLOX_STUDIO_MANUAL_VALIDATION_PROCEDURE.md`
 
 ## 9) Regeneration command (if needed)

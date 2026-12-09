@@ -1,0 +1,18 @@
+{
+  "fixtureId": "fixture-complex-interconnected",
+  "notes": "Generated setup scripts scaffold developer-owned Studio fixture objects but do not validate gameplay/server-authority behavior.",
+  "packageName": "complex-interconnected-systems",
+  "requiredInterfaces": [
+    "LocalPlayer.Backpack.DevOwnedTrainingTool",
+    "Workspace.DevOwnedFixture.Portals.City.TravelPrompt",
+    "PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton"
+  ],
+  "requiredPlaceId": 910001003,
+  "requiredStatePaths": [
+    "Workspace.DevOwnedFixture.Training.State.SessionsCompleted",
+    "Workspace.DevOwnedFixture.Portals.State.CityTravels",
+    "Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed"
+  ],
+  "schemaVersion": "30.6.dev-owned-studio-fixture-assets.1",
+  "sourceType": "developer-owned-roblox-studio-fixture"
+}

@@ -1,4 +1,77 @@
+## Update — 2026-12-09 — final pre-manual-testing readiness verification
+
+### Scope completed in this pass
+
+- Executed full relevant automated regressions after commit `3e939480ba2411cc62f784959bc3a9b674f02db7`:
+  - full Python suite,
+  - npm receiver/Luau parser suite,
+  - controlled Luau v108 suite,
+  - executable Luau functional quality suite.
+- Added automated fixture-complexity verification:
+  - `tools/verify_independent_fixture_complexity.py`
+  - outputs `build/final-readiness/fixture_complexity_report.json` with monotonic complexity checks and scenario-coverage evidence.
+- Added reproducible developer-owned Studio fixture asset generation:
+  - `tools/build_dev_owned_studio_fixture_assets.py`
+  - generated assets under `independent_ai_test_packages/studio_fixture_assets/` (server/client setup scripts + manifests).
+- Added standalone package archive build and integrity validation:
+  - `tools/build_independent_ai_package_archives.py`
+  - generated ZIPs + `archive_manifest.json` with inventories, CRC checks, SHA256, and internal-artifact exclusion checks.
+- Added Studio fixture setup documentation:
+  - `docs/DEVELOPER_OWNED_STUDIO_FIXTURE_SETUP.md`.
+- Added readiness audit artifacts:
+  - `build/final-readiness/final_regression_comparison.json`
+  - `build/final-readiness/studio_fixture_availability_report.json`
+  - `build/final-readiness/final_readiness_hashes.json`.
+
+### Validation evidence
+
+- Full Python regression:
+  - `python3 -m pytest -q`
+  - result: `1916 passed, 84 subtests passed`.
+- npm regression:
+  - `npm test`
+  - result: `4/4 Node tests passed` and receiver compatibility pass.
+- Luau runtime regression:
+  - `python3 -m pytest -q tests/test_controlled_luau_v108.py::ControlledLuauV108Tests -rs`
+  - result: `17 passed, 5 subtests passed`.
+- Functional Luau quality:
+  - `python3 tools/functional_quality_suite.py --luau build/luau-0.744/luau --output build/final-readiness/functional-quality-suite.json`
+  - aggregate: `allArchitectureSimulationsPassed=true` across `12` architectures.
+- Fixture complexity verification:
+  - `python3 tools/verify_independent_fixture_complexity.py --output build/final-readiness/fixture_complexity_report.json`
+  - result: `overallPass=true`, monotonic complexity increase checks all true, scenario coverage checks all true.
+- Studio fixture assets generation:
+  - `python3 tools/build_dev_owned_studio_fixture_assets.py`
+  - result: `fixtures=3` generated.
+- Archive integrity/exclusion:
+  - `python3 tools/build_independent_ai_package_archives.py`
+  - result: `archives=3`, `overallPass=true`, CRC/inclusion checks passing.
+
+### Baseline comparison summary
+
+- Previous validated baseline recorded in progress log:
+  - full Python: `1911 passed, 84 subtests passed`
+  - npm suite: pass
+  - controlled Luau v108: `17 passed, 5 subtests passed`
+- Current:
+  - full Python: `1916 passed, 84 subtests passed`
+  - npm suite: pass
+  - controlled Luau v108: `17 passed, 5 subtests passed`
+- Regression outcome:
+  - no regressions detected;
+  - Python pass count increased by `+5` due expanded test coverage.
+
+### Constraints verification
+
+- No paid APIs activated.
+- No execution against public games.
+- Historical submission and first-pass artifacts preserved unchanged.
+- Acceptance and security restrictions retained.
+
+
+
 ## Update — 2026-12-06 — independent evaluator diagnostic corrections + autonomous readiness completion
+
 
 ### Scope completed in this pass
 

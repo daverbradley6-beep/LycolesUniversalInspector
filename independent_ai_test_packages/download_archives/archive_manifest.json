@@ -1,0 +1,331 @@
+{
+  "allCrcChecksPassed": true,
+  "allInternalExclusionChecksPassed": true,
+  "archives": [
+    {
+      "archive": "independent_ai_test_packages/download_archives/Lycoles-Test-01-Simple.zip",
+      "archiveSha256": "59e323d8ec3b04a6dfcab90d1342860e2e22d349bf63e2a2db87ce20391a5eb8",
+      "archiveSize": 8534,
+      "containsInternalEvaluationAnswers": false,
+      "fileCount": 15,
+      "integrity": {
+        "zipCrcErrorEntry": null,
+        "zipCrcOk": true
+      },
+      "internalMarkerMatches": [],
+      "inventory": [
+        {
+          "path": "CLAUDE_SUBMISSION_PROMPT.md",
+          "sha256": "ab94061fbcd606dd192cbaa861b32564700318997c13f5b9b0acda1de72b9d9e",
+          "size": 708
+        },
+        {
+          "path": "DependenciesAndPrerequisites.json",
+          "sha256": "9f1207f074463c703904c4dbf8caa45156c7d269e4eff9be5b233c4be8d01ad1",
+          "size": 823
+        },
+        {
+          "path": "EvidenceNavigation.json",
+          "sha256": "a0015ea77dac4154b2f95a2a8cdc4b925ee6dcc6e6d25c17fd19115307ba3b8d",
+          "size": 1239
+        },
+        {
+          "path": "ExecutionEnvironmentRequirements.json",
+          "sha256": "47ee2c4f0ed09caf28d6e3027deb93c3b1af3dfc5824143390e62f45be5fb0bf",
+          "size": 1276
+        },
+        {
+          "path": "FunctionalAcceptanceCriteria.json",
+          "sha256": "c7916be76073eed30025f29aec5942b02a734050a5405dc924ab11b6a6036820",
+          "size": 1363
+        },
+        {
+          "path": "GenerationInstructions.md",
+          "sha256": "1074f642cde54423d4773796312d338d15cdf7d7b1d50a758e1f5a419e3600eb",
+          "size": 1127
+        },
+        {
+          "path": "ImplementationConstraints.md",
+          "sha256": "574551f8a7380affeec4370672e4acccc887d60a747c87b6b9db0b79448fe424",
+          "size": 301
+        },
+        {
+          "path": "InspectionEvidence.json",
+          "sha256": "f37c1bae52a846b7ffd496165c8dbf9fa98bcf0b8663cc592e623f3f0461f543",
+          "size": 1114
+        },
+        {
+          "path": "InterfaceContracts.json",
+          "sha256": "b74699ba27bd3aec091ede80bada710c5c816bc9e1da70b1c84e8d36733b6f52",
+          "size": 312
+        },
+        {
+          "path": "KnownLimitations.md",
+          "sha256": "fc374b8ef2c0a12419c517791891e71b6bc9247d300c75c92a9ea9b29d565e84",
+          "size": 213
+        },
+        {
+          "path": "PackageManifest.json",
+          "sha256": "41c8014460d5512efe13c04f786efa18190a48d07eb9e8d323c1c1f9d98bed0b",
+          "size": 724
+        },
+        {
+          "path": "RequirementEvaluationMatrix.json",
+          "sha256": "f16463abedded2e57d1689f69a256c111cc0a2aa26e317b06699a99eb5eb313e",
+          "size": 2189
+        },
+        {
+          "path": "StateOwnershipContracts.json",
+          "sha256": "2c111d1ec1d373dee03dfb364fbf32ca19919cacb9117103ab079a835ab1f34a",
+          "size": 799
+        },
+        {
+          "path": "StateTransitionContracts.json",
+          "sha256": "52dd3c248bcf826e61ab4f3129d2f0db84a824a3a812c0d6bd6b7d71f841acf1",
+          "size": 559
+        },
+        {
+          "path": "SupportedRequirements.json",
+          "sha256": "e5624ecac2809088dc61c262e89e4ae85f29e5ce636f3c8f99b7b0da41001408",
+          "size": 2920
+        }
+      ],
+      "packageName": "simple-resource-management",
+      "zipInventory": [
+        "CLAUDE_SUBMISSION_PROMPT.md",
+        "DependenciesAndPrerequisites.json",
+        "EvidenceNavigation.json",
+        "ExecutionEnvironmentRequirements.json",
+        "FunctionalAcceptanceCriteria.json",
+        "GenerationInstructions.md",
+        "ImplementationConstraints.md",
+        "InspectionEvidence.json",
+        "InterfaceContracts.json",
+        "KnownLimitations.md",
+        "PackageManifest.json",
+        "RequirementEvaluationMatrix.json",
+        "StateOwnershipContracts.json",
+        "StateTransitionContracts.json",
+        "SupportedRequirements.json"
+      ]
+    },
+    {
+      "archive": "independent_ai_test_packages/download_archives/Lycoles-Test-02-Intermediate.zip",
+      "archiveSha256": "932c68cdbacccb3b73116b0b3ad2abe408d4e0df8f4ddaa0d944afc22a1faac2",
+      "archiveSize": 9304,
+      "containsInternalEvaluationAnswers": false,
+      "fileCount": 15,
+      "integrity": {
+        "zipCrcErrorEntry": null,
+        "zipCrcOk": true
+      },
+      "internalMarkerMatches": [],
+      "inventory": [
+        {
+          "path": "CLAUDE_SUBMISSION_PROMPT.md",
+          "sha256": "54e578346e42e4dd7854a5e270965e49becf08bd0ace5c65055a5f691a6f55a6",
+          "size": 714
+        },
+        {
+          "path": "DependenciesAndPrerequisites.json",
+          "sha256": "ff738e5a6b2852df2db2f16b8d21b114cef26f5094b76793e3daebcbcee399a3",
+          "size": 994
+        },
+        {
+          "path": "EvidenceNavigation.json",
+          "sha256": "a0015ea77dac4154b2f95a2a8cdc4b925ee6dcc6e6d25c17fd19115307ba3b8d",
+          "size": 1239
+        },
+        {
+          "path": "ExecutionEnvironmentRequirements.json",
+          "sha256": "b166c5e6724082866d4c4a1e061e9ddf8b8e6789b39ca271531292dc88b013d3",
+          "size": 1275
+        },
+        {
+          "path": "FunctionalAcceptanceCriteria.json",
+          "sha256": "f127673f09c3c78bc3bb54dbe9a52be125a4999309a62b4d46b0c605ad3b0536",
+          "size": 2330
+        },
+        {
+          "path": "GenerationInstructions.md",
+          "sha256": "b3b266ab9214a36ac7e4ebffe7a35982e0e1b2266d81bd2e3c51d2f2cd9914c8",
+          "size": 1381
+        },
+        {
+          "path": "ImplementationConstraints.md",
+          "sha256": "574551f8a7380affeec4370672e4acccc887d60a747c87b6b9db0b79448fe424",
+          "size": 301
+        },
+        {
+          "path": "InspectionEvidence.json",
+          "sha256": "86ae6c7948bfdb030365dc81ab081d3f4ae299ec80a28fbe42297ab31757aa03",
+          "size": 1618
+        },
+        {
+          "path": "InterfaceContracts.json",
+          "sha256": "dafb7cc5d5fdfc70c28f99fc34e42a4e3c4dff3f2d174043026b8d0daaf71a29",
+          "size": 594
+        },
+        {
+          "path": "KnownLimitations.md",
+          "sha256": "fc374b8ef2c0a12419c517791891e71b6bc9247d300c75c92a9ea9b29d565e84",
+          "size": 213
+        },
+        {
+          "path": "PackageManifest.json",
+          "sha256": "bbfb3b12aa639a51a91534ecc87028895a11eb8af9d21e781dba792d8d06bfe0",
+          "size": 737
+        },
+        {
+          "path": "RequirementEvaluationMatrix.json",
+          "sha256": "1d3cf5db16e65c8df26aa84f0e2c188a82ef6e686af388120a31ec7045aaef7b",
+          "size": 3562
+        },
+        {
+          "path": "StateOwnershipContracts.json",
+          "sha256": "b43558957a9e73b127c5ef90014dd5f9e3cd2c698fff45e2d54ad46f66bada94",
+          "size": 1568
+        },
+        {
+          "path": "StateTransitionContracts.json",
+          "sha256": "215ba6b766c1704a8827044c5d7a5e0e7b536a030f93833012154f040451b59f",
+          "size": 1110
+        },
+        {
+          "path": "SupportedRequirements.json",
+          "sha256": "1d50e948a1874a285a77e8e7e4589b40320c86933db7d0be106e1ae69d242c66",
+          "size": 4837
+        }
+      ],
+      "packageName": "intermediate-event-driven-systems",
+      "zipInventory": [
+        "CLAUDE_SUBMISSION_PROMPT.md",
+        "DependenciesAndPrerequisites.json",
+        "EvidenceNavigation.json",
+        "ExecutionEnvironmentRequirements.json",
+        "FunctionalAcceptanceCriteria.json",
+        "GenerationInstructions.md",
+        "ImplementationConstraints.md",
+        "InspectionEvidence.json",
+        "InterfaceContracts.json",
+        "KnownLimitations.md",
+        "PackageManifest.json",
+        "RequirementEvaluationMatrix.json",
+        "StateOwnershipContracts.json",
+        "StateTransitionContracts.json",
+        "SupportedRequirements.json"
+      ]
+    },
+    {
+      "archive": "independent_ai_test_packages/download_archives/Lycoles-Test-03-Complex.zip",
+      "archiveSha256": "2e871682f76569729af1658d1d13b3bcbdc25b4468f75ecaefff88210b94968a",
+      "archiveSize": 10017,
+      "containsInternalEvaluationAnswers": false,
+      "fileCount": 15,
+      "integrity": {
+        "zipCrcErrorEntry": null,
+        "zipCrcOk": true
+      },
+      "internalMarkerMatches": [],
+      "inventory": [
+        {
+          "path": "CLAUDE_SUBMISSION_PROMPT.md",
+          "sha256": "b605b7a59d03ffc9499f6cf8c4b22abbed8b3fdf00f4f97cee5dd28da924ad21",
+          "size": 709
+        },
+        {
+          "path": "DependenciesAndPrerequisites.json",
+          "sha256": "29acb900b5b9b7695ad6d19c2c995363c3600f5a2d0f9b649382c6f5ad49db3f",
+          "size": 1177
+        },
+        {
+          "path": "EvidenceNavigation.json",
+          "sha256": "a0015ea77dac4154b2f95a2a8cdc4b925ee6dcc6e6d25c17fd19115307ba3b8d",
+          "size": 1239
+        },
+        {
+          "path": "ExecutionEnvironmentRequirements.json",
+          "sha256": "1e794feef31b5bc4d96c324e54b1b8d8c85c3a92ae3a4942a845b2ae464b1ca9",
+          "size": 1272
+        },
+        {
+          "path": "FunctionalAcceptanceCriteria.json",
+          "sha256": "61a8591c2153878ec5e923d84c9fe5db11626a9796997eb45fd7ca3ab3f985c6",
+          "size": 3310
+        },
+        {
+          "path": "GenerationInstructions.md",
+          "sha256": "cd48e294d0e6e00b53563b6d0ccffe0a0fba67a9bc2b464fe21ee4dea1e23e57",
+          "size": 1622
+        },
+        {
+          "path": "ImplementationConstraints.md",
+          "sha256": "574551f8a7380affeec4370672e4acccc887d60a747c87b6b9db0b79448fe424",
+          "size": 301
+        },
+        {
+          "path": "InspectionEvidence.json",
+          "sha256": "db467ac14bbf247ca756b949117f61b66def93849aa5a0dbc328641301c1f07a",
+          "size": 2143
+        },
+        {
+          "path": "InterfaceContracts.json",
+          "sha256": "b91d878674caf9a4533aa75c60597ffb61ffac64c8815981e992a8e6ab87e4d9",
+          "size": 879
+        },
+        {
+          "path": "KnownLimitations.md",
+          "sha256": "fc374b8ef2c0a12419c517791891e71b6bc9247d300c75c92a9ea9b29d565e84",
+          "size": 213
+        },
+        {
+          "path": "PackageManifest.json",
+          "sha256": "5b8861f8f7eb96d0e8641f575f70373a8ecd6b710865ae38b87f07dbe3a5b9f8",
+          "size": 727
+        },
+        {
+          "path": "RequirementEvaluationMatrix.json",
+          "sha256": "d88fdf659b95c02ad84999218404a9bc9d984eea83b5262d972c75bea0f157e0",
+          "size": 4947
+        },
+        {
+          "path": "StateOwnershipContracts.json",
+          "sha256": "0b004469326009c738145d61bf76ac499f80d337f1518d7e66f03d5b3d5a1343",
+          "size": 2366
+        },
+        {
+          "path": "StateTransitionContracts.json",
+          "sha256": "6bf1a05c167769063aadf1a7c74a3fd051e3a5709c1e644219174e050052634b",
+          "size": 1674
+        },
+        {
+          "path": "SupportedRequirements.json",
+          "sha256": "3de1495b1a07a8e8a5d799c912b0d705b53aaf78e26afc3ef5fc734e3fce8550",
+          "size": 6772
+        }
+      ],
+      "packageName": "complex-interconnected-systems",
+      "zipInventory": [
+        "CLAUDE_SUBMISSION_PROMPT.md",
+        "DependenciesAndPrerequisites.json",
+        "EvidenceNavigation.json",
+        "ExecutionEnvironmentRequirements.json",
+        "FunctionalAcceptanceCriteria.json",
+        "GenerationInstructions.md",
+        "ImplementationConstraints.md",
+        "InspectionEvidence.json",
+        "InterfaceContracts.json",
+        "KnownLimitations.md",
+        "PackageManifest.json",
+        "RequirementEvaluationMatrix.json",
+        "StateOwnershipContracts.json",
+        "StateTransitionContracts.json",
+        "SupportedRequirements.json"
+      ]
+    }
+  ],
+  "outputRoot": "independent_ai_test_packages/download_archives",
+  "overallPass": true,
+  "packagesRoot": "independent_ai_test_packages/ai_facing_packages",
+  "schemaVersion": "30.6.independent-ai-package-archives.1"
+}
