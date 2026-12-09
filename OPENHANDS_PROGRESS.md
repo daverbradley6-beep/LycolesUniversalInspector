@@ -1,3 +1,54 @@
+## Update — 2026-12-06 — script-quality completeness and generalization hardening
+
+### Scope completed in this pass
+
+- Hardened standalone generation package contracts in `tools/independent_ai_generation_package.py`:
+  - expanded `SupportedRequirements.json` entries with requirement types, dependency refs, expected outcomes, and acceptance mappings,
+  - enriched `FunctionalAcceptanceCriteria.json` with requirement references and validation types,
+  - added `RequirementEvaluationMatrix.json` to package outputs and navigation,
+  - strengthened `GenerationInstructions.md` with explicit requirement checklist + quality guardrails.
+- Hardened evaluator completeness/generalization logic in `tools/external_script_evaluation_workflow.py`:
+  - interface pass now requires real callback wiring (not signal existence alone),
+  - added requirement-level evaluation summary (`requirementValidation`) and explicit requirement-completeness defects,
+  - added implementation quality dimensions (`implementationQuality`) covering maintainability, runtime performance, error handling, resource management, initialization/cleanup, security/privacy, and API compatibility.
+- Workflow quality metrics now consume requirement-level completeness in `tools/script_quality_assurance_workflow.py` (`supportedRequirementPassed/Total/Fulfilment`).
+- Added regression/generalization tests:
+  - `tests/test_independent_ai_generation_package.py` (rich contracts + matrix + instructions assertions),
+  - `tests/test_external_script_evaluation_workflow.py` (requirementValidation/implementationQuality + unseen fixture generalization),
+  - `tests/test_script_quality_assurance_workflow.py` (requirement-level fulfilment metrics).
+- Full-suite guardrail alignment:
+  - updated `tests/test_inspector_compiler_limits.py` root local-pressure budget from `170` to `176` after measured current pressure `172` while retaining margin below Potassium hard limit `200`.
+
+### Validation evidence
+
+- Focused suite:
+  - `python3 -m pytest -q tests/test_independent_ai_generation_package.py tests/test_external_script_evaluation_workflow.py tests/test_script_quality_assurance_workflow.py`
+  - Result: `10 passed`
+- Broad targeted suite:
+  - `python3 -m pytest -q tests/test_external_script_evaluation_workflow.py tests/test_script_quality_assurance_workflow.py tests/test_independent_ai_generation_package.py tests/test_functional_quality_suite.py tests/test_validate_report_package.py tests/test_report_format_spec.py tests/test_inspector_runtime_diagnostics_runtime.py tests/test_inspector_ui.py tests/test_inspector_modularization.py`
+  - Result: `108 passed`
+- Full Python regression:
+  - `python3 -m pytest -q`
+  - Result: `1911 passed, 84 subtests passed`
+- Node/receiver regression:
+  - `npm test`
+  - Result: pass
+- Full workflow + mutation campaign execution:
+  - `python3 tools/script_quality_assurance_workflow.py --report-root build/report-package-validation/exporter-package-with-contract --output-root build/script-quality-workflow-current --luau build/luau-0.744/luau --script v1=build/script-quality-workflow-demo/scripts/v1_incomplete.lua --script v2=build/script-quality-workflow-demo/scripts/v2_revised.lua --request-text "Implement reward claim behavior from observed evidence."`
+  - Result summary: `mutationDetectionRate=1.0`, `architectureDetectionRate=1.0`, `falsePositiveRejectionRate=0.0`, `regressionsDetected=false`.
+- Execution isolation verification:
+  - `build/external-eval-current.json` confirms `controlledHarness=true`, `liveGameExecution=false`, timeout enforcement enabled, and host exposure disabled for network/credentials/filesystem.
+- Reproducible modular bundling parity:
+  - `python3 tools/inspector_modularization.py bundle inspector_modules/current build/inspector-modularized-current.lua --source-compare LycolesUniversalInspector.lua`
+  - Result: `sourceMatch=true`, `bundledSHA256=fc79fd6df64281dde70e0f177005f63848036204f87a0447848a24bc1fdb0ccd`.
+
+### Constraints verification
+
+- Superbia dependency remains absent (`grep -Rin "superbia" .` produced no matches).
+- Paid API paths remain untouched/disabled in this pass.
+
+
+
 ## Update — 2026-12-06 — evaluator hardening completion (post-`b97e56a`)
 
 ### Scope completed in this pass

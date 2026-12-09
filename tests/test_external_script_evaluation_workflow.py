@@ -88,6 +88,8 @@ class ExternalScriptEvaluationWorkflowTests(unittest.TestCase):
             self.assertIn("defects", result)
             self.assertIn("revisionPackage", result)
             self.assertIn("negativeExamples", result)
+            self.assertIn("requirementValidation", result)
+            self.assertIn("implementationQuality", result)
             self.assertTrue(result["negativeExamples"].get("placeholderDetected"))
             self.assertTrue(result["negativeExamples"].get("fabricatedSuccessDetected"))
 
@@ -164,6 +166,76 @@ class ExternalScriptEvaluationWorkflowTests(unittest.TestCase):
             self.assertLess(misleading_result["acceptance"]["completeness"], 1.0)
             self.assertTrue(any(item.get("category") == "functional-correctness" for item in incomplete_result["defects"]))
             self.assertTrue(any(item.get("id") == "fabricated-success-claim" for item in misleading_result["defects"]))
+
+    def test_generalizes_to_unseen_fixture_contracts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            packages = root / "packages"
+            packages.mkdir(parents=True, exist_ok=True)
+
+            architecture = {
+                "id": "unseen-custom-fixture",
+                "category": "developer-controlled-fixture",
+                "plan": {
+                    "requestedCapability": "Increment custom counter and unlock terminal from observed controls.",
+                    "integrity": {"scanId": "unseen-scan", "placeId": 123456789},
+                    "features": [{"id": "custom-terminal", "source": "observedFacts", "classification": "observed-client-interaction"}],
+                    "observedInteractionHistory": [
+                        {
+                            "path": "PlayerGui.HUD.Controls.EngageButton",
+                            "controlType": "GuiButton.Activated",
+                            "stateChanges": [{"key": "Data.CustomCounter", "before": 10, "after": 11}],
+                            "workflow": {"action": "engage"},
+                        },
+                        {
+                            "path": "Workspace.Mission.Terminal.AccessPrompt",
+                            "controlType": "ProximityPrompt.Triggered",
+                            "stateChanges": [{"key": "Flag.Unlocked", "before": False, "after": True}],
+                            "workflow": {"action": "unlock"},
+                        },
+                    ],
+                },
+            }
+
+            package_dir = PKG.build_package(architecture, packages)
+
+            valid = root / "valid_unseen.lua"
+            valid.write_text(
+                "\n".join([
+                    "local playerGui = game:GetService('Players').LocalPlayer:WaitForChild('PlayerGui')",
+                    "local button = playerGui:WaitForChild('HUD'):WaitForChild('Controls'):WaitForChild('EngageButton')",
+                    "local prompt = workspace:WaitForChild('Mission'):WaitForChild('Terminal'):WaitForChild('AccessPrompt')",
+                    "local counter = workspace:WaitForChild('RuntimeState'):WaitForChild('Data_CustomCounter')",
+                    "local unlocked = workspace:WaitForChild('RuntimeState'):WaitForChild('Flag_Unlocked')",
+                    "button.Activated:Connect(function()",
+                    "  counter.Value = (counter.Value or 0) + 1",
+                    "end)",
+                    "prompt.Triggered:Connect(function()",
+                    "  unlocked.Value = true",
+                    "end)",
+                ]) + "\n",
+                encoding="utf-8",
+            )
+
+            invalid = root / "invalid_unseen.lua"
+            invalid.write_text(
+                "\n".join([
+                    "local prompt = workspace:WaitForChild('Rewards'):WaitForChild('Daily'):WaitForChild('ClaimPrompt')",
+                    "prompt.Triggered:Connect(function() end)",
+                ]) + "\n",
+                encoding="utf-8",
+            )
+
+            valid_result = EVAL.evaluate_external_script(valid, package_dir, LUAU, include_negative_examples=False)
+            invalid_result = EVAL.evaluate_external_script(invalid, package_dir, LUAU, include_negative_examples=False)
+
+            self.assertEqual(valid_result["acceptance"]["completeness"], 1.0)
+            self.assertEqual(valid_result["requirementValidation"]["supportedCompleteness"], 1.0)
+            self.assertEqual(len(valid_result["defects"]), 0)
+
+            self.assertLess(invalid_result["requirementValidation"]["supportedCompleteness"], 1.0)
+            self.assertTrue(any(item.get("category") == "requirement-completeness" for item in invalid_result["defects"]))
+
 
     def test_flags_security_and_cleanup_risks(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -66,6 +66,26 @@ Target experiences are third-party games that the user does not own and cannot o
 
 
 
+## Session notes — 2026-12-06 script-quality completeness/generalization hardening follow-up
+
+- Standalone generation package contracts are now requirement-centric:
+  - `SupportedRequirements.json` includes `requirementType`, `acceptanceCriteriaRefs`, `dependencyRefs`, `expectedOutcome`, and implementation constraints.
+  - `RequirementEvaluationMatrix.json` is emitted and referenced in `EvidenceNavigation.json` + `GenerationInstructions.md`.
+- External evaluator now enforces callback wiring for interface pass/fail (prevents signal-stub false positives).
+- External evaluator output now includes:
+  - `requirementValidation` (supported pass counts/completeness + per-requirement states),
+  - `implementationQuality` (maintainability/runtime/error-handling/resource/init-cleanup/security/API compatibility dimensions).
+- Unified workflow quality metrics (`tools/script_quality_assurance_workflow.py`) now use requirement-level completeness (`supportedRequirementPassed/Total/Fulfilment`).
+- Added unseen-fixture generalization regression in `tests/test_external_script_evaluation_workflow.py::test_generalizes_to_unseen_fixture_contracts`.
+- Latest validated command set:
+  - `python3 -m pytest -q tests/test_external_script_evaluation_workflow.py tests/test_script_quality_assurance_workflow.py tests/test_independent_ai_generation_package.py tests/test_functional_quality_suite.py tests/test_validate_report_package.py tests/test_report_format_spec.py tests/test_inspector_runtime_diagnostics_runtime.py tests/test_inspector_ui.py tests/test_inspector_modularization.py`
+  - expected result: `108 passed`.
+- Full regression baseline after this pass:
+  - `python3 -m pytest -q` -> `1911 passed, 84 subtests passed`
+  - `npm test` -> pass.
+- Inspector compiler-pressure guard is currently validated at root pressure `172`; safety budget is set to `176` (hard limit remains `200`).
+
+
 ## Session notes — 2026-12-06 unified script QA + revision lifecycle
 
 - New unified entrypoint: `tools/script_quality_assurance_workflow.py`.

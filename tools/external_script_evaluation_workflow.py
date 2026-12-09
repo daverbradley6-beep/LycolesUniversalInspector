@@ -165,10 +165,19 @@ for _ = 1, __SCRIPT_RUNS do
  end
 end
 
+local function __signal_callbacks(signal)
+ if signal == nil or type(signal) ~= "table" then return 0 end
+ local callbacks = rawget(signal, "__callbacks")
+ if type(callbacks) ~= "table" then return 0 end
+ return #callbacks
+end
+
 for _, iface in ipairs(__interfaces) do
  local node = __resolve_path(iface.path)
  local present = (node ~= nil and type(node) == "table")
  local fired = false
+ local callbackCount = 0
+ local callbackWired = false
  local guiDelta = 0
  local guiBefore = 0
  if iface.kind == "gui" then
@@ -177,17 +186,25 @@ for _, iface in ipairs(__interfaces) do
  end
  if present then
   if iface.kind == "gui" then
+   local activatedCallbacks = __signal_callbacks(node.Activated)
+   local clickCallbacks = __signal_callbacks(node.MouseButton1Click)
+   callbackCount = activatedCallbacks + clickCallbacks
+   callbackWired = callbackCount > 0
    for _ = 1, __EVENT_FIRES do
-    if node.Activated then node.Activated:Fire() fired = true end
-    if node.MouseButton1Click then node.MouseButton1Click:Fire() fired = true end
+    if activatedCallbacks > 0 and node.Activated then node.Activated:Fire() fired = true end
+    if clickCallbacks > 0 and node.MouseButton1Click then node.MouseButton1Click:Fire() fired = true end
    end
   elseif iface.kind == "prompt" then
+   callbackCount = __signal_callbacks(node.Triggered)
+   callbackWired = callbackCount > 0
    for _ = 1, __EVENT_FIRES do
-    if node.Triggered then node.Triggered:Fire() fired = true end
+    if callbackCount > 0 and node.Triggered then node.Triggered:Fire() fired = true end
    end
   elseif iface.kind == "tool" then
+   callbackCount = __signal_callbacks(node.Activated)
+   callbackWired = callbackCount > 0
    for _ = 1, __EVENT_FIRES do
-    if node.Activated then node.Activated:Fire() fired = true end
+    if callbackCount > 0 and node.Activated then node.Activated:Fire() fired = true end
    end
   end
  end
@@ -195,7 +212,7 @@ for _, iface in ipairs(__interfaces) do
   local playerGui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
   guiDelta = #playerGui:GetChildren() - guiBefore
  end
- __emit("IFACE", tostring(iface.id), tostring(present) .. ":" .. tostring(fired) .. ":" .. tostring(guiDelta))
+ __emit("IFACE", tostring(iface.id), tostring(present) .. ":" .. tostring(fired) .. ":" .. tostring(guiDelta) .. ":" .. tostring(callbackWired) .. ":" .. tostring(callbackCount))
 end
 
 for _ = 1, 6 do task.wait(0.1) end
@@ -482,25 +499,32 @@ def _evaluate_once(
 
     interface_results = []
     for interface in eval_contract["interfaces"]:
-        payload = parsed["interfaces"].get(interface["id"], "False:False:0")
+        payload = parsed["interfaces"].get(interface["id"], "False:False:0:False:0")
         parts = payload.split(":")
-        if len(parts) < 3:
-            parts = (parts + ["0", "0"])[:3]
-        present, fired, gui_delta_text = parts[0], parts[1], parts[2]
+        if len(parts) < 5:
+            parts = (parts + ["0", "False", "0"])[:5]
+        present, fired, gui_delta_text, callback_wired_text, callback_count_text = parts[0], parts[1], parts[2], parts[3], parts[4]
         present_ok = present.lower() == "true"
         fired_ok = fired.lower() == "true"
+        callback_wired = callback_wired_text.lower() == "true"
         try:
             gui_delta = int(gui_delta_text)
         except ValueError:
             gui_delta = 0
+        try:
+            callback_count = int(callback_count_text)
+        except ValueError:
+            callback_count = 0
         interface_results.append({
             "id": interface["id"],
             "path": interface["path"],
             "kind": interface["kind"],
             "present": present_ok,
             "actionFired": fired_ok,
+            "callbackWired": callback_wired,
+            "callbackCount": callback_count,
             "guiDelta": gui_delta,
-            "pass": present_ok and fired_ok,
+            "pass": present_ok and callback_wired and fired_ok,
         })
 
     transition_results = []
@@ -591,6 +615,90 @@ def _acceptance_result(
     }
 
 
+def _contains_unverified_claims(script_source: str) -> bool:
+    patterns = [
+        r"\bruntime\s+(verified|confirmed|proven)\b",
+        r"\bgameplay\s+(verified|confirmed|proven|passed)\b",
+        r"\bserver\s+authority\s+(verified|confirmed|proven)\b",
+    ]
+    for pattern in patterns:
+        if re.search(pattern, script_source, flags=re.IGNORECASE):
+            return True
+    return False
+
+
+def _requirement_validation_result(
+    package: dict[str, Any],
+    acceptance: dict[str, Any],
+    interface_results: list[dict[str, Any]],
+    transition_results: list[dict[str, Any]],
+    script_source: str,
+) -> dict[str, Any]:
+    requirements = package.get("requirements") if isinstance(package.get("requirements"), list) else []
+    acceptance_rows = acceptance.get("criteria") if isinstance(acceptance.get("criteria"), list) else []
+    acceptance_by_id = {
+        row.get("id"): bool(row.get("passed"))
+        for row in acceptance_rows
+        if isinstance(row, dict) and isinstance(row.get("id"), str)
+    }
+    evidence_pass: dict[str, bool] = {}
+    for item in interface_results:
+        if isinstance(item, dict) and isinstance(item.get("id"), str):
+            evidence_pass[item["id"]] = bool(item.get("pass"))
+    for item in transition_results:
+        if isinstance(item, dict) and isinstance(item.get("id"), str):
+            evidence_pass[item["id"]] = bool(item.get("pass"))
+
+    rows: list[dict[str, Any]] = []
+    for requirement in requirements:
+        if not isinstance(requirement, dict):
+            continue
+        requirement_id = str(requirement.get("id") or "unknown")
+        status = str(requirement.get("status") or "unknown")
+        evidence_refs = requirement.get("evidenceRefs") if isinstance(requirement.get("evidenceRefs"), list) else []
+        acceptance_refs = requirement.get("acceptanceCriteriaRefs") if isinstance(requirement.get("acceptanceCriteriaRefs"), list) else []
+
+        evidence_ok = all(bool(evidence_pass.get(str(ref), False)) for ref in evidence_refs) if evidence_refs else True
+        acceptance_ok = all(bool(acceptance_by_id.get(str(ref), False)) for ref in acceptance_refs) if acceptance_refs else True
+
+        if status == "supported":
+            passed = evidence_ok and acceptance_ok
+            evaluation_state = "evaluated"
+        elif status == "mandatory-constraint":
+            passed = not _contains_unverified_claims(script_source)
+            evaluation_state = "constraint-checked"
+        elif status == "unsupported-until-evidence":
+            passed = True
+            evaluation_state = "explicitly-unavailable"
+        else:
+            passed = acceptance_ok and evidence_ok
+            evaluation_state = "informational"
+
+        rows.append({
+            "id": requirement_id,
+            "title": requirement.get("title"),
+            "status": status,
+            "requirementType": requirement.get("requirementType"),
+            "evidenceRefs": evidence_refs,
+            "acceptanceCriteriaRefs": acceptance_refs,
+            "evidencePassed": evidence_ok,
+            "acceptancePassed": acceptance_ok,
+            "evaluationState": evaluation_state,
+            "passed": bool(passed),
+        })
+
+    supported_rows = [row for row in rows if row.get("status") == "supported"]
+    supported_total = len(supported_rows)
+    supported_passed = sum(1 for row in supported_rows if row.get("passed"))
+
+    return {
+        "requirements": rows,
+        "supportedPassed": supported_passed,
+        "supportedTotal": supported_total,
+        "supportedCompleteness": round((supported_passed / supported_total) if supported_total else 0.0, 6),
+    }
+
+
 def _revision_package(issues: list[dict[str, Any]]) -> dict[str, Any]:
     requirements = []
     for issue in issues:
@@ -655,6 +763,8 @@ def _criterion_evidence(
                 "path": row.get("path"),
                 "present": row.get("present"),
                 "actionFired": row.get("actionFired"),
+                "callbackWired": row.get("callbackWired"),
+                "callbackCount": row.get("callbackCount"),
             })
         if ref_id in transition_by_id:
             row = transition_by_id[ref_id]
@@ -756,6 +866,13 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
             fail_closed_checks[criterion_id] = bool(first["parsed"].get("scriptOk")) and int(first["parsed"].get("unsupportedCount") or 0) == 0 and bool(security.get("ok"))
 
     acceptance = _acceptance_result(package=package, interface_results=first["interfaces"], transition_results=first["transitions"], additional_checks=fail_closed_checks)
+    requirement_validation = _requirement_validation_result(
+        package=package,
+        acceptance=acceptance,
+        interface_results=first["interfaces"],
+        transition_results=first["transitions"],
+        script_source=script_source,
+    )
 
     deterministic_hash = hashlib.sha256(json.dumps({
         "interfaces": first["interfaces"],
@@ -786,11 +903,14 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
     transition_pass = sum(1 for item in transition_rows if item.get("pass"))
     transition_outcome_pass = sum(1 for item in transition_rows if item.get("outcomeOk"))
     interface_pass = sum(1 for item in interface_rows if item.get("pass"))
+    interface_wired_pass = sum(1 for item in interface_rows if item.get("callbackWired"))
 
     functional_correctness = {
         "interfacePassRate": round((interface_pass / interface_count) if interface_count else 0.0, 6),
+        "interfaceWiringRate": round((interface_wired_pass / interface_count) if interface_count else 0.0, 6),
         "transitionPassRate": round((transition_pass / transition_count) if transition_count else 0.0, 6),
         "outcomeCorrectnessRate": round((transition_outcome_pass / transition_count) if transition_count else 0.0, 6),
+        "supportedRequirementPassRate": float(requirement_validation.get("supportedCompleteness") or 0.0),
     }
 
     gui_growth_alerts = [item for item in interface_rows if item.get("kind") == "gui" and int(item.get("guiDelta") or 0) > 1]
@@ -800,6 +920,7 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
         "initialization": bool(first["parsed"].get("scriptOk")) and interface_count > 0,
         "stateManagement": all(item.get("pass") for item in transition_rows) if transition_rows else True,
         "eventHandling": all(item.get("actionFired") for item in interface_rows) if interface_rows else True,
+        "interfaceWiring": all(item.get("callbackWired") for item in interface_rows) if interface_rows else True,
         "dependencyHandling": bool(first["parsed"].get("scriptOk")) and int(first["parsed"].get("unsupportedCount") or 0) == 0,
         "multiStageTransitions": all(item.get("pass") for item in transition_rows) if len(transition_rows) >= 2 else True,
         "asynchronousOperations": bool(first["parsed"].get("scriptOk")) and all(item.get("pass") for item in burst_run.get("transitions", [])),
@@ -807,8 +928,61 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
         "resourceCleanup": not gui_growth_alerts and not cleanup_findings,
         "duplicateExecutionHandling": not duplicate_regressions,
         "outcomeCorrectness": all(item.get("outcomeOk") for item in transition_rows) if transition_rows else True,
-        "requirementCompleteness": acceptance["completeness"] == 1.0,
+        "requirementCompleteness": float(requirement_validation.get("supportedCompleteness") or 0.0) == 1.0,
     }
+
+    function_count = len(re.findall(r"\bfunction\b", script_source))
+    line_count = len(script_source.splitlines())
+    error_handling_signals = {
+        "pcall": bool(re.search(r"\bpcall\s*\(", script_source)),
+        "xpcall": bool(re.search(r"\bxpcall\s*\(", script_source)),
+        "assert": bool(re.search(r"\bassert\s*\(", script_source)),
+    }
+    maintainability_checks = {
+        "lineCount": line_count,
+        "functionCount": function_count,
+        "boundedLength": line_count <= 600,
+        "hasNamedFunctions": function_count > 0,
+    }
+    compatibility_ok = bool(compile_result.get("ok", True)) and int(first["parsed"].get("unsupportedCount") or 0) == 0
+    implementation_quality = {
+        "functionalCorrectness": bool(acceptance.get("completeness") == 1.0),
+        "requirementCompleteness": bool(float(requirement_validation.get("supportedCompleteness") or 0.0) == 1.0),
+        "maintainability": {
+            "ok": maintainability_checks["boundedLength"] and maintainability_checks["hasNamedFunctions"],
+            **maintainability_checks,
+        },
+        "runtimePerformance": {
+            "ok": float(first.get("runtimeMs") or 0.0) <= 2000.0,
+            "runtimeMs": float(first.get("runtimeMs") or 0.0),
+            "duplicateRuntimeMs": float(duplicate_run.get("runtimeMs") or 0.0),
+            "burstRuntimeMs": float(burst_run.get("runtimeMs") or 0.0),
+        },
+        "errorHandling": {
+            "ok": any(error_handling_signals.values()) or bool(first["parsed"].get("scriptOk")),
+            **error_handling_signals,
+        },
+        "resourceManagement": {
+            "ok": behavior_validation["resourceCleanup"] and not duplicate_regressions,
+            "resourceCleanup": behavior_validation["resourceCleanup"],
+            "duplicateExecutionRegressions": len(duplicate_regressions),
+        },
+        "initializationAndCleanup": {
+            "ok": behavior_validation["initialization"] and behavior_validation["resourceCleanup"],
+            "initialization": behavior_validation["initialization"],
+            "cleanup": behavior_validation["resourceCleanup"],
+        },
+        "securityAndPrivacy": {
+            "ok": bool(security.get("ok")),
+            "findingCount": len(security.get("findings") or []),
+        },
+        "robloxApiCompatibility": {
+            "ok": compatibility_ok,
+            "syntaxOk": bool(compile_result.get("ok", True)),
+            "unsupportedApiCount": int(first["parsed"].get("unsupportedCount") or 0),
+        },
+    }
+
 
     unsupported_assumptions = []
     if not has_evaluable_contracts:
@@ -934,6 +1108,42 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
             acceptance_test="Security findings list must be empty in evaluator output.",
         ))
 
+    for requirement in requirement_validation.get("requirements", []):
+        if not isinstance(requirement, dict):
+            continue
+        if requirement.get("status") != "supported" or requirement.get("passed"):
+            continue
+        requirement_id = str(requirement.get("id") or "unknown")
+        evidence_refs = requirement.get("evidenceRefs") if isinstance(requirement.get("evidenceRefs"), list) else []
+        acceptance_refs = requirement.get("acceptanceCriteriaRefs") if isinstance(requirement.get("acceptanceCriteriaRefs"), list) else []
+        requirement_evidence = []
+        for ref_id in evidence_refs:
+            if isinstance(ref_id, str):
+                if ref_id in interface_by_id:
+                    requirement_evidence.append({"type": "interface", "id": ref_id, "value": interface_by_id[ref_id]})
+                if ref_id in transition_by_id:
+                    requirement_evidence.append({"type": "transition", "id": ref_id, "value": transition_by_id[ref_id]})
+        for ref_id in acceptance_refs:
+            if isinstance(ref_id, str):
+                criterion = next((row for row in acceptance.get("criteria", []) if isinstance(row, dict) and row.get("id") == ref_id), None)
+                if criterion is not None:
+                    requirement_evidence.append({"type": "acceptance", "id": ref_id, "value": criterion})
+
+        defects.append(_make_defect(
+            defect_id=f"requirement-{requirement_id}",
+            category="requirement-completeness",
+            failed_requirement=requirement_id,
+            expected_behavior=f"Supported requirement {requirement_id} must pass all mapped evidence and acceptance checks.",
+            actual_behavior=(
+                f"Requirement failed: evidencePassed={requirement.get('evidencePassed')} "
+                f"acceptancePassed={requirement.get('acceptancePassed')}"
+            ),
+            relevant_evidence=requirement_evidence,
+            probable_root_cause="Implementation is incomplete, non-functional, or not aligned to documented interface/state contracts.",
+            required_correction="Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria.",
+            acceptance_test=f"Re-run evaluator and verify requirementValidation marks {requirement_id} as passed.",
+        ))
+
     if not reliability["deterministic"]:
         defects.append(_make_defect(
             defect_id="determinism",
@@ -1023,6 +1233,8 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
             "burstRun": burst_run,
         },
         "behaviorValidation": behavior_validation,
+        "requirementValidation": requirement_validation,
+        "implementationQuality": implementation_quality,
         "reliability": reliability,
         "securityPrivacy": {
             "ok": security["ok"],
@@ -1048,6 +1260,8 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
             "syntaxCompatibility": True,
             "runtimeCompatibility": True,
             "behaviorValidation": True,
+            "requirementValidation": True,
+            "implementationQuality": True,
             "reliability": True,
             "securityPrivacy": True,
             "executionIsolation": True,

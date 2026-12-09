@@ -1008,7 +1008,12 @@ def run_workflow(
     latest = versions[-1]["evaluation"]
     unresolved_defects = latest.get("defects") if isinstance(latest.get("defects"), list) else []
     functional_validation_available = bool(latest.get("functionalValidationAvailable", True))
-    supported_requirement_fulfilment = float((latest.get("acceptance") or {}).get("completeness") or 0.0) if functional_validation_available else 0.0
+    requirement_validation = latest.get("requirementValidation") if isinstance(latest.get("requirementValidation"), dict) else {}
+    supported_requirement_fulfilment = (
+        float(requirement_validation.get("supportedCompleteness") or 0.0)
+        if functional_validation_available
+        else 0.0
+    )
 
     result = {
         "schemaVersion": SCHEMA_VERSION,
@@ -1036,6 +1041,8 @@ def run_workflow(
         "architectureCampaign": architecture_campaign,
         "qualityMetrics": {
             "supportedRequirementFulfilment": supported_requirement_fulfilment,
+            "supportedRequirementPassed": int(requirement_validation.get("supportedPassed") or 0),
+            "supportedRequirementTotal": int(requirement_validation.get("supportedTotal") or 0),
             "functionalValidationAvailable": functional_validation_available,
             "defectCount": len(unresolved_defects),
             "falsePositiveRejectionRate": float((architecture_campaign.get("aggregate") or {}).get("falsePositiveRejectionRate") or 0.0),

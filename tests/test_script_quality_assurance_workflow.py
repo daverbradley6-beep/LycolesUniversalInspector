@@ -255,6 +255,9 @@ class ScriptQualityAssuranceWorkflowTests(unittest.TestCase):
             metrics = result["qualityMetrics"]
             self.assertIn("packageSize", metrics)
             self.assertGreater(metrics["packageSize"]["estimatedTokens"], 0)
+            self.assertGreaterEqual(metrics["supportedRequirementTotal"], 1)
+            self.assertEqual(metrics["supportedRequirementPassed"], metrics["supportedRequirementTotal"])
+            self.assertEqual(metrics["supportedRequirementFulfilment"], 1.0)
             self.assertEqual(result["selectedMutationBaseline"]["label"], "v2")
             self.assertEqual(result["architectureCampaign"]["architectureCount"], 0)
 

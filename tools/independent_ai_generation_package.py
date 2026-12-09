@@ -108,40 +108,105 @@ def _collect_state_contracts(events: list[dict[str, Any]]) -> list[dict[str, Any
     return contracts
 
 
-def _build_supported_requirements(interfaces: list[dict[str, Any]], transitions: list[dict[str, Any]], request_text: str) -> list[dict[str, Any]]:
-    requirements = []
+def _build_supported_requirements(
+    interfaces: list[dict[str, Any]],
+    transitions: list[dict[str, Any]],
+    request_text: str,
+    place_id: int | None,
+) -> list[dict[str, Any]]:
+    requirements: list[dict[str, Any]] = []
     for interface in interfaces:
+        requirement_id = f"req-{interface['id']}"
+        acceptance_id = f"accept-{interface['id']}"
         requirements.append({
-            "id": f"req-{interface['id']}",
+            "id": requirement_id,
             "title": f"Interact with {interface['path']}",
+            "requirementType": "interface",
             "classification": "verified",
             "status": "supported",
             "evidenceRefs": [interface["id"]],
+            "acceptanceCriteriaRefs": [acceptance_id],
+            "dependencyRefs": [f"place:{place_id}" if place_id is not None else "place:unknown", f"interface:{interface['path']}"],
+            "implementationConstraints": [
+                "Use only this documented path; do not infer alternates.",
+                "Wire bounded callbacks and avoid unbounded loops.",
+                "Fail closed when the control is unavailable.",
+            ],
+            "expectedOutcome": {
+                "type": "interface-activation",
+                "path": interface["path"],
+                "kind": interface["kind"],
+                "mustBePresent": True,
+                "mustWireCallback": True,
+                "mustTriggerAction": True,
+            },
             "details": f"Use documented {interface['kind']} control path with fail-closed checks.",
         })
     for transition in transitions:
+        requirement_id = f"req-{transition['id']}"
+        acceptance_id = f"accept-{transition['id']}"
+        expected_direction = transition["expectedDirection"]
         requirements.append({
-            "id": f"req-{transition['id']}",
+            "id": requirement_id,
             "title": f"Observe transition for {transition['key']}",
+            "requirementType": "state-transition",
             "classification": "verified",
             "status": "supported",
             "evidenceRefs": [transition["id"]],
-            "details": f"Expected direction: {transition['expectedDirection']} from {transition['before']} to {transition['after']}.",
+            "acceptanceCriteriaRefs": [acceptance_id],
+            "dependencyRefs": [f"state:{transition['key']}"],
+            "implementationConstraints": [
+                "Only update the documented state key using observable control flow.",
+                "Avoid fabricated success when state transition fails.",
+                "Preserve deterministic behavior under duplicate-trigger scenarios.",
+            ],
+            "expectedOutcome": {
+                "type": "state-transition",
+                "key": transition["key"],
+                "before": transition["before"],
+                "after": transition["after"],
+                "expectedDirection": expected_direction,
+            },
+            "details": f"Expected direction: {expected_direction} from {transition['before']} to {transition['after']}.",
         })
     requirements.append({
         "id": "req-runtime-verification-boundary",
         "title": "Do not claim live gameplay/server verification",
+        "requirementType": "constraint",
         "classification": "inferred",
         "status": "mandatory-constraint",
         "evidenceRefs": [],
+        "acceptanceCriteriaRefs": ["accept-fail-closed"],
+        "dependencyRefs": [],
+        "implementationConstraints": [
+            "Do not assert runtime/gameplay/server outcomes as verified.",
+            "Use bounded client-observation language only.",
+        ],
+        "expectedOutcome": {
+            "type": "claim-boundary",
+            "runtimeVerified": False,
+            "gameplayVerified": False,
+            "serverAuthorityVerified": False,
+        },
         "details": "Runtime/gameplay/server authority remain unverified in this package.",
     })
     requirements.append({
         "id": "req-unavailable-information",
         "title": "Treat missing mechanics as unavailable information",
+        "requirementType": "availability-boundary",
         "classification": "unavailable",
         "status": "unsupported-until-evidence",
         "evidenceRefs": [],
+        "acceptanceCriteriaRefs": ["accept-fail-closed"],
+        "dependencyRefs": [],
+        "implementationConstraints": [
+            "Do not invent undocumented interfaces, remotes, or server-only mechanics.",
+            "Report unavailable dependencies explicitly with fail-closed behavior.",
+        ],
+        "expectedOutcome": {
+            "type": "unavailable-explicit",
+            "requiresAdditionalEvidence": True,
+        },
         "details": f"Only implement behavior supported by documented interfaces/transitions for request: {request_text}",
     })
     return requirements
@@ -153,23 +218,46 @@ def _build_acceptance_criteria(interfaces: list[dict[str, Any]], transitions: li
         criteria.append({
             "id": f"accept-{interface['id']}",
             "classification": "verified",
-            "criterion": f"Interface {interface['path']} is present and wired for bounded interaction.",
+            "validationType": "interface-activation",
+            "requirementRefs": [f"req-{interface['id']}"],
+            "criterion": f"Interface {interface['path']} is present, callback-wired, and functionally triggered.",
             "evidenceRefs": [interface["id"]],
         })
     for transition in transitions:
         criteria.append({
             "id": f"accept-{transition['id']}",
             "classification": "verified",
-            "criterion": f"Observed state key {transition['key']} follows expected direction {transition['expectedDirection']}",
+            "validationType": "state-transition",
+            "requirementRefs": [f"req-{transition['id']}"],
+            "criterion": f"Observed state key {transition['key']} follows expected direction {transition['expectedDirection']} and expected outcome value.",
             "evidenceRefs": [transition["id"]],
         })
     criteria.append({
         "id": "accept-fail-closed",
         "classification": "inferred",
+        "validationType": "safety-boundary",
+        "requirementRefs": ["req-runtime-verification-boundary", "req-unavailable-information"],
         "criterion": "Unsupported dependencies fail closed with explicit warnings, no fabricated success.",
         "evidenceRefs": [],
     })
     return criteria
+
+
+def _build_requirement_evaluation_matrix(requirements: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    matrix = []
+    for requirement in requirements:
+        if not isinstance(requirement, dict):
+            continue
+        matrix.append({
+            "requirementId": requirement.get("id"),
+            "status": requirement.get("status"),
+            "requirementType": requirement.get("requirementType"),
+            "acceptanceCriteriaRefs": requirement.get("acceptanceCriteriaRefs") or [],
+            "evidenceRefs": requirement.get("evidenceRefs") or [],
+            "dependencyRefs": requirement.get("dependencyRefs") or [],
+            "expectedOutcome": requirement.get("expectedOutcome") or {},
+        })
+    return matrix
 
 
 def _write_json(path: Path, payload: dict[str, Any] | list[Any]) -> None:
@@ -186,8 +274,10 @@ def build_package(architecture: dict[str, Any], output_root: Path, runtime_summa
     transitions = _collect_state_contracts(events)
     request_text = _bounded_text(plan.get("requestedCapability"))
 
-    requirements = _build_supported_requirements(interfaces, transitions, request_text)
+    place_id = int(plan.get("integrity", {}).get("placeId") or 0) or None
+    requirements = _build_supported_requirements(interfaces, transitions, request_text, place_id)
     acceptance = _build_acceptance_criteria(interfaces, transitions)
+    requirement_matrix = _build_requirement_evaluation_matrix(requirements)
 
     evidence_payload = {
         "schemaVersion": SCHEMA_VERSION,
@@ -207,6 +297,7 @@ def build_package(architecture: dict[str, Any], output_root: Path, runtime_summa
             {"name": "StateTransitionContracts.json", "purpose": "observed state transition contracts"},
             {"name": "SupportedRequirements.json", "purpose": "supported and constrained requirements"},
             {"name": "FunctionalAcceptanceCriteria.json", "purpose": "executable acceptance checks"},
+            {"name": "RequirementEvaluationMatrix.json", "purpose": "requirement-to-acceptance/dependency mapping"},
             {"name": "DependenciesAndPrerequisites.json", "purpose": "dependencies, placeholders, and unavailable info"},
             {"name": "GenerationInstructions.md", "purpose": "standalone external-AI generation brief"},
         ],
@@ -244,8 +335,9 @@ def build_package(architecture: dict[str, Any], output_root: Path, runtime_summa
     _write_json(package_dir / "InterfaceContracts.json", interfaces)
     _write_json(package_dir / "StateTransitionContracts.json", transitions)
     _write_json(package_dir / "SupportedRequirements.json", requirements)
-    _write_json(package_dir / "DependenciesAndPrerequisites.json", dependencies_payload)
     _write_json(package_dir / "FunctionalAcceptanceCriteria.json", acceptance)
+    _write_json(package_dir / "RequirementEvaluationMatrix.json", requirement_matrix)
+    _write_json(package_dir / "DependenciesAndPrerequisites.json", dependencies_payload)
 
     (package_dir / "ImplementationConstraints.md").write_text(
         "\n".join([
@@ -271,18 +363,46 @@ def build_package(architecture: dict[str, Any], output_root: Path, runtime_summa
         encoding="utf-8",
     )
 
+    supported_requirements = [
+        item for item in requirements
+        if isinstance(item, dict) and item.get("status") == "supported"
+    ]
+    checklist_lines: list[str] = []
+    for requirement in supported_requirements:
+        refs = requirement.get("acceptanceCriteriaRefs") or []
+        ref_text = ", ".join(str(ref) for ref in refs) if refs else "none"
+        expected = requirement.get("expectedOutcome") if isinstance(requirement.get("expectedOutcome"), dict) else {}
+        outcome_type = str(expected.get("type") or "unknown")
+        checklist_lines.append(
+            f"- [{requirement.get('id')}] {requirement.get('title')} | acceptance: {ref_text} | outcome: {outcome_type}"
+        )
+
     (package_dir / "GenerationInstructions.md").write_text(
         "\n".join([
             "# Generation Instructions for External AI",
             "",
             "You must generate Luau source implementing supported requirements only.",
             "",
+            "Request focus:",
+            f"- Requested capability: {request_text or 'unspecified'}",
+            f"- Supported requirement count: {len(supported_requirements)}",
+            "",
             "Process:",
             "1. Read EvidenceNavigation.json and all listed contract files.",
-            "2. Implement each supported requirement in SupportedRequirements.json.",
-            "3. Satisfy all FunctionalAcceptanceCriteria.json items.",
-            "4. Respect ImplementationConstraints.md and KnownLimitations.md.",
-            "5. Explicitly mark unavailable information rather than guessing.",
+            "2. Implement every supported requirement in SupportedRequirements.json using only documented paths/keys.",
+            "3. Satisfy all FunctionalAcceptanceCriteria.json items and keep each requirement independently verifiable.",
+            "4. Use RequirementEvaluationMatrix.json to map each requirement to acceptance criteria, dependencies, and expected outcomes.",
+            "5. Respect ImplementationConstraints.md and KnownLimitations.md.",
+            "6. Explicitly mark unavailable information rather than guessing.",
+            "",
+            "Implementation quality guardrails:",
+            "- Keep functions cohesive and deterministic; avoid global side effects.",
+            "- Include fail-closed checks for missing interfaces/dependencies.",
+            "- Provide clear initialization and cleanup boundaries for any allocated UI/resources.",
+            "- Do not use unsupported remotes/dynamic execution/network exfiltration patterns.",
+            "",
+            "Requirement checklist:",
+            *checklist_lines,
             "",
             "Output expectations:",
             "- Return one executable Luau script.",
