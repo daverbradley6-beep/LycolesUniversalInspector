@@ -46,6 +46,25 @@ Target experiences are third-party games that the user does not own and cannot o
   - `tests/test_external_script_evaluation_workflow.py`: warn support, place-id parity/contradiction, traceback line mapping, infrastructure-vs-candidate runtime origin classification, intentional wrong-place fail-closed behavior.
   - `tests/test_controlled_luau_v108.py`: direct warn-log emission and Workspace GetService support.
 
+
+## Session notes — 2026-12-09 synthetic fixture compatibility-contract audit
+
+- Controlled runtime inventory is now the canonical source for synthetic fixture environment contracts:
+  - `tools/controlled_luau_v108.py::runtime_compatibility_inventory()`.
+- Developer-owned fixture package contracts must explicitly mirror runtime inventory via:
+  - `ExecutionEnvironmentRequirements.json.harnessCapabilities`
+  - `ExecutionEnvironmentRequirements.json.harnessUnsupportedPolicy`.
+- New scoped compatibility audit utility:
+  - `python3 tools/synthetic_fixture_compatibility_audit.py --packages-root independent_ai_test_packages/ai_facing_packages --output build/final-readiness/synthetic_fixture_compatibility_audit.json`
+  - Audits only developer-owned synthetic fixtures; non-owned/missing-contract packages are skipped.
+- Evaluator compatibility outputs now include:
+  - `compatibilityAudit` (runtime + static unsupported-operation evidence + root-cause classification),
+  - acceptance criterion measurability status (`passed`/`failed`/`unmeasurable`),
+  - requirement-level `blockedByEnvironment` and measurable completeness metrics,
+  - root-cause-grouped revision package (`revisionRequirements` primary only + `cascadingConsequences`).
+- Fail-closed acceptance is evaluated using dependency-failure stress diagnostics while preserving baseline valid-script acceptance behavior.
+- For unchanged `Simple_Final.lua`, compatibility root cause is now explicitly documented restriction (`ProximityPrompt.IsA`), with interface/state failures classified as cascading/unmeasurable rather than independent implementation defects.
+
 ## Session notes — 2026-12-06 independent evaluator diagnostic correction baseline
 
 - `tools/external_script_evaluation_workflow.py` fabricated-success detection now relies on runtime-emitted success-like output lines, not static source-token scanning.

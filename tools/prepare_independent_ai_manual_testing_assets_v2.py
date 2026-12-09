@@ -436,6 +436,34 @@ def _create_package(package_dir: Path, tier_spec: dict[str, Any]) -> None:
         ],
     }
 
+    runtime_inventory = (
+        EVAL.RUNTIME_COMPATIBILITY_INVENTORY
+        if isinstance(getattr(EVAL, "RUNTIME_COMPATIBILITY_INVENTORY", None), dict)
+        else {}
+    )
+    harness_capabilities = {
+        key: list(value)
+        for key, value in runtime_inventory.items()
+        if key
+        in {
+            "gameGetServiceSupported",
+            "diagnosticGlobalsSupported",
+            "instanceMethodsSupported",
+            "signalMethodsSupported",
+            "readablePropertiesSupported",
+            "writablePropertiesSupported",
+        }
+        and isinstance(value, list)
+    }
+    harness_unsupported_policy = {
+        **(
+            runtime_inventory.get("unsupportedOperationPolicy")
+            if isinstance(runtime_inventory.get("unsupportedOperationPolicy"), dict)
+            else {}
+        ),
+        "knownUnsupportedOperations": list(runtime_inventory.get("knownUnsupportedOperations") or []),
+    }
+
     execution_environment = {
         "schemaVersion": SCHEMA_VERSION,
         "classification": "verified",
@@ -460,11 +488,10 @@ def _create_package(package_dir: Path, tier_spec: dict[str, Any]) -> None:
             "Global _G table writes are read-only in this harness runtime and may error.",
             "Unsupported API members and network/file/process operations are blocked by design.",
             "game:GetService support is bounded in harness and differs from full Studio runtime semantics.",
+            "Any operation not listed in harnessCapabilities is unsupported and blocked by policy.",
         ],
-        "harnessCapabilities": {
-            "gameGetServiceSupported": ["Players", "ReplicatedStorage", "Workspace"],
-            "diagnosticGlobalsSupported": ["print", "warn"],
-        },
+        "harnessCapabilities": harness_capabilities,
+        "harnessUnsupportedPolicy": harness_unsupported_policy,
         "authoritativeStateBoundary": {
             "localObservationOnly": True,
             "serverAuthorityVerified": False,
@@ -673,6 +700,7 @@ def _audit_package(package_dir: Path) -> list[str]:
     ownership = json.loads((package_dir / "StateOwnershipContracts.json").read_text(encoding="utf-8"))
     requirements = json.loads((package_dir / "SupportedRequirements.json").read_text(encoding="utf-8"))
     acceptance = json.loads((package_dir / "FunctionalAcceptanceCriteria.json").read_text(encoding="utf-8"))
+    execution_environment = json.loads((package_dir / "ExecutionEnvironmentRequirements.json").read_text(encoding="utf-8"))
 
     iface_by_id = {item.get("id"): item for item in interfaces if isinstance(item, dict)}
     transition_by_id = {item.get("id"): item for item in transitions if isinstance(item, dict)}
@@ -680,6 +708,59 @@ def _audit_package(package_dir: Path) -> list[str]:
     req_by_id = {item.get("id"): item for item in requirements if isinstance(item, dict)}
 
     issues: list[str] = []
+
+    runtime_inventory = (
+        EVAL.RUNTIME_COMPATIBILITY_INVENTORY
+        if isinstance(getattr(EVAL, "RUNTIME_COMPATIBILITY_INVENTORY", None), dict)
+        else {}
+    )
+    documented_capabilities = (
+        execution_environment.get("harnessCapabilities")
+        if isinstance(execution_environment.get("harnessCapabilities"), dict)
+        else {}
+    )
+    documented_policy = (
+        execution_environment.get("harnessUnsupportedPolicy")
+        if isinstance(execution_environment.get("harnessUnsupportedPolicy"), dict)
+        else {}
+    )
+
+    for key in (
+        "gameGetServiceSupported",
+        "diagnosticGlobalsSupported",
+        "instanceMethodsSupported",
+        "signalMethodsSupported",
+        "readablePropertiesSupported",
+        "writablePropertiesSupported",
+    ):
+        expected = runtime_inventory.get(key)
+        actual = documented_capabilities.get(key)
+        if not isinstance(actual, list):
+            issues.append(f"execution-environment: missing harnessCapabilities.{key}")
+            continue
+        expected_set = {str(item) for item in expected} if isinstance(expected, list) else set()
+        actual_set = {str(item) for item in actual}
+        if expected_set != actual_set:
+            issues.append(f"execution-environment: capability mismatch for {key}")
+
+    runtime_policy = (
+        runtime_inventory.get("unsupportedOperationPolicy")
+        if isinstance(runtime_inventory.get("unsupportedOperationPolicy"), dict)
+        else {}
+    )
+    runtime_known_unsupported = (
+        runtime_inventory.get("knownUnsupportedOperations")
+        if isinstance(runtime_inventory.get("knownUnsupportedOperations"), list)
+        else []
+    )
+    if str(documented_policy.get("default") or "") != str(runtime_policy.get("default") or ""):
+        issues.append("execution-environment: unsupported policy default mismatch")
+    documented_known = documented_policy.get("knownUnsupportedOperations")
+    documented_known_set = {str(item) for item in documented_known} if isinstance(documented_known, list) else set()
+    runtime_known_set = {str(item) for item in runtime_known_unsupported}
+    if documented_known_set != runtime_known_set:
+        issues.append("execution-environment: known unsupported operation list mismatch")
+
 
     for req in requirements:
         if not isinstance(req, dict):

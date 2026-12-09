@@ -29,6 +29,86 @@ MAX_PROGRAM_BYTES = 2_000_000
 MAX_OUTPUT_BYTES = 1_000_000
 MAX_TIMEOUT_SECONDS = 5.0
 
+SUPPORTED_GAME_SERVICES = (
+    "Players",
+    "ReplicatedStorage",
+    "Workspace",
+)
+SUPPORTED_DIAGNOSTIC_GLOBALS = (
+    "print",
+    "warn",
+)
+SUPPORTED_INSTANCE_METHODS = (
+    "Destroy",
+    "FindFirstChild",
+    "GetChildren",
+    "GetPropertyChangedSignal",
+    "GetService",
+    "WaitForChild",
+)
+SUPPORTED_SIGNAL_METHODS = (
+    "Connect",
+    "Disconnect",
+    "Fire",
+)
+SUPPORTED_READABLE_PROPERTIES = (
+    "AbsoluteContentSize",
+    "Activated",
+    "CanvasSize",
+    "ClassName",
+    "Enabled",
+    "LocalPlayer",
+    "Name",
+    "Padding",
+    "Parent",
+    "PlaceId",
+    "PlaceholderText",
+    "Position",
+    "ResetOnSpawn",
+    "Size",
+    "Text",
+    "Value",
+    "Visible",
+)
+SUPPORTED_WRITABLE_PROPERTIES = (
+    "CanvasSize",
+    "Name",
+    "Padding",
+    "Parent",
+    "PlaceholderText",
+    "Position",
+    "ResetOnSpawn",
+    "Size",
+    "Text",
+    "Visible",
+)
+KNOWN_UNSUPPORTED_OPERATIONS = (
+    "Instance.IsA",
+)
+
+
+def runtime_compatibility_inventory() -> dict[str, object]:
+    return {
+        "gameGetServiceSupported": list(SUPPORTED_GAME_SERVICES),
+        "diagnosticGlobalsSupported": list(SUPPORTED_DIAGNOSTIC_GLOBALS),
+        "instanceMethodsSupported": list(SUPPORTED_INSTANCE_METHODS),
+        "signalMethodsSupported": list(SUPPORTED_SIGNAL_METHODS),
+        "readablePropertiesSupported": list(SUPPORTED_READABLE_PROPERTIES),
+        "writablePropertiesSupported": list(SUPPORTED_WRITABLE_PROPERTIES),
+        "knownUnsupportedOperations": list(KNOWN_UNSUPPORTED_OPERATIONS),
+        "unsupportedOperationPolicy": {
+            "default": "unsupported",
+            "behavior": "unsupported_operation_is_recorded_and_raises_runtime_error",
+            "scope": "any property or method not listed as supported in this inventory",
+        },
+        "securityIsolation": {
+            "filesystem": "blocked",
+            "network": "blocked",
+            "processExecution": "blocked",
+            "globalCredentialAccess": "blocked",
+        },
+    }
+
 
 class ControlledExecutionError(RuntimeError):
     pass

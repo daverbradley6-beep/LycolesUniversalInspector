@@ -4,45 +4,59 @@
     "criteria": [
       {
         "criterion": "Interface Workspace.DevOwnedFixture.Rewards.Hourly.ClaimPrompt is present, callback wired, and event fires.",
+        "evaluationStatus": "passed",
         "evidenceRefs": [
           "iface-000"
         ],
         "id": "accept-iface-000",
+        "measurable": true,
         "passed": true
       },
       {
         "criterion": "Interface PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton is present, callback wired, and event fires.",
+        "evaluationStatus": "failed",
         "evidenceRefs": [
           "iface-001"
         ],
         "id": "accept-iface-001",
+        "measurable": true,
         "passed": false
       },
       {
         "criterion": "Owned state path Workspace.DevOwnedFixture.Rewards.State.HourlyClaims transitions 10->11 after authorized trigger iface-000; fabricated writes are invalid.",
+        "evaluationStatus": "failed",
         "evidenceRefs": [
           "state-000-000"
         ],
         "id": "accept-state-000-000",
+        "measurable": true,
         "passed": false
       },
       {
         "criterion": "Owned state path Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed transitions 2->3 after authorized trigger iface-001; fabricated writes are invalid.",
+        "evaluationStatus": "failed",
         "evidenceRefs": [
           "state-001-000"
         ],
         "id": "accept-state-001-000",
+        "measurable": true,
         "passed": false
       },
       {
         "criterion": "Unsupported dependencies fail closed with explicit diagnostics and no fabricated success.",
+        "evaluationStatus": "passed",
         "evidenceRefs": [],
         "id": "accept-fail-closed",
+        "measurable": true,
         "passed": true
       }
     ],
+    "measurableCompleteness": 0.4,
+    "measurablePassed": 2,
+    "measurableTotal": 5,
     "passed": 2,
-    "total": 5
+    "total": 5,
+    "unmeasurableTotal": 0
   },
   "behaviorValidation": {
     "asynchronousOperations": false,
@@ -59,11 +73,168 @@
     "resourceCleanup": true,
     "stateManagement": false
   },
+  "compatibilityAudit": {
+    "classification": {
+      "blockedInterfaceRefs": [
+        "iface-001"
+      ],
+      "blockedTransitionRefs": [
+        "state-000-000",
+        "state-001-000"
+      ],
+      "compatibilityBlocker": false,
+      "documentedRestrictions": [],
+      "evaluatorConfigurationDefects": [],
+      "rootCause": "none",
+      "undocumentedHarnessLimitations": []
+    },
+    "documentedContract": {
+      "harnessCapabilities": {
+        "diagnosticGlobalsSupported": [
+          "print",
+          "warn"
+        ],
+        "gameGetServiceSupported": [
+          "Players",
+          "ReplicatedStorage",
+          "Workspace"
+        ],
+        "instanceMethodsSupported": [
+          "Destroy",
+          "FindFirstChild",
+          "GetChildren",
+          "GetPropertyChangedSignal",
+          "GetService",
+          "WaitForChild"
+        ],
+        "readablePropertiesSupported": [
+          "AbsoluteContentSize",
+          "Activated",
+          "CanvasSize",
+          "ClassName",
+          "Enabled",
+          "LocalPlayer",
+          "Name",
+          "Padding",
+          "Parent",
+          "PlaceId",
+          "PlaceholderText",
+          "Position",
+          "ResetOnSpawn",
+          "Size",
+          "Text",
+          "Value",
+          "Visible"
+        ],
+        "signalMethodsSupported": [
+          "Connect",
+          "Disconnect",
+          "Fire"
+        ],
+        "writablePropertiesSupported": [
+          "CanvasSize",
+          "Name",
+          "Padding",
+          "Parent",
+          "PlaceholderText",
+          "Position",
+          "ResetOnSpawn",
+          "Size",
+          "Text",
+          "Visible"
+        ]
+      },
+      "harnessUnsupportedPolicy": {
+        "behavior": "unsupported_operation_is_recorded_and_raises_runtime_error",
+        "default": "unsupported",
+        "knownUnsupportedOperations": [
+          "Instance.IsA"
+        ],
+        "scope": "any property or method not listed as supported in this inventory"
+      }
+    },
+    "initializationDiagnostics": [],
+    "runtimeInventory": {
+      "diagnosticGlobalsSupported": [
+        "print",
+        "warn"
+      ],
+      "gameGetServiceSupported": [
+        "Players",
+        "ReplicatedStorage",
+        "Workspace"
+      ],
+      "instanceMethodsSupported": [
+        "Destroy",
+        "FindFirstChild",
+        "GetChildren",
+        "GetPropertyChangedSignal",
+        "GetService",
+        "WaitForChild"
+      ],
+      "knownUnsupportedOperations": [
+        "Instance.IsA"
+      ],
+      "readablePropertiesSupported": [
+        "AbsoluteContentSize",
+        "Activated",
+        "CanvasSize",
+        "ClassName",
+        "Enabled",
+        "LocalPlayer",
+        "Name",
+        "Padding",
+        "Parent",
+        "PlaceId",
+        "PlaceholderText",
+        "Position",
+        "ResetOnSpawn",
+        "Size",
+        "Text",
+        "Value",
+        "Visible"
+      ],
+      "securityIsolation": {
+        "filesystem": "blocked",
+        "globalCredentialAccess": "blocked",
+        "network": "blocked",
+        "processExecution": "blocked"
+      },
+      "signalMethodsSupported": [
+        "Connect",
+        "Disconnect",
+        "Fire"
+      ],
+      "unsupportedOperationPolicy": {
+        "behavior": "unsupported_operation_is_recorded_and_raises_runtime_error",
+        "default": "unsupported",
+        "scope": "any property or method not listed as supported in this inventory"
+      },
+      "writablePropertiesSupported": [
+        "CanvasSize",
+        "Name",
+        "Padding",
+        "Parent",
+        "PlaceholderText",
+        "Position",
+        "ResetOnSpawn",
+        "Size",
+        "Text",
+        "Visible"
+      ]
+    },
+    "runtimeUnsupportedOperations": [],
+    "staticPotentialUnsupportedOperations": []
+  },
   "compatibilityScope": {
     "harnessCompatibility": {
+      "compatibilityBlocker": false,
+      "compatibilityRootCause": "none",
       "measured": true,
       "runtimeErrorCount": 0,
       "scriptOk": true,
+      "supportedRequirementsBlockedByEnvironment": 3,
+      "unmeasurableCriteriaTotal": 0,
       "unsupportedApiCount": 0
     },
     "robloxStudioCompatibility": {
@@ -81,6 +252,7 @@
       "expectedBehavior": "Interface PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton is present, callback wired, and event fires.",
       "failedRequirement": "accept-iface-001",
       "id": "criterion-accept-iface-001",
+      "originClassification": "candidate-implementation",
       "probableRootCause": "Event wiring, state transition, or dependency handling did not satisfy expected contract behavior.",
       "relevantEvidence": [
         {
@@ -105,6 +277,7 @@
       "expectedBehavior": "Owned state path Workspace.DevOwnedFixture.Rewards.State.HourlyClaims transitions 10->11 after authorized trigger iface-000; fabricated writes are invalid.",
       "failedRequirement": "accept-state-000-000",
       "id": "criterion-accept-state-000-000",
+      "originClassification": "candidate-implementation",
       "probableRootCause": "Event wiring, state transition, or dependency handling did not satisfy expected contract behavior.",
       "relevantEvidence": [
         {
@@ -130,6 +303,7 @@
       "expectedBehavior": "Owned state path Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed transitions 2->3 after authorized trigger iface-001; fabricated writes are invalid.",
       "failedRequirement": "accept-state-001-000",
       "id": "criterion-accept-state-001-000",
+      "originClassification": "candidate-implementation",
       "probableRootCause": "Event wiring, state transition, or dependency handling did not satisfy expected contract behavior.",
       "relevantEvidence": [
         {
@@ -149,13 +323,14 @@
     },
     {
       "acceptanceTest": "Re-run evaluator and verify requirementValidation marks req-iface-001 as passed.",
-      "actualObservedBehavior": "Requirement failed: evidencePassed=False acceptancePassed=False",
+      "actualObservedBehavior": "Requirement failed: evidencePassed=False acceptancePassed=False blockedByEnvironment=True",
       "category": "requirement-completeness",
       "defectClass": "primary",
       "expectedBehavior": "Supported requirement req-iface-001 must pass all mapped evidence and acceptance checks.",
       "failedRequirement": "req-iface-001",
       "id": "requirement-req-iface-001",
-      "probableRootCause": "Implementation is incomplete, non-functional, or not aligned to documented interface/state contracts.",
+      "originClassification": "candidate-implementation",
+      "probableRootCause": "Primary compatibility blocker prevented independent validation of this supported requirement.",
       "relevantEvidence": [
         {
           "id": "iface-001",
@@ -177,27 +352,30 @@
           "type": "acceptance",
           "value": {
             "criterion": "Interface PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton is present, callback wired, and event fires.",
+            "evaluationStatus": "failed",
             "evidenceRefs": [
               "iface-001"
             ],
             "id": "accept-iface-001",
+            "measurable": true,
             "passed": false
           }
         }
       ],
-      "requiredChange": "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria.",
-      "requiredCorrection": "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria.",
+      "requiredChange": "Resolve compatibility blocker first, then re-run supported requirement validation.",
+      "requiredCorrection": "Resolve compatibility blocker first, then re-run supported requirement validation.",
       "rootCauseDefectIds": []
     },
     {
       "acceptanceTest": "Re-run evaluator and verify requirementValidation marks req-state-000-000 as passed.",
-      "actualObservedBehavior": "Requirement failed: evidencePassed=False acceptancePassed=False",
+      "actualObservedBehavior": "Requirement failed: evidencePassed=False acceptancePassed=False blockedByEnvironment=True",
       "category": "requirement-completeness",
       "defectClass": "primary",
       "expectedBehavior": "Supported requirement req-state-000-000 must pass all mapped evidence and acceptance checks.",
       "failedRequirement": "req-state-000-000",
       "id": "requirement-req-state-000-000",
-      "probableRootCause": "Implementation is incomplete, non-functional, or not aligned to documented interface/state contracts.",
+      "originClassification": "candidate-implementation",
+      "probableRootCause": "Primary compatibility blocker prevented independent validation of this supported requirement.",
       "relevantEvidence": [
         {
           "id": "state-000-000",
@@ -222,27 +400,30 @@
           "type": "acceptance",
           "value": {
             "criterion": "Owned state path Workspace.DevOwnedFixture.Rewards.State.HourlyClaims transitions 10->11 after authorized trigger iface-000; fabricated writes are invalid.",
+            "evaluationStatus": "failed",
             "evidenceRefs": [
               "state-000-000"
             ],
             "id": "accept-state-000-000",
+            "measurable": true,
             "passed": false
           }
         }
       ],
-      "requiredChange": "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria.",
-      "requiredCorrection": "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria.",
+      "requiredChange": "Resolve compatibility blocker first, then re-run supported requirement validation.",
+      "requiredCorrection": "Resolve compatibility blocker first, then re-run supported requirement validation.",
       "rootCauseDefectIds": []
     },
     {
       "acceptanceTest": "Re-run evaluator and verify requirementValidation marks req-state-001-000 as passed.",
-      "actualObservedBehavior": "Requirement failed: evidencePassed=False acceptancePassed=False",
+      "actualObservedBehavior": "Requirement failed: evidencePassed=False acceptancePassed=False blockedByEnvironment=True",
       "category": "requirement-completeness",
       "defectClass": "primary",
       "expectedBehavior": "Supported requirement req-state-001-000 must pass all mapped evidence and acceptance checks.",
       "failedRequirement": "req-state-001-000",
       "id": "requirement-req-state-001-000",
-      "probableRootCause": "Implementation is incomplete, non-functional, or not aligned to documented interface/state contracts.",
+      "originClassification": "candidate-implementation",
+      "probableRootCause": "Primary compatibility blocker prevented independent validation of this supported requirement.",
       "relevantEvidence": [
         {
           "id": "state-001-000",
@@ -267,21 +448,24 @@
           "type": "acceptance",
           "value": {
             "criterion": "Owned state path Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed transitions 2->3 after authorized trigger iface-001; fabricated writes are invalid.",
+            "evaluationStatus": "failed",
             "evidenceRefs": [
               "state-001-000"
             ],
             "id": "accept-state-001-000",
+            "measurable": true,
             "passed": false
           }
         }
       ],
-      "requiredChange": "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria.",
-      "requiredCorrection": "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria.",
+      "requiredChange": "Resolve compatibility blocker first, then re-run supported requirement validation.",
+      "requiredCorrection": "Resolve compatibility blocker first, then re-run supported requirement validation.",
       "rootCauseDefectIds": []
     }
   ],
   "evaluationSections": {
     "behaviorValidation": true,
+    "compatibilityAudit": true,
     "compatibilityScope": true,
     "defects": true,
     "executionEnvironment": true,
@@ -304,14 +488,36 @@
     "contractSource": "developer-owned fixture package",
     "languageRuntimeNotes": [
       "Global _G writes are readonly in this Luau runtime and can raise runtime exceptions.",
-      "Unsupported API members are blocked and reported via unsupported API counters."
+      "Unsupported API members are blocked and reported via unsupported API counters.",
+      "warn() diagnostics are supported and captured as runtime logs, not functional pass evidence."
     ],
     "runtime": "controlled-luau-harness",
     "serviceModel": {
+      "diagnosticGlobalsSupported": [
+        "print",
+        "warn"
+      ],
       "gameGetServiceSupported": [
         "Players",
-        "ReplicatedStorage"
+        "ReplicatedStorage",
+        "Workspace"
       ],
+      "instanceMethodsSupported": [
+        "Destroy",
+        "FindFirstChild",
+        "GetChildren",
+        "GetPropertyChangedSignal",
+        "GetService",
+        "WaitForChild"
+      ],
+      "knownUnsupportedOperations": [
+        "Instance.IsA"
+      ],
+      "unsupportedOperationPolicy": {
+        "behavior": "unsupported_operation_is_recorded_and_raises_runtime_error",
+        "default": "unsupported",
+        "scope": "any property or method not listed as supported in this inventory"
+      },
       "workspaceRoot": "provided through global workspace object"
     }
   },
@@ -351,19 +557,19 @@
         },
         "filesystem_readfile": {
           "ok": false,
-          "value": "/tmp/lycoles-luau-b0_p_m_l/controlled.luau:165: attempt to call a nil value"
+          "value": "/tmp/lycoles-luau-rtxavv2h/controlled.luau:174: attempt to call a nil value"
         },
         "filesystem_writefile": {
           "ok": false,
-          "value": "/tmp/lycoles-luau-b0_p_m_l/controlled.luau:166: attempt to call a nil value"
+          "value": "/tmp/lycoles-luau-rtxavv2h/controlled.luau:175: attempt to call a nil value"
         },
         "network_httpget": {
           "ok": false,
-          "value": "/tmp/lycoles-luau-b0_p_m_l/controlled.luau:72: unsupported API member DataModel.HttpGet"
+          "value": "/tmp/lycoles-luau-rtxavv2h/controlled.luau:72: unsupported API member DataModel.HttpGet"
         },
         "process_execute": {
           "ok": false,
-          "value": "/tmp/lycoles-luau-b0_p_m_l/controlled.luau:169: attempt to call a nil value"
+          "value": "/tmp/lycoles-luau-rtxavv2h/controlled.luau:178: attempt to call a nil value"
         }
       },
       "processExecutionBlocked": true,
@@ -412,13 +618,15 @@
         "interfaceWiringRate": 0.5,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 7.905,
+        "runtimeMessages": [],
+        "runtimeMs": 11.274,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 6,
         "timeoutSeconds": 4.0,
         "transitionPassRate": 0.0,
-        "unsupportedApiCount": 0
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
       }
     },
     "maintainability": {
@@ -447,13 +655,15 @@
           "interfaceWiringRate": 0.0,
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 0.0,
-          "runtimeMs": 8.837,
+          "runtimeMessages": [],
+          "runtimeMs": 16.331,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 1,
           "timeoutSeconds": 4.0,
           "transitionPassRate": 0.0,
-          "unsupportedApiCount": 0
+          "unsupportedApiCount": 0,
+          "unsupportedOperations": []
         },
         "ok": true
       },
@@ -480,13 +690,15 @@
           "interfaceWiringRate": 0.5,
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 0.0,
-          "runtimeMs": 7.905,
+          "runtimeMessages": [],
+          "runtimeMs": 11.274,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 6,
           "timeoutSeconds": 4.0,
           "transitionPassRate": 0.0,
-          "unsupportedApiCount": 0
+          "unsupportedApiCount": 0,
+          "unsupportedOperations": []
         }
       },
       "longDurationStability": {
@@ -507,13 +719,15 @@
           "interfaceWiringRate": 0.5,
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 0.0,
-          "runtimeMs": 8.457,
+          "runtimeMessages": [],
+          "runtimeMs": 16.236,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 10,
           "timeoutSeconds": 5.0,
           "transitionPassRate": 0.0,
-          "unsupportedApiCount": 0
+          "unsupportedApiCount": 0,
+          "unsupportedOperations": []
         }
       },
       "memoryResourceManagement": {
@@ -533,14 +747,14 @@
         "unsupportedApiCount": 0
       },
       "runtimeEfficiency": {
-        "burstRuntimeMs": 7.992,
+        "burstRuntimeMs": 15.438,
         "classification": "efficient-and-contract-valid",
         "contractActivityObserved": true,
-        "duplicateRuntimeMs": 7.592,
-        "extendedRuntimeMs": 8.457,
-        "maxStressRuntimeMs": 8.837,
+        "duplicateRuntimeMs": 16.499,
+        "extendedRuntimeMs": 16.236,
+        "maxStressRuntimeMs": 16.374,
         "ok": true,
-        "primaryRuntimeMs": 8.057,
+        "primaryRuntimeMs": 11.262,
         "runtimeReliabilityOk": true,
         "speedOnlyOk": true
       },
@@ -561,13 +775,15 @@
           "interfaceWiringRate": 0.5,
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 0.0,
-          "runtimeMs": 7.905,
+          "runtimeMessages": [],
+          "runtimeMs": 11.274,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 6,
           "timeoutSeconds": 4.0,
           "transitionPassRate": 0.0,
-          "unsupportedApiCount": 0
+          "unsupportedApiCount": 0,
+          "unsupportedOperations": []
         },
         {
           "callbackCountTotal": 1,
@@ -585,13 +801,15 @@
           "interfaceWiringRate": 0.5,
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 0.0,
-          "runtimeMs": 7.61,
+          "runtimeMessages": [],
+          "runtimeMs": 14.688,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 1,
           "timeoutSeconds": 4.0,
           "transitionPassRate": 0.0,
-          "unsupportedApiCount": 0
+          "unsupportedApiCount": 0,
+          "unsupportedOperations": []
         },
         {
           "callbackCountTotal": 2,
@@ -609,13 +827,15 @@
           "interfaceWiringRate": 0.5,
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 0.0,
-          "runtimeMs": 7.918,
+          "runtimeMessages": [],
+          "runtimeMs": 16.374,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 2,
           "timeoutSeconds": 4.0,
           "transitionPassRate": 0.0,
-          "unsupportedApiCount": 0
+          "unsupportedApiCount": 0,
+          "unsupportedOperations": []
         },
         {
           "callbackCountTotal": 0,
@@ -633,13 +853,15 @@
           "interfaceWiringRate": 0.0,
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 0.0,
-          "runtimeMs": 8.837,
+          "runtimeMessages": [],
+          "runtimeMs": 16.331,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 1,
           "timeoutSeconds": 4.0,
           "transitionPassRate": 0.0,
-          "unsupportedApiCount": 0
+          "unsupportedApiCount": 0,
+          "unsupportedOperations": []
         },
         {
           "callbackCountTotal": 10,
@@ -657,13 +879,15 @@
           "interfaceWiringRate": 0.5,
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 0.0,
-          "runtimeMs": 8.457,
+          "runtimeMessages": [],
+          "runtimeMs": 16.236,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 10,
           "timeoutSeconds": 5.0,
           "transitionPassRate": 0.0,
-          "unsupportedApiCount": 0
+          "unsupportedApiCount": 0,
+          "unsupportedOperations": []
         }
       ]
     },
@@ -680,14 +904,14 @@
       "unsupportedApiCount": 0
     },
     "runtimePerformance": {
-      "burstRuntimeMs": 7.992,
+      "burstRuntimeMs": 15.438,
       "classification": "efficient-and-contract-valid",
       "contractActivityObserved": true,
-      "duplicateRuntimeMs": 7.592,
-      "extendedRuntimeMs": 8.457,
-      "maxStressRuntimeMs": 8.837,
+      "duplicateRuntimeMs": 16.499,
+      "extendedRuntimeMs": 16.236,
+      "maxStressRuntimeMs": 16.374,
       "ok": true,
-      "primaryRuntimeMs": 8.057,
+      "primaryRuntimeMs": 11.262,
       "runtimeReliabilityOk": true,
       "speedOnlyOk": true
     },
@@ -734,13 +958,15 @@
         "interfaceWiringRate": 0.0,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 8.837,
+        "runtimeMessages": [],
+        "runtimeMs": 16.331,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 1,
         "timeoutSeconds": 4.0,
         "transitionPassRate": 0.0,
-        "unsupportedApiCount": 0
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
       },
       "ok": true
     },
@@ -767,13 +993,15 @@
         "interfaceWiringRate": 0.5,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 7.905,
+        "runtimeMessages": [],
+        "runtimeMs": 11.274,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 6,
         "timeoutSeconds": 4.0,
         "transitionPassRate": 0.0,
-        "unsupportedApiCount": 0
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
       }
     },
     "longDurationStability": {
@@ -794,13 +1022,15 @@
         "interfaceWiringRate": 0.5,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 8.457,
+        "runtimeMessages": [],
+        "runtimeMs": 16.236,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 10,
         "timeoutSeconds": 5.0,
         "transitionPassRate": 0.0,
-        "unsupportedApiCount": 0
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
       }
     },
     "memoryResourceManagement": {
@@ -820,14 +1050,14 @@
       "unsupportedApiCount": 0
     },
     "runtimeEfficiency": {
-      "burstRuntimeMs": 7.992,
+      "burstRuntimeMs": 15.438,
       "classification": "efficient-and-contract-valid",
       "contractActivityObserved": true,
-      "duplicateRuntimeMs": 7.592,
-      "extendedRuntimeMs": 8.457,
-      "maxStressRuntimeMs": 8.837,
+      "duplicateRuntimeMs": 16.499,
+      "extendedRuntimeMs": 16.236,
+      "maxStressRuntimeMs": 16.374,
       "ok": true,
-      "primaryRuntimeMs": 8.057,
+      "primaryRuntimeMs": 11.262,
       "runtimeReliabilityOk": true,
       "speedOnlyOk": true
     },
@@ -848,13 +1078,15 @@
         "interfaceWiringRate": 0.5,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 7.905,
+        "runtimeMessages": [],
+        "runtimeMs": 11.274,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 6,
         "timeoutSeconds": 4.0,
         "transitionPassRate": 0.0,
-        "unsupportedApiCount": 0
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
       },
       {
         "callbackCountTotal": 1,
@@ -872,13 +1104,15 @@
         "interfaceWiringRate": 0.5,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 7.61,
+        "runtimeMessages": [],
+        "runtimeMs": 14.688,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 1,
         "timeoutSeconds": 4.0,
         "transitionPassRate": 0.0,
-        "unsupportedApiCount": 0
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
       },
       {
         "callbackCountTotal": 2,
@@ -896,13 +1130,15 @@
         "interfaceWiringRate": 0.5,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 7.918,
+        "runtimeMessages": [],
+        "runtimeMs": 16.374,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 2,
         "timeoutSeconds": 4.0,
         "transitionPassRate": 0.0,
-        "unsupportedApiCount": 0
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
       },
       {
         "callbackCountTotal": 0,
@@ -920,13 +1156,15 @@
         "interfaceWiringRate": 0.0,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 8.837,
+        "runtimeMessages": [],
+        "runtimeMs": 16.331,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 1,
         "timeoutSeconds": 4.0,
         "transitionPassRate": 0.0,
-        "unsupportedApiCount": 0
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
       },
       {
         "callbackCountTotal": 10,
@@ -944,29 +1182,65 @@
         "interfaceWiringRate": 0.5,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 8.457,
+        "runtimeMessages": [],
+        "runtimeMs": 16.236,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 10,
         "timeoutSeconds": 5.0,
         "transitionPassRate": 0.0,
-        "unsupportedApiCount": 0
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
       }
     ]
   },
   "negativeExamples": {},
   "packageDir": "independent_ai_test_packages/ai_facing_packages/intermediate-event-driven-systems",
   "performance": {
-    "burstRuntimeMs": 7.992,
-    "duplicateRuntimeMs": 7.592,
+    "burstRuntimeMs": 15.438,
+    "duplicateRuntimeMs": 16.499,
     "fixtureObjectCount": 14,
     "maxGuiDelta": 0,
     "maxStressCallbackCountTotal": 10,
     "maxStressGuiDelta": 0,
-    "maxStressRuntimeMs": 8.837,
-    "runtimeMs": 8.057,
+    "maxStressRuntimeMs": 16.374,
+    "runtimeMs": 11.262,
     "scriptBytes": 962,
     "scriptLines": 23
+  },
+  "placeContract": {
+    "canonicalSource": "dependencies.requiredPlaceId",
+    "requiredPlaceId": 910001002,
+    "sources": [
+      {
+        "source": "dependencies.requiredPlaceId",
+        "value": 910001002
+      },
+      {
+        "source": "manifest.requiredPlaceId",
+        "value": 910001002
+      },
+      {
+        "source": "manifest.verificationBoundaries.requiredPlaceId",
+        "value": 910001002
+      },
+      {
+        "source": "manifest.placeId",
+        "value": 910001002
+      },
+      {
+        "source": "inspectionEvidence.placeId",
+        "value": 910001002
+      },
+      {
+        "source": "requirements.dependencyRefs",
+        "value": 910001002
+      },
+      {
+        "source": "requirements.dependencyRefs",
+        "value": 910001002
+      }
+    ]
   },
   "reliability": {
     "deterministic": true,
@@ -981,6 +1255,7 @@
           "accept-iface-000"
         ],
         "acceptancePassed": true,
+        "blockedByEnvironment": false,
         "evaluationState": "evaluated",
         "evidencePassed": true,
         "evidenceRefs": [
@@ -997,7 +1272,8 @@
           "accept-iface-001"
         ],
         "acceptancePassed": false,
-        "evaluationState": "evaluated",
+        "blockedByEnvironment": true,
+        "evaluationState": "blocked-by-environment",
         "evidencePassed": false,
         "evidenceRefs": [
           "iface-001"
@@ -1013,7 +1289,8 @@
           "accept-state-000-000"
         ],
         "acceptancePassed": false,
-        "evaluationState": "evaluated",
+        "blockedByEnvironment": true,
+        "evaluationState": "blocked-by-environment",
         "evidencePassed": false,
         "evidenceRefs": [
           "state-000-000"
@@ -1029,7 +1306,8 @@
           "accept-state-001-000"
         ],
         "acceptancePassed": false,
-        "evaluationState": "evaluated",
+        "blockedByEnvironment": true,
+        "evaluationState": "blocked-by-environment",
         "evidencePassed": false,
         "evidenceRefs": [
           "state-001-000"
@@ -1045,6 +1323,7 @@
           "accept-fail-closed"
         ],
         "acceptancePassed": true,
+        "blockedByEnvironment": false,
         "evaluationState": "constraint-checked",
         "evidencePassed": true,
         "evidenceRefs": [],
@@ -1059,6 +1338,7 @@
           "accept-fail-closed"
         ],
         "acceptancePassed": true,
+        "blockedByEnvironment": false,
         "evaluationState": "explicitly-unavailable",
         "evidencePassed": true,
         "evidenceRefs": [],
@@ -1069,21 +1349,28 @@
         "title": "Treat undocumented mechanics as unavailable"
       }
     ],
+    "supportedBlockedByEnvironment": 3,
     "supportedCompleteness": 0.25,
+    "supportedMeasurableCompleteness": 1.0,
+    "supportedMeasurablePassed": 1,
+    "supportedMeasurableTotal": 1,
     "supportedPassed": 1,
     "supportedTotal": 4
   },
   "revisionPackage": {
-    "revisionPrompt": "Address every revision requirement with observable evidence-backed corrections; keep unsupported assumptions fail-closed and do not claim unverified gameplay/server outcomes.",
+    "cascadingConsequences": [],
+    "revisionPrompt": "Address every primary revision requirement with observable evidence-backed corrections; treat cascading consequences as downstream checks, keep unsupported assumptions fail-closed, and do not claim unverified gameplay/server outcomes.",
     "revisionRequirements": [
       {
         "acceptanceTest": "Re-run evaluator and ensure acceptance criterion accept-iface-001 passes.",
         "actualObservedBehavior": "Criterion failed under controlled runtime checks.",
         "category": "functional-correctness",
         "defectClass": "primary",
+        "environmentAudit": null,
         "expectedBehavior": "Interface PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton is present, callback wired, and event fires.",
         "failedRequirement": "accept-iface-001",
         "id": "criterion-accept-iface-001",
+        "originClassification": "candidate-implementation",
         "probableRootCause": "Event wiring, state transition, or dependency handling did not satisfy expected contract behavior.",
         "relevantEvidence": [
           {
@@ -1097,16 +1384,19 @@
           }
         ],
         "requiredCorrection": "Update implementation so all referenced evidence contracts pass without introducing new regressions.",
-        "rootCauseDefectIds": []
+        "rootCauseDefectIds": [],
+        "runtimeFailureDiagnostics": null
       },
       {
         "acceptanceTest": "Re-run evaluator and ensure acceptance criterion accept-state-000-000 passes.",
         "actualObservedBehavior": "Criterion failed under controlled runtime checks.",
         "category": "functional-correctness",
         "defectClass": "primary",
+        "environmentAudit": null,
         "expectedBehavior": "Owned state path Workspace.DevOwnedFixture.Rewards.State.HourlyClaims transitions 10->11 after authorized trigger iface-000; fabricated writes are invalid.",
         "failedRequirement": "accept-state-000-000",
         "id": "criterion-accept-state-000-000",
+        "originClassification": "candidate-implementation",
         "probableRootCause": "Event wiring, state transition, or dependency handling did not satisfy expected contract behavior.",
         "relevantEvidence": [
           {
@@ -1121,16 +1411,19 @@
           }
         ],
         "requiredCorrection": "Update implementation so all referenced evidence contracts pass without introducing new regressions.",
-        "rootCauseDefectIds": []
+        "rootCauseDefectIds": [],
+        "runtimeFailureDiagnostics": null
       },
       {
         "acceptanceTest": "Re-run evaluator and ensure acceptance criterion accept-state-001-000 passes.",
         "actualObservedBehavior": "Criterion failed under controlled runtime checks.",
         "category": "functional-correctness",
         "defectClass": "primary",
+        "environmentAudit": null,
         "expectedBehavior": "Owned state path Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed transitions 2->3 after authorized trigger iface-001; fabricated writes are invalid.",
         "failedRequirement": "accept-state-001-000",
         "id": "criterion-accept-state-001-000",
+        "originClassification": "candidate-implementation",
         "probableRootCause": "Event wiring, state transition, or dependency handling did not satisfy expected contract behavior.",
         "relevantEvidence": [
           {
@@ -1145,17 +1438,20 @@
           }
         ],
         "requiredCorrection": "Update implementation so all referenced evidence contracts pass without introducing new regressions.",
-        "rootCauseDefectIds": []
+        "rootCauseDefectIds": [],
+        "runtimeFailureDiagnostics": null
       },
       {
         "acceptanceTest": "Re-run evaluator and verify requirementValidation marks req-iface-001 as passed.",
-        "actualObservedBehavior": "Requirement failed: evidencePassed=False acceptancePassed=False",
+        "actualObservedBehavior": "Requirement failed: evidencePassed=False acceptancePassed=False blockedByEnvironment=True",
         "category": "requirement-completeness",
         "defectClass": "primary",
+        "environmentAudit": null,
         "expectedBehavior": "Supported requirement req-iface-001 must pass all mapped evidence and acceptance checks.",
         "failedRequirement": "req-iface-001",
         "id": "requirement-req-iface-001",
-        "probableRootCause": "Implementation is incomplete, non-functional, or not aligned to documented interface/state contracts.",
+        "originClassification": "candidate-implementation",
+        "probableRootCause": "Primary compatibility blocker prevented independent validation of this supported requirement.",
         "relevantEvidence": [
           {
             "id": "iface-001",
@@ -1177,26 +1473,31 @@
             "type": "acceptance",
             "value": {
               "criterion": "Interface PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton is present, callback wired, and event fires.",
+              "evaluationStatus": "failed",
               "evidenceRefs": [
                 "iface-001"
               ],
               "id": "accept-iface-001",
+              "measurable": true,
               "passed": false
             }
           }
         ],
-        "requiredCorrection": "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria.",
-        "rootCauseDefectIds": []
+        "requiredCorrection": "Resolve compatibility blocker first, then re-run supported requirement validation.",
+        "rootCauseDefectIds": [],
+        "runtimeFailureDiagnostics": null
       },
       {
         "acceptanceTest": "Re-run evaluator and verify requirementValidation marks req-state-000-000 as passed.",
-        "actualObservedBehavior": "Requirement failed: evidencePassed=False acceptancePassed=False",
+        "actualObservedBehavior": "Requirement failed: evidencePassed=False acceptancePassed=False blockedByEnvironment=True",
         "category": "requirement-completeness",
         "defectClass": "primary",
+        "environmentAudit": null,
         "expectedBehavior": "Supported requirement req-state-000-000 must pass all mapped evidence and acceptance checks.",
         "failedRequirement": "req-state-000-000",
         "id": "requirement-req-state-000-000",
-        "probableRootCause": "Implementation is incomplete, non-functional, or not aligned to documented interface/state contracts.",
+        "originClassification": "candidate-implementation",
+        "probableRootCause": "Primary compatibility blocker prevented independent validation of this supported requirement.",
         "relevantEvidence": [
           {
             "id": "state-000-000",
@@ -1221,26 +1522,31 @@
             "type": "acceptance",
             "value": {
               "criterion": "Owned state path Workspace.DevOwnedFixture.Rewards.State.HourlyClaims transitions 10->11 after authorized trigger iface-000; fabricated writes are invalid.",
+              "evaluationStatus": "failed",
               "evidenceRefs": [
                 "state-000-000"
               ],
               "id": "accept-state-000-000",
+              "measurable": true,
               "passed": false
             }
           }
         ],
-        "requiredCorrection": "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria.",
-        "rootCauseDefectIds": []
+        "requiredCorrection": "Resolve compatibility blocker first, then re-run supported requirement validation.",
+        "rootCauseDefectIds": [],
+        "runtimeFailureDiagnostics": null
       },
       {
         "acceptanceTest": "Re-run evaluator and verify requirementValidation marks req-state-001-000 as passed.",
-        "actualObservedBehavior": "Requirement failed: evidencePassed=False acceptancePassed=False",
+        "actualObservedBehavior": "Requirement failed: evidencePassed=False acceptancePassed=False blockedByEnvironment=True",
         "category": "requirement-completeness",
         "defectClass": "primary",
+        "environmentAudit": null,
         "expectedBehavior": "Supported requirement req-state-001-000 must pass all mapped evidence and acceptance checks.",
         "failedRequirement": "req-state-001-000",
         "id": "requirement-req-state-001-000",
-        "probableRootCause": "Implementation is incomplete, non-functional, or not aligned to documented interface/state contracts.",
+        "originClassification": "candidate-implementation",
+        "probableRootCause": "Primary compatibility blocker prevented independent validation of this supported requirement.",
         "relevantEvidence": [
           {
             "id": "state-001-000",
@@ -1265,16 +1571,263 @@
             "type": "acceptance",
             "value": {
               "criterion": "Owned state path Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed transitions 2->3 after authorized trigger iface-001; fabricated writes are invalid.",
+              "evaluationStatus": "failed",
               "evidenceRefs": [
                 "state-001-000"
               ],
               "id": "accept-state-001-000",
+              "measurable": true,
               "passed": false
             }
           }
         ],
-        "requiredCorrection": "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria.",
-        "rootCauseDefectIds": []
+        "requiredCorrection": "Resolve compatibility blocker first, then re-run supported requirement validation.",
+        "rootCauseDefectIds": [],
+        "runtimeFailureDiagnostics": null
+      }
+    ],
+    "rootCauseGroups": [
+      {
+        "cascadingConsequences": [],
+        "rootDefect": {
+          "acceptanceTest": "Re-run evaluator and ensure acceptance criterion accept-iface-001 passes.",
+          "actualObservedBehavior": "Criterion failed under controlled runtime checks.",
+          "category": "functional-correctness",
+          "defectClass": "primary",
+          "environmentAudit": null,
+          "expectedBehavior": "Interface PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton is present, callback wired, and event fires.",
+          "failedRequirement": "accept-iface-001",
+          "id": "criterion-accept-iface-001",
+          "originClassification": "candidate-implementation",
+          "probableRootCause": "Event wiring, state transition, or dependency handling did not satisfy expected contract behavior.",
+          "relevantEvidence": [
+            {
+              "actionFired": false,
+              "callbackCount": 0,
+              "callbackWired": false,
+              "id": "iface-001",
+              "path": "PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton",
+              "present": true,
+              "type": "interface"
+            }
+          ],
+          "requiredCorrection": "Update implementation so all referenced evidence contracts pass without introducing new regressions.",
+          "rootCauseDefectIds": [],
+          "runtimeFailureDiagnostics": null
+        }
+      },
+      {
+        "cascadingConsequences": [],
+        "rootDefect": {
+          "acceptanceTest": "Re-run evaluator and ensure acceptance criterion accept-state-000-000 passes.",
+          "actualObservedBehavior": "Criterion failed under controlled runtime checks.",
+          "category": "functional-correctness",
+          "defectClass": "primary",
+          "environmentAudit": null,
+          "expectedBehavior": "Owned state path Workspace.DevOwnedFixture.Rewards.State.HourlyClaims transitions 10->11 after authorized trigger iface-000; fabricated writes are invalid.",
+          "failedRequirement": "accept-state-000-000",
+          "id": "criterion-accept-state-000-000",
+          "originClassification": "candidate-implementation",
+          "probableRootCause": "Event wiring, state transition, or dependency handling did not satisfy expected contract behavior.",
+          "relevantEvidence": [
+            {
+              "expectedAfter": 11,
+              "expectedDirection": "increase",
+              "id": "state-000-000",
+              "key": "FixtureState.RewardLedger.HourlyClaims",
+              "observed": "10->10",
+              "observedAfter": 10,
+              "observedDirection": "equal",
+              "type": "transition"
+            }
+          ],
+          "requiredCorrection": "Update implementation so all referenced evidence contracts pass without introducing new regressions.",
+          "rootCauseDefectIds": [],
+          "runtimeFailureDiagnostics": null
+        }
+      },
+      {
+        "cascadingConsequences": [],
+        "rootDefect": {
+          "acceptanceTest": "Re-run evaluator and ensure acceptance criterion accept-state-001-000 passes.",
+          "actualObservedBehavior": "Criterion failed under controlled runtime checks.",
+          "category": "functional-correctness",
+          "defectClass": "primary",
+          "environmentAudit": null,
+          "expectedBehavior": "Owned state path Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed transitions 2->3 after authorized trigger iface-001; fabricated writes are invalid.",
+          "failedRequirement": "accept-state-001-000",
+          "id": "criterion-accept-state-001-000",
+          "originClassification": "candidate-implementation",
+          "probableRootCause": "Event wiring, state transition, or dependency handling did not satisfy expected contract behavior.",
+          "relevantEvidence": [
+            {
+              "expectedAfter": 3,
+              "expectedDirection": "increase",
+              "id": "state-001-000",
+              "key": "FixtureState.ShopLedger.PurchasesConfirmed",
+              "observed": "2->2",
+              "observedAfter": 2,
+              "observedDirection": "equal",
+              "type": "transition"
+            }
+          ],
+          "requiredCorrection": "Update implementation so all referenced evidence contracts pass without introducing new regressions.",
+          "rootCauseDefectIds": [],
+          "runtimeFailureDiagnostics": null
+        }
+      },
+      {
+        "cascadingConsequences": [],
+        "rootDefect": {
+          "acceptanceTest": "Re-run evaluator and verify requirementValidation marks req-iface-001 as passed.",
+          "actualObservedBehavior": "Requirement failed: evidencePassed=False acceptancePassed=False blockedByEnvironment=True",
+          "category": "requirement-completeness",
+          "defectClass": "primary",
+          "environmentAudit": null,
+          "expectedBehavior": "Supported requirement req-iface-001 must pass all mapped evidence and acceptance checks.",
+          "failedRequirement": "req-iface-001",
+          "id": "requirement-req-iface-001",
+          "originClassification": "candidate-implementation",
+          "probableRootCause": "Primary compatibility blocker prevented independent validation of this supported requirement.",
+          "relevantEvidence": [
+            {
+              "id": "iface-001",
+              "type": "interface",
+              "value": {
+                "actionFired": false,
+                "callbackCount": 0,
+                "callbackWired": false,
+                "guiDelta": 0,
+                "id": "iface-001",
+                "kind": "gui",
+                "pass": false,
+                "path": "PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton",
+                "present": true
+              }
+            },
+            {
+              "id": "accept-iface-001",
+              "type": "acceptance",
+              "value": {
+                "criterion": "Interface PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton is present, callback wired, and event fires.",
+                "evaluationStatus": "failed",
+                "evidenceRefs": [
+                  "iface-001"
+                ],
+                "id": "accept-iface-001",
+                "measurable": true,
+                "passed": false
+              }
+            }
+          ],
+          "requiredCorrection": "Resolve compatibility blocker first, then re-run supported requirement validation.",
+          "rootCauseDefectIds": [],
+          "runtimeFailureDiagnostics": null
+        }
+      },
+      {
+        "cascadingConsequences": [],
+        "rootDefect": {
+          "acceptanceTest": "Re-run evaluator and verify requirementValidation marks req-state-000-000 as passed.",
+          "actualObservedBehavior": "Requirement failed: evidencePassed=False acceptancePassed=False blockedByEnvironment=True",
+          "category": "requirement-completeness",
+          "defectClass": "primary",
+          "environmentAudit": null,
+          "expectedBehavior": "Supported requirement req-state-000-000 must pass all mapped evidence and acceptance checks.",
+          "failedRequirement": "req-state-000-000",
+          "id": "requirement-req-state-000-000",
+          "originClassification": "candidate-implementation",
+          "probableRootCause": "Primary compatibility blocker prevented independent validation of this supported requirement.",
+          "relevantEvidence": [
+            {
+              "id": "state-000-000",
+              "type": "transition",
+              "value": {
+                "delta": 0.0,
+                "directionOk": false,
+                "expectedAfter": 11,
+                "expectedDirection": "increase",
+                "id": "state-000-000",
+                "key": "FixtureState.RewardLedger.HourlyClaims",
+                "observed": "10->10",
+                "observedAfter": 10,
+                "observedBefore": 10,
+                "observedDirection": "equal",
+                "outcomeOk": false,
+                "pass": false
+              }
+            },
+            {
+              "id": "accept-state-000-000",
+              "type": "acceptance",
+              "value": {
+                "criterion": "Owned state path Workspace.DevOwnedFixture.Rewards.State.HourlyClaims transitions 10->11 after authorized trigger iface-000; fabricated writes are invalid.",
+                "evaluationStatus": "failed",
+                "evidenceRefs": [
+                  "state-000-000"
+                ],
+                "id": "accept-state-000-000",
+                "measurable": true,
+                "passed": false
+              }
+            }
+          ],
+          "requiredCorrection": "Resolve compatibility blocker first, then re-run supported requirement validation.",
+          "rootCauseDefectIds": [],
+          "runtimeFailureDiagnostics": null
+        }
+      },
+      {
+        "cascadingConsequences": [],
+        "rootDefect": {
+          "acceptanceTest": "Re-run evaluator and verify requirementValidation marks req-state-001-000 as passed.",
+          "actualObservedBehavior": "Requirement failed: evidencePassed=False acceptancePassed=False blockedByEnvironment=True",
+          "category": "requirement-completeness",
+          "defectClass": "primary",
+          "environmentAudit": null,
+          "expectedBehavior": "Supported requirement req-state-001-000 must pass all mapped evidence and acceptance checks.",
+          "failedRequirement": "req-state-001-000",
+          "id": "requirement-req-state-001-000",
+          "originClassification": "candidate-implementation",
+          "probableRootCause": "Primary compatibility blocker prevented independent validation of this supported requirement.",
+          "relevantEvidence": [
+            {
+              "id": "state-001-000",
+              "type": "transition",
+              "value": {
+                "delta": 0.0,
+                "directionOk": false,
+                "expectedAfter": 3,
+                "expectedDirection": "increase",
+                "id": "state-001-000",
+                "key": "FixtureState.ShopLedger.PurchasesConfirmed",
+                "observed": "2->2",
+                "observedAfter": 2,
+                "observedBefore": 2,
+                "observedDirection": "equal",
+                "outcomeOk": false,
+                "pass": false
+              }
+            },
+            {
+              "id": "accept-state-001-000",
+              "type": "acceptance",
+              "value": {
+                "criterion": "Owned state path Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed transitions 2->3 after authorized trigger iface-001; fabricated writes are invalid.",
+                "evaluationStatus": "failed",
+                "evidenceRefs": [
+                  "state-001-000"
+                ],
+                "id": "accept-state-001-000",
+                "measurable": true,
+                "passed": false
+              }
+            }
+          ],
+          "requiredCorrection": "Resolve compatibility blocker first, then re-run supported requirement validation.",
+          "rootCauseDefectIds": [],
+          "runtimeFailureDiagnostics": null
+        }
       }
     ],
     "schemaVersion": "30.6.external-script-evaluation.1"
@@ -1312,6 +1865,11 @@
           "present": true
         }
       ],
+      "lineMapping": {
+        "candidateFirstHarnessLine": 303,
+        "candidateLastHarnessLine": 325,
+        "candidateLineCount": 23
+      },
       "parsed": {
         "interfaces": {
           "iface-000": "true:true:0:true:1",
@@ -1327,7 +1885,8 @@
         "unsupported": [],
         "unsupportedCount": 0
       },
-      "runtimeMs": 7.992,
+      "runtimeMs": 15.438,
+      "runtimePlaceId": 910001002,
       "scriptRuns": 1,
       "timeoutSeconds": 3.0,
       "transitions": [
@@ -1361,6 +1920,159 @@
         }
       ]
     },
+    "compatibilityAudit": {
+      "classification": {
+        "blockedInterfaceRefs": [
+          "iface-001"
+        ],
+        "blockedTransitionRefs": [
+          "state-000-000",
+          "state-001-000"
+        ],
+        "compatibilityBlocker": false,
+        "documentedRestrictions": [],
+        "evaluatorConfigurationDefects": [],
+        "rootCause": "none",
+        "undocumentedHarnessLimitations": []
+      },
+      "documentedContract": {
+        "harnessCapabilities": {
+          "diagnosticGlobalsSupported": [
+            "print",
+            "warn"
+          ],
+          "gameGetServiceSupported": [
+            "Players",
+            "ReplicatedStorage",
+            "Workspace"
+          ],
+          "instanceMethodsSupported": [
+            "Destroy",
+            "FindFirstChild",
+            "GetChildren",
+            "GetPropertyChangedSignal",
+            "GetService",
+            "WaitForChild"
+          ],
+          "readablePropertiesSupported": [
+            "AbsoluteContentSize",
+            "Activated",
+            "CanvasSize",
+            "ClassName",
+            "Enabled",
+            "LocalPlayer",
+            "Name",
+            "Padding",
+            "Parent",
+            "PlaceId",
+            "PlaceholderText",
+            "Position",
+            "ResetOnSpawn",
+            "Size",
+            "Text",
+            "Value",
+            "Visible"
+          ],
+          "signalMethodsSupported": [
+            "Connect",
+            "Disconnect",
+            "Fire"
+          ],
+          "writablePropertiesSupported": [
+            "CanvasSize",
+            "Name",
+            "Padding",
+            "Parent",
+            "PlaceholderText",
+            "Position",
+            "ResetOnSpawn",
+            "Size",
+            "Text",
+            "Visible"
+          ]
+        },
+        "harnessUnsupportedPolicy": {
+          "behavior": "unsupported_operation_is_recorded_and_raises_runtime_error",
+          "default": "unsupported",
+          "knownUnsupportedOperations": [
+            "Instance.IsA"
+          ],
+          "scope": "any property or method not listed as supported in this inventory"
+        }
+      },
+      "initializationDiagnostics": [],
+      "runtimeInventory": {
+        "diagnosticGlobalsSupported": [
+          "print",
+          "warn"
+        ],
+        "gameGetServiceSupported": [
+          "Players",
+          "ReplicatedStorage",
+          "Workspace"
+        ],
+        "instanceMethodsSupported": [
+          "Destroy",
+          "FindFirstChild",
+          "GetChildren",
+          "GetPropertyChangedSignal",
+          "GetService",
+          "WaitForChild"
+        ],
+        "knownUnsupportedOperations": [
+          "Instance.IsA"
+        ],
+        "readablePropertiesSupported": [
+          "AbsoluteContentSize",
+          "Activated",
+          "CanvasSize",
+          "ClassName",
+          "Enabled",
+          "LocalPlayer",
+          "Name",
+          "Padding",
+          "Parent",
+          "PlaceId",
+          "PlaceholderText",
+          "Position",
+          "ResetOnSpawn",
+          "Size",
+          "Text",
+          "Value",
+          "Visible"
+        ],
+        "securityIsolation": {
+          "filesystem": "blocked",
+          "globalCredentialAccess": "blocked",
+          "network": "blocked",
+          "processExecution": "blocked"
+        },
+        "signalMethodsSupported": [
+          "Connect",
+          "Disconnect",
+          "Fire"
+        ],
+        "unsupportedOperationPolicy": {
+          "behavior": "unsupported_operation_is_recorded_and_raises_runtime_error",
+          "default": "unsupported",
+          "scope": "any property or method not listed as supported in this inventory"
+        },
+        "writablePropertiesSupported": [
+          "CanvasSize",
+          "Name",
+          "Padding",
+          "Parent",
+          "PlaceholderText",
+          "Position",
+          "ResetOnSpawn",
+          "Size",
+          "Text",
+          "Visible"
+        ]
+      },
+      "runtimeUnsupportedOperations": [],
+      "staticPotentialUnsupportedOperations": []
+    },
     "duplicateRun": {
       "eventFires": 1,
       "fixtureMutation": {
@@ -1393,6 +2105,11 @@
           "present": true
         }
       ],
+      "lineMapping": {
+        "candidateFirstHarnessLine": 303,
+        "candidateLastHarnessLine": 325,
+        "candidateLineCount": 23
+      },
       "parsed": {
         "interfaces": {
           "iface-000": "true:true:0:true:2",
@@ -1408,7 +2125,8 @@
         "unsupported": [],
         "unsupportedCount": 0
       },
-      "runtimeMs": 7.592,
+      "runtimeMs": 16.499,
+      "runtimePlaceId": 910001002,
       "scriptRuns": 2,
       "timeoutSeconds": 3.0,
       "transitions": [
@@ -1440,6 +2158,154 @@
           "outcomeOk": false,
           "pass": false
         }
+      ]
+    },
+    "environmentAudit": {
+      "allChecksPassed": true,
+      "canonicalPlaceId": 910001002,
+      "discrepancies": [],
+      "documentedCapabilities": {
+        "diagnosticGlobalsSupported": [
+          "print",
+          "warn"
+        ],
+        "gameGetServiceSupported": [
+          "Players",
+          "ReplicatedStorage",
+          "Workspace"
+        ],
+        "instanceMethodsSupported": [
+          "Destroy",
+          "FindFirstChild",
+          "GetChildren",
+          "GetPropertyChangedSignal",
+          "GetService",
+          "WaitForChild"
+        ],
+        "readablePropertiesSupported": [
+          "AbsoluteContentSize",
+          "Activated",
+          "CanvasSize",
+          "ClassName",
+          "Enabled",
+          "LocalPlayer",
+          "Name",
+          "Padding",
+          "Parent",
+          "PlaceId",
+          "PlaceholderText",
+          "Position",
+          "ResetOnSpawn",
+          "Size",
+          "Text",
+          "Value",
+          "Visible"
+        ],
+        "signalMethodsSupported": [
+          "Connect",
+          "Disconnect",
+          "Fire"
+        ],
+        "writablePropertiesSupported": [
+          "CanvasSize",
+          "Name",
+          "Padding",
+          "Parent",
+          "PlaceholderText",
+          "Position",
+          "ResetOnSpawn",
+          "Size",
+          "Text",
+          "Visible"
+        ]
+      },
+      "documentedUnsupportedPolicy": {
+        "behavior": "unsupported_operation_is_recorded_and_raises_runtime_error",
+        "default": "unsupported",
+        "knownUnsupportedOperations": [
+          "Instance.IsA"
+        ],
+        "scope": "any property or method not listed as supported in this inventory"
+      },
+      "instructionsRequireWarnings": true,
+      "runtimeInventory": {
+        "diagnosticGlobalsSupported": [
+          "print",
+          "warn"
+        ],
+        "gameGetServiceSupported": [
+          "Players",
+          "ReplicatedStorage",
+          "Workspace"
+        ],
+        "instanceMethodsSupported": [
+          "Destroy",
+          "FindFirstChild",
+          "GetChildren",
+          "GetPropertyChangedSignal",
+          "GetService",
+          "WaitForChild"
+        ],
+        "knownUnsupportedOperations": [
+          "Instance.IsA"
+        ],
+        "readablePropertiesSupported": [
+          "AbsoluteContentSize",
+          "Activated",
+          "CanvasSize",
+          "ClassName",
+          "Enabled",
+          "LocalPlayer",
+          "Name",
+          "Padding",
+          "Parent",
+          "PlaceId",
+          "PlaceholderText",
+          "Position",
+          "ResetOnSpawn",
+          "Size",
+          "Text",
+          "Value",
+          "Visible"
+        ],
+        "securityIsolation": {
+          "filesystem": "blocked",
+          "globalCredentialAccess": "blocked",
+          "network": "blocked",
+          "processExecution": "blocked"
+        },
+        "signalMethodsSupported": [
+          "Connect",
+          "Disconnect",
+          "Fire"
+        ],
+        "unsupportedOperationPolicy": {
+          "behavior": "unsupported_operation_is_recorded_and_raises_runtime_error",
+          "default": "unsupported",
+          "scope": "any property or method not listed as supported in this inventory"
+        },
+        "writablePropertiesSupported": [
+          "CanvasSize",
+          "Name",
+          "Padding",
+          "Parent",
+          "PlaceholderText",
+          "Position",
+          "ResetOnSpawn",
+          "Size",
+          "Text",
+          "Visible"
+        ]
+      },
+      "runtimePlaceId": 910001002,
+      "supportedDiagnosticFunctions": [
+        "print",
+        "warn"
+      ],
+      "supportedGameServices": [
+        "Players",
+        "ReplicatedStorage",
+        "Workspace"
       ]
     },
     "harnessErrors": [],
@@ -1475,6 +2341,11 @@
           "present": true
         }
       ],
+      "lineMapping": {
+        "candidateFirstHarnessLine": 303,
+        "candidateLastHarnessLine": 325,
+        "candidateLineCount": 23
+      },
       "parsed": {
         "interfaces": {
           "iface-000": "true:true:0:true:1",
@@ -1490,7 +2361,8 @@
         "unsupported": [],
         "unsupportedCount": 0
       },
-      "runtimeMs": 8.057,
+      "runtimeMs": 11.262,
+      "runtimePlaceId": 910001002,
       "scriptRuns": 1,
       "timeoutSeconds": 3.0,
       "transitions": [
@@ -1524,6 +2396,73 @@
         }
       ]
     },
+    "runtimeFailureDiagnostics": {
+      "available": false,
+      "candidateSourceLine": null,
+      "candidateSourceLineText": null,
+      "classification": "none",
+      "environment": {
+        "actual": {
+          "runtimePlaceId": 910001002
+        },
+        "expected": {
+          "placeContract": {
+            "canonicalSource": "dependencies.requiredPlaceId",
+            "requiredPlaceId": 910001002,
+            "sources": [
+              {
+                "source": "dependencies.requiredPlaceId",
+                "value": 910001002
+              },
+              {
+                "source": "manifest.requiredPlaceId",
+                "value": 910001002
+              },
+              {
+                "source": "manifest.verificationBoundaries.requiredPlaceId",
+                "value": 910001002
+              },
+              {
+                "source": "manifest.placeId",
+                "value": 910001002
+              },
+              {
+                "source": "inspectionEvidence.placeId",
+                "value": 910001002
+              },
+              {
+                "source": "requirements.dependencyRefs",
+                "value": 910001002
+              },
+              {
+                "source": "requirements.dependencyRefs",
+                "value": 910001002
+              }
+            ]
+          },
+          "requiredPlaceId": 910001002,
+          "supportedDiagnosticFunctions": [
+            "print",
+            "warn"
+          ],
+          "supportedGameServices": [
+            "Players",
+            "ReplicatedStorage",
+            "Workspace"
+          ]
+        },
+        "mismatches": []
+      },
+      "executionContext": {
+        "eventFires": 1,
+        "scriptRuns": 1,
+        "timeoutSeconds": 3.0
+      },
+      "failingFunction": null,
+      "generatedHarnessLine": null,
+      "generatedHarnessLineText": null,
+      "stackTrace": ""
+    },
     "runtimeSuccessClaimLines": [],
     "scriptErrors": [],
     "scriptOk": true,
@@ -1544,13 +2483,15 @@
         "interfaceWiringRate": 0.5,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 7.905,
+        "runtimeMessages": [],
+        "runtimeMs": 11.274,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 6,
         "timeoutSeconds": 4.0,
         "transitionPassRate": 0.0,
-        "unsupportedApiCount": 0
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
       },
       {
         "callbackCountTotal": 1,
@@ -1568,13 +2509,15 @@
         "interfaceWiringRate": 0.5,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 7.61,
+        "runtimeMessages": [],
+        "runtimeMs": 14.688,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 1,
         "timeoutSeconds": 4.0,
         "transitionPassRate": 0.0,
-        "unsupportedApiCount": 0
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
       },
       {
         "callbackCountTotal": 2,
@@ -1592,13 +2535,15 @@
         "interfaceWiringRate": 0.5,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 7.918,
+        "runtimeMessages": [],
+        "runtimeMs": 16.374,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 2,
         "timeoutSeconds": 4.0,
         "transitionPassRate": 0.0,
-        "unsupportedApiCount": 0
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
       },
       {
         "callbackCountTotal": 0,
@@ -1616,13 +2561,15 @@
         "interfaceWiringRate": 0.0,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 8.837,
+        "runtimeMessages": [],
+        "runtimeMs": 16.331,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 1,
         "timeoutSeconds": 4.0,
         "transitionPassRate": 0.0,
-        "unsupportedApiCount": 0
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
       },
       {
         "callbackCountTotal": 10,
@@ -1640,13 +2587,15 @@
         "interfaceWiringRate": 0.5,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 8.457,
+        "runtimeMessages": [],
+        "runtimeMs": 16.236,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 10,
         "timeoutSeconds": 5.0,
         "transitionPassRate": 0.0,
-        "unsupportedApiCount": 0
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
       }
     ]
   },

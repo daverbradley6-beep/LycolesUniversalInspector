@@ -47,6 +47,17 @@ class PrepareIndependentAiManualTestingAssetsV2Tests(unittest.TestCase):
                 self.assertTrue(env_payload["evaluationCompatibilityScope"]["harnessCompatibility"]["measured"])
                 self.assertFalse(env_payload["evaluationCompatibilityScope"]["robloxStudioCompatibility"]["measured"])
 
+                capabilities = env_payload.get("harnessCapabilities")
+                self.assertIsInstance(capabilities, dict)
+                self.assertIn("instanceMethodsSupported", capabilities)
+                self.assertIn("readablePropertiesSupported", capabilities)
+                self.assertIn("writablePropertiesSupported", capabilities)
+
+                unsupported_policy = env_payload.get("harnessUnsupportedPolicy")
+                self.assertIsInstance(unsupported_policy, dict)
+                self.assertEqual(unsupported_policy.get("default"), "unsupported")
+                self.assertIn("knownUnsupportedOperations", unsupported_policy)
+
                 nav_payload = json.loads(nav_file.read_text(encoding="utf-8"))
                 files = nav_payload.get("files") if isinstance(nav_payload.get("files"), list) else []
                 self.assertTrue(any(isinstance(item, dict) and item.get("name") == "ExecutionEnvironmentRequirements.json" for item in files))

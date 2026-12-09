@@ -22,10 +22,74 @@
     "publicGameInspectionDerived": false,
     "sourceType": "developer-owned-roblox-studio-fixture"
   },
+  "harnessCapabilities": {
+    "diagnosticGlobalsSupported": [
+      "print",
+      "warn"
+    ],
+    "gameGetServiceSupported": [
+      "Players",
+      "ReplicatedStorage",
+      "Workspace"
+    ],
+    "instanceMethodsSupported": [
+      "Destroy",
+      "FindFirstChild",
+      "GetChildren",
+      "GetPropertyChangedSignal",
+      "GetService",
+      "WaitForChild"
+    ],
+    "readablePropertiesSupported": [
+      "AbsoluteContentSize",
+      "Activated",
+      "CanvasSize",
+      "ClassName",
+      "Enabled",
+      "LocalPlayer",
+      "Name",
+      "Padding",
+      "Parent",
+      "PlaceId",
+      "PlaceholderText",
+      "Position",
+      "ResetOnSpawn",
+      "Size",
+      "Text",
+      "Value",
+      "Visible"
+    ],
+    "signalMethodsSupported": [
+      "Connect",
+      "Disconnect",
+      "Fire"
+    ],
+    "writablePropertiesSupported": [
+      "CanvasSize",
+      "Name",
+      "Padding",
+      "Parent",
+      "PlaceholderText",
+      "Position",
+      "ResetOnSpawn",
+      "Size",
+      "Text",
+      "Visible"
+    ]
+  },
   "harnessRestrictions": [
     "Global _G table writes are read-only in this harness runtime and may error.",
     "Unsupported API members and network/file/process operations are blocked by design.",
-    "game:GetService support is bounded in harness and differs from full Studio runtime semantics."
+    "game:GetService support is bounded in harness and differs from full Studio runtime semantics.",
+    "Any operation not listed in harnessCapabilities is unsupported and blocked by policy."
   ],
+  "harnessUnsupportedPolicy": {
+    "behavior": "unsupported_operation_is_recorded_and_raises_runtime_error",
+    "default": "unsupported",
+    "knownUnsupportedOperations": [
+      "Instance.IsA"
+    ],
+    "scope": "any property or method not listed as supported in this inventory"
+  },
   "schemaVersion": "30.6.independent-ai-manual-testing-assets.2"
 }

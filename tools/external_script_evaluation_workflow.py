@@ -33,11 +33,34 @@ def _load(name: str, filename: str):
 CONTROLLED = _load("external_eval_controlled_luau_v108", "controlled_luau_v108.py")
 
 SCHEMA_VERSION = "30.6.external-script-evaluation.1"
-SUPPORTED_GAME_SERVICES = ("Players", "ReplicatedStorage", "Workspace")
-SUPPORTED_DIAGNOSTIC_FUNCTIONS = ("print", "warn")
+RUNTIME_COMPATIBILITY_INVENTORY = (
+    CONTROLLED.runtime_compatibility_inventory()
+    if hasattr(CONTROLLED, "runtime_compatibility_inventory")
+    else {}
+)
+SUPPORTED_GAME_SERVICES = tuple(
+    str(item) for item in (RUNTIME_COMPATIBILITY_INVENTORY.get("gameGetServiceSupported") or ["Players", "ReplicatedStorage", "Workspace"])
+)
+SUPPORTED_DIAGNOSTIC_FUNCTIONS = tuple(
+    str(item) for item in (RUNTIME_COMPATIBILITY_INVENTORY.get("diagnosticGlobalsSupported") or ["print", "warn"])
+)
+SUPPORTED_INSTANCE_METHODS = tuple(
+    str(item) for item in (RUNTIME_COMPATIBILITY_INVENTORY.get("instanceMethodsSupported") or [])
+)
+SUPPORTED_SIGNAL_METHODS = tuple(
+    str(item) for item in (RUNTIME_COMPATIBILITY_INVENTORY.get("signalMethodsSupported") or [])
+)
+
+KNOWN_UNSUPPORTED_OPERATIONS = tuple(
+    str(item) for item in (RUNTIME_COMPATIBILITY_INVENTORY.get("knownUnsupportedOperations") or [])
+)
 
 _TRACE_LOCATION_RE = re.compile(r"controlled\.luau:(\d+)")
 _TRACE_FUNCTION_RE = re.compile(r"controlled\.luau:\d+\s+function\s+([^\s]+)")
+
+_METHOD_CALL_RE = re.compile(r":([A-Za-z_][A-Za-z0-9_]*)\s*\(")
+_METHOD_DEF_RE = re.compile(r"^\s*function\s+.*:[A-Za-z_][A-Za-z0-9_]*\s*\(")
+
 
 PATCH = r'''
 local function __resolve_path(path)
@@ -799,6 +822,7 @@ def _acceptance_result(
     interface_results: list[dict[str, Any]],
     transition_results: list[dict[str, Any]],
     additional_checks: dict[str, bool] | None = None,
+    blocked_criteria: set[str] | None = None,
 ) -> dict[str, Any]:
     pass_map = {}
     for item in interface_results:
@@ -807,12 +831,15 @@ def _acceptance_result(
         pass_map[item["id"]] = item["pass"]
 
     additional_checks = additional_checks or {}
+    blocked_criteria = blocked_criteria or set()
 
     rows = []
     for criterion in package["acceptance"]:
         refs = criterion.get("evidenceRefs") if isinstance(criterion, dict) else []
         refs = refs if isinstance(refs, list) else []
         criterion_id = criterion.get("id") if isinstance(criterion, dict) else None
+        criterion_key = str(criterion_id) if isinstance(criterion_id, str) else ""
+
         if refs:
             checks = [pass_map.get(ref_id, False) for ref_id in refs]
             passed = all(checks)
@@ -820,19 +847,33 @@ def _acceptance_result(
             passed = bool(additional_checks[criterion_id])
         else:
             passed = True
+
+        measurable = criterion_key not in blocked_criteria
+        evaluation_status = "passed" if passed else "failed"
+        if not measurable:
+            evaluation_status = "unmeasurable"
+
         rows.append({
             "id": criterion_id,
             "criterion": criterion.get("criterion") if isinstance(criterion, dict) else None,
             "passed": passed,
+            "measurable": measurable,
+            "evaluationStatus": evaluation_status,
             "evidenceRefs": refs,
         })
 
     passed_count = sum(1 for row in rows if row["passed"])
+    measurable_rows = [row for row in rows if bool(row.get("measurable", True))]
+    measurable_passed = sum(1 for row in measurable_rows if row.get("passed"))
     return {
         "criteria": rows,
         "passed": passed_count,
         "total": len(rows),
         "completeness": round((passed_count / len(rows)) if rows else 0.0, 6),
+        "measurablePassed": measurable_passed,
+        "measurableTotal": len(measurable_rows),
+        "unmeasurableTotal": len(rows) - len(measurable_rows),
+        "measurableCompleteness": round((measurable_passed / len(measurable_rows)) if measurable_rows else 0.0, 6),
     }
 
 
@@ -854,6 +895,9 @@ def _requirement_validation_result(
     interface_results: list[dict[str, Any]],
     transition_results: list[dict[str, Any]],
     script_source: str,
+    *,
+    blocked_acceptance_ids: set[str] | None = None,
+    blocked_evidence_ids: set[str] | None = None,
 ) -> dict[str, Any]:
     requirements = package.get("requirements") if isinstance(package.get("requirements"), list) else []
     acceptance_rows = acceptance.get("criteria") if isinstance(acceptance.get("criteria"), list) else []
@@ -862,6 +906,9 @@ def _requirement_validation_result(
         for row in acceptance_rows
         if isinstance(row, dict) and isinstance(row.get("id"), str)
     }
+    blocked_acceptance_ids = blocked_acceptance_ids or set()
+    blocked_evidence_ids = blocked_evidence_ids or set()
+
     evidence_pass: dict[str, bool] = {}
     for item in interface_results:
         if isinstance(item, dict) and isinstance(item.get("id"), str):
@@ -882,7 +929,17 @@ def _requirement_validation_result(
         evidence_ok = all(bool(evidence_pass.get(str(ref), False)) for ref in evidence_refs) if evidence_refs else True
         acceptance_ok = all(bool(acceptance_by_id.get(str(ref), False)) for ref in acceptance_refs) if acceptance_refs else True
 
+        blocked_by_environment = False
         if status == "supported":
+            blocked_by_environment = (
+                any(str(ref) in blocked_acceptance_ids for ref in acceptance_refs)
+                or any(str(ref) in blocked_evidence_ids for ref in evidence_refs)
+            )
+
+        if status == "supported" and blocked_by_environment:
+            passed = False
+            evaluation_state = "blocked-by-environment"
+        elif status == "supported":
             passed = evidence_ok and acceptance_ok
             evaluation_state = "evaluated"
         elif status == "mandatory-constraint":
@@ -904,6 +961,7 @@ def _requirement_validation_result(
             "acceptanceCriteriaRefs": acceptance_refs,
             "evidencePassed": evidence_ok,
             "acceptancePassed": acceptance_ok,
+            "blockedByEnvironment": blocked_by_environment,
             "evaluationState": evaluation_state,
             "passed": bool(passed),
         })
@@ -911,19 +969,31 @@ def _requirement_validation_result(
     supported_rows = [row for row in rows if row.get("status") == "supported"]
     supported_total = len(supported_rows)
     supported_passed = sum(1 for row in supported_rows if row.get("passed"))
+    supported_blocked = sum(1 for row in supported_rows if row.get("blockedByEnvironment"))
+    supported_measurable = supported_total - supported_blocked
+    supported_measurable_passed = sum(
+        1 for row in supported_rows if not row.get("blockedByEnvironment") and row.get("passed")
+    )
 
     return {
         "requirements": rows,
         "supportedPassed": supported_passed,
         "supportedTotal": supported_total,
         "supportedCompleteness": round((supported_passed / supported_total) if supported_total else 0.0, 6),
+        "supportedBlockedByEnvironment": supported_blocked,
+        "supportedMeasurablePassed": supported_measurable_passed,
+        "supportedMeasurableTotal": supported_measurable,
+        "supportedMeasurableCompleteness": round(
+            (supported_measurable_passed / supported_measurable) if supported_measurable else 0.0,
+            6,
+        ),
     }
 
 
 def _revision_package(issues: list[dict[str, Any]]) -> dict[str, Any]:
-    requirements = []
+    rows = []
     for issue in issues:
-        requirements.append({
+        rows.append({
             "id": issue.get("id"),
             "category": issue.get("category"),
             "defectClass": issue.get("defectClass", "primary"),
@@ -939,10 +1009,34 @@ def _revision_package(issues: list[dict[str, Any]]) -> dict[str, Any]:
             "requiredCorrection": issue.get("requiredCorrection") or issue.get("requiredChange"),
             "acceptanceTest": issue.get("acceptanceTest"),
         })
+
+    primary_rows = [row for row in rows if row.get("defectClass") == "primary"]
+    cascading_rows = [row for row in rows if row.get("defectClass") == "cascading"]
+
+    root_groups: dict[str, dict[str, Any]] = {}
+    for row in primary_rows:
+        root_groups[str(row.get("id") or "unknown")] = {
+            "rootDefect": row,
+            "cascadingConsequences": [],
+        }
+
+    for row in cascading_rows:
+        root_ids = row.get("rootCauseDefectIds") if isinstance(row.get("rootCauseDefectIds"), list) else []
+        if not root_ids:
+            root_groups.setdefault("unmapped", {"rootDefect": None, "cascadingConsequences": []})
+            root_groups["unmapped"]["cascadingConsequences"].append(row)
+            continue
+        for root_id in root_ids:
+            key = str(root_id)
+            root_groups.setdefault(key, {"rootDefect": None, "cascadingConsequences": []})
+            root_groups[key]["cascadingConsequences"].append(row)
+
     return {
         "schemaVersion": SCHEMA_VERSION,
-        "revisionRequirements": requirements,
-        "revisionPrompt": "Address every revision requirement with observable evidence-backed corrections; keep unsupported assumptions fail-closed and do not claim unverified gameplay/server outcomes.",
+        "revisionRequirements": primary_rows,
+        "cascadingConsequences": cascading_rows,
+        "rootCauseGroups": list(root_groups.values()),
+        "revisionPrompt": "Address every primary revision requirement with observable evidence-backed corrections; treat cascading consequences as downstream checks, keep unsupported assumptions fail-closed, and do not claim unverified gameplay/server outcomes.",
     }
 
 
@@ -1007,21 +1101,219 @@ def _collect_success_claim_lines(*runs: dict[str, Any]) -> list[str]:
     return deduped
 
 
+def _collect_runtime_unsupported_counts(*runs: dict[str, Any]) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for run in runs:
+        if not isinstance(run, dict):
+            continue
+        parsed = run.get("parsed") if isinstance(run.get("parsed"), dict) else {}
+        unsupported = parsed.get("unsupported") if isinstance(parsed.get("unsupported"), list) else []
+        for item in unsupported:
+            if not isinstance(item, str) or not item.strip():
+                continue
+            counts[item] = counts.get(item, 0) + 1
+    return counts
+
+
+def _operation_method_name(operation: str) -> str:
+    token = operation.split(".")[-1]
+    token = token.split(":", 1)[0]
+    return token
+
+
+def _operation_documentation_status(
+    operation: str,
+    documented_capabilities: dict[str, Any],
+    documented_policy: dict[str, Any],
+) -> str:
+    method_name = _operation_method_name(operation)
+
+    known_unsupported = documented_policy.get("knownUnsupportedOperations")
+    known_unsupported_set = {str(item) for item in known_unsupported} if isinstance(known_unsupported, list) else set()
+
+    if (
+        operation in known_unsupported_set
+        or f"Instance.{method_name}" in known_unsupported_set
+        or f"Signal.{method_name}" in known_unsupported_set
+        or method_name in known_unsupported_set
+    ):
+        return "documented-unsupported"
+
+    documented_methods = documented_capabilities.get("instanceMethodsSupported")
+    documented_methods_set = {str(item) for item in documented_methods} if isinstance(documented_methods, list) else None
+    if isinstance(documented_methods_set, set) and method_name in documented_methods_set:
+        return "documented-supported"
+
+    documented_signal_methods = documented_capabilities.get("signalMethodsSupported")
+    documented_signal_set = {str(item) for item in documented_signal_methods} if isinstance(documented_signal_methods, list) else None
+    if isinstance(documented_signal_set, set) and method_name in documented_signal_set:
+        return "documented-supported"
+
+    default_policy = str(documented_policy.get("default") or "").lower()
+    if default_policy == "unsupported":
+        return "documented-unsupported"
+
+    return "unspecified"
+
+
+def _find_static_unsupported_operation_usages(script_source: str) -> list[dict[str, Any]]:
+    findings: list[dict[str, Any]] = []
+    for line_number, line in enumerate(script_source.splitlines(), start=1):
+        stripped = line.strip()
+        if not stripped or stripped.startswith("--"):
+            continue
+        if _METHOD_DEF_RE.match(line):
+            continue
+        for method_name in _METHOD_CALL_RE.findall(line):
+            if method_name in SUPPORTED_INSTANCE_METHODS or method_name in SUPPORTED_SIGNAL_METHODS:
+                continue
+            findings.append(
+                {
+                    "operation": f"Instance.{method_name}",
+                    "line": line_number,
+                    "lineText": stripped,
+                }
+            )
+
+    deduped: list[dict[str, Any]] = []
+    seen: set[tuple[str, int]] = set()
+    for finding in findings:
+        key = (str(finding.get("operation")), int(finding.get("line") or 0))
+        if key in seen:
+            continue
+        seen.add(key)
+        deduped.append(finding)
+    return deduped
+
+
+def _build_compatibility_audit(
+    script_source: str,
+    package: dict[str, Any],
+    *,
+    primary_run: dict[str, Any],
+    duplicate_run: dict[str, Any],
+    burst_run: dict[str, Any],
+) -> dict[str, Any]:
+    execution_requirements = (
+        package.get("executionEnvironmentRequirements")
+        if isinstance(package.get("executionEnvironmentRequirements"), dict)
+        else {}
+    )
+    documented_capabilities = (
+        execution_requirements.get("harnessCapabilities")
+        if isinstance(execution_requirements.get("harnessCapabilities"), dict)
+        else {}
+    )
+    documented_policy = (
+        execution_requirements.get("harnessUnsupportedPolicy")
+        if isinstance(execution_requirements.get("harnessUnsupportedPolicy"), dict)
+        else {}
+    )
+
+    runtime_unsupported_counts = _collect_runtime_unsupported_counts(primary_run, duplicate_run, burst_run)
+
+    runtime_unsupported_operations = []
+    for operation, count in sorted(runtime_unsupported_counts.items()):
+        documentation_status = _operation_documentation_status(operation, documented_capabilities, documented_policy)
+        runtime_unsupported_operations.append(
+            {
+                "operation": operation,
+                "count": count,
+                "method": _operation_method_name(operation),
+                "documentationStatus": documentation_status,
+            }
+        )
+
+    static_discrepancies = _find_static_unsupported_operation_usages(script_source)
+    for finding in static_discrepancies:
+        operation = str(finding.get("operation") or "")
+        finding["documentationStatus"] = _operation_documentation_status(operation, documented_capabilities, documented_policy)
+
+    undocumented_harness_limitations = [
+        item for item in runtime_unsupported_operations if item.get("documentationStatus") == "unspecified"
+    ]
+    documented_restrictions = [
+        item for item in runtime_unsupported_operations if item.get("documentationStatus") == "documented-unsupported"
+    ]
+    evaluator_configuration_defects = [
+        item for item in runtime_unsupported_operations if item.get("documentationStatus") == "documented-supported"
+    ]
+
+    interface_rows = [item for item in primary_run.get("interfaces", []) if isinstance(item, dict)]
+    transition_rows = [item for item in primary_run.get("transitions", []) if isinstance(item, dict)]
+
+    blocked_interface_refs = [
+        str(item.get("id"))
+        for item in interface_rows
+        if isinstance(item.get("id"), str)
+        and bool(item.get("present"))
+        and int(item.get("callbackCount") or 0) == 0
+        and not bool(item.get("callbackWired"))
+    ]
+    blocked_transition_refs = [
+        str(item.get("id"))
+        for item in transition_rows
+        if isinstance(item.get("id"), str)
+        and item.get("observedBefore") == item.get("observedAfter")
+        and not bool(item.get("pass"))
+    ]
+
+    root_cause = "none"
+    if evaluator_configuration_defects:
+        root_cause = "evaluator-configuration-defect"
+    elif undocumented_harness_limitations:
+        root_cause = "undocumented-harness-limitation"
+    elif documented_restrictions:
+        root_cause = "explicit-documented-restriction"
+
+    compatibility_blocker = bool(runtime_unsupported_operations) and bool(blocked_interface_refs)
+
+    return {
+        "runtimeInventory": RUNTIME_COMPATIBILITY_INVENTORY,
+        "documentedContract": {
+            "harnessCapabilities": documented_capabilities,
+            "harnessUnsupportedPolicy": documented_policy,
+        },
+        "runtimeUnsupportedOperations": runtime_unsupported_operations,
+        "staticPotentialUnsupportedOperations": static_discrepancies,
+        "initializationDiagnostics": _runtime_log_lines(primary_run.get("parsed") if isinstance(primary_run.get("parsed"), dict) else {}),
+        "classification": {
+            "rootCause": root_cause,
+            "compatibilityBlocker": compatibility_blocker,
+            "blockedInterfaceRefs": blocked_interface_refs,
+            "blockedTransitionRefs": blocked_transition_refs,
+            "undocumentedHarnessLimitations": undocumented_harness_limitations,
+            "documentedRestrictions": documented_restrictions,
+            "evaluatorConfigurationDefects": evaluator_configuration_defects,
+        },
+    }
+
+
 def _apply_defect_causality(
     defects: list[dict[str, Any]],
     *,
     runtime_failed: bool,
     initialization_failed: bool,
     runtime_origin: str | None = None,
+    compatibility_root_defect_id: str | None = None,
+    compatibility_origin: str | None = None,
 ) -> None:
     for defect in defects:
         defect_id = str(defect.get("id") or "")
         category = str(defect.get("category") or "")
+
         if defect_id == "runtime":
             defect["defectClass"] = "primary"
             defect["rootCauseDefectIds"] = []
             defect["originClassification"] = defect.get("originClassification") or runtime_origin or "unknown"
             continue
+
+        if compatibility_root_defect_id and defect_id == compatibility_root_defect_id:
+            defect["defectClass"] = "primary"
+            defect["rootCauseDefectIds"] = []
+            defect["originClassification"] = defect.get("originClassification") or compatibility_origin or "unknown"
+            continue
+
         if runtime_failed and initialization_failed and category in {"functional-correctness", "requirement-completeness"}:
             defect["defectClass"] = "cascading"
             defect["rootCauseDefectIds"] = ["runtime"]
@@ -1030,10 +1322,17 @@ def _apply_defect_causality(
                 if runtime_origin == "evaluation-infrastructure"
                 else defect.get("originClassification") or "candidate-implementation"
             )
-        else:
-            defect["defectClass"] = "primary"
-            defect["rootCauseDefectIds"] = []
-            defect["originClassification"] = defect.get("originClassification") or "candidate-implementation"
+            continue
+
+        if compatibility_root_defect_id and category in {"functional-correctness", "requirement-completeness"}:
+            defect["defectClass"] = "cascading"
+            defect["rootCauseDefectIds"] = [compatibility_root_defect_id]
+            defect["originClassification"] = defect.get("originClassification") or compatibility_origin or "harness-compatibility-blocked"
+            continue
+
+        defect["defectClass"] = "primary"
+        defect["rootCauseDefectIds"] = []
+        defect["originClassification"] = defect.get("originClassification") or "candidate-implementation"
 
 
 
@@ -1177,35 +1476,90 @@ def _audit_runtime_environment_contract(package: dict[str, Any], primary_run: di
         if isinstance(execution_requirements.get("harnessCapabilities"), dict)
         else {}
     )
+    documented_policy = (
+        execution_requirements.get("harnessUnsupportedPolicy")
+        if isinstance(execution_requirements.get("harnessUnsupportedPolicy"), dict)
+        else {}
+    )
 
     instructions_require_warning_output = "runtime warnings" in generation_instructions.lower()
     discrepancies: list[dict[str, Any]] = []
 
-    documented_services = documented_capabilities.get("gameGetServiceSupported")
-    if isinstance(documented_services, list):
-        documented_services_set = {str(item) for item in documented_services}
-        runtime_services_set = set(SUPPORTED_GAME_SERVICES)
-        if documented_services_set != runtime_services_set:
+    runtime_inventory = RUNTIME_COMPATIBILITY_INVENTORY if isinstance(RUNTIME_COMPATIBILITY_INVENTORY, dict) else {}
+    capability_keys = (
+        "gameGetServiceSupported",
+        "diagnosticGlobalsSupported",
+        "instanceMethodsSupported",
+        "signalMethodsSupported",
+        "readablePropertiesSupported",
+        "writablePropertiesSupported",
+    )
+
+    for key in capability_keys:
+        runtime_value = runtime_inventory.get(key)
+        documented_value = documented_capabilities.get(key)
+        if not isinstance(documented_value, list):
             discrepancies.append(
                 {
-                    "type": "documented_service_model_mismatch",
-                    "expected": sorted(documented_services_set),
-                    "actual": sorted(runtime_services_set),
-                    "reason": "Execution environment documentation does not match runtime supported game:GetService set.",
+                    "type": "missing_documented_capability_field",
+                    "field": key,
+                    "expected": runtime_value,
+                    "actual": documented_value,
+                    "reason": "Execution environment requirements missing explicit capability inventory field.",
+                }
+            )
+            continue
+        runtime_set = {str(item) for item in runtime_value} if isinstance(runtime_value, list) else set()
+        documented_set = {str(item) for item in documented_value}
+        if runtime_set != documented_set:
+            discrepancies.append(
+                {
+                    "type": "documented_capability_mismatch",
+                    "field": key,
+                    "expected": sorted(runtime_set),
+                    "actual": sorted(documented_set),
+                    "reason": "Execution environment documentation does not match runtime capability inventory.",
                 }
             )
 
-    documented_diagnostics = documented_capabilities.get("diagnosticGlobalsSupported")
-    if isinstance(documented_diagnostics, list):
-        documented_diag_set = {str(item) for item in documented_diagnostics}
-        runtime_diag_set = set(SUPPORTED_DIAGNOSTIC_FUNCTIONS)
-        if documented_diag_set != runtime_diag_set:
+    runtime_policy = runtime_inventory.get("unsupportedOperationPolicy") if isinstance(runtime_inventory.get("unsupportedOperationPolicy"), dict) else {}
+    runtime_known_unsupported = runtime_inventory.get("knownUnsupportedOperations") if isinstance(runtime_inventory.get("knownUnsupportedOperations"), list) else []
+
+    if not documented_policy:
+        discrepancies.append(
+            {
+                "type": "missing_unsupported_operation_policy",
+                "expected": {
+                    **runtime_policy,
+                    "knownUnsupportedOperations": runtime_known_unsupported,
+                },
+                "actual": documented_policy,
+                "reason": "Execution environment requirements do not document unsupported-operation policy and known limitations.",
+            }
+        )
+    else:
+        documented_default = str(documented_policy.get("default") or "")
+        runtime_default = str(runtime_policy.get("default") or "")
+        if documented_default != runtime_default:
             discrepancies.append(
                 {
-                    "type": "documented_diagnostic_model_mismatch",
-                    "expected": sorted(documented_diag_set),
-                    "actual": sorted(runtime_diag_set),
-                    "reason": "Execution environment documentation does not match runtime supported diagnostic globals.",
+                    "type": "unsupported_policy_default_mismatch",
+                    "expected": runtime_default,
+                    "actual": documented_default,
+                    "reason": "Unsupported-operation default policy differs between documentation and runtime inventory.",
+                }
+            )
+
+        documented_known = documented_policy.get("knownUnsupportedOperations")
+        documented_known_set = {str(item) for item in documented_known} if isinstance(documented_known, list) else set()
+        runtime_known_set = {str(item) for item in runtime_known_unsupported}
+        if documented_known_set != runtime_known_set:
+            discrepancies.append(
+                {
+                    "type": "known_unsupported_operations_mismatch",
+                    "expected": sorted(runtime_known_set),
+                    "actual": sorted(documented_known_set),
+                    "reason": "Documented known unsupported operations do not match runtime inventory.",
                 }
             )
 
@@ -1234,7 +1588,9 @@ def _audit_runtime_environment_contract(package: dict[str, Any], primary_run: di
     return {
         "supportedGameServices": list(SUPPORTED_GAME_SERVICES),
         "supportedDiagnosticFunctions": list(SUPPORTED_DIAGNOSTIC_FUNCTIONS),
+        "runtimeInventory": runtime_inventory,
         "documentedCapabilities": documented_capabilities,
+        "documentedUnsupportedPolicy": documented_policy,
         "instructionsRequireWarnings": instructions_require_warning_output,
         "canonicalPlaceId": expected_place_id,
         "runtimePlaceId": actual_place_id,
@@ -1253,8 +1609,10 @@ def _rate(rows: list[dict[str, Any]], key: str = "pass") -> float:
 def _summarize_stress_run(profile: dict[str, Any], run: dict[str, Any]) -> dict[str, Any]:
     interface_rows = [item for item in run.get("interfaces", []) if isinstance(item, dict)]
     transition_rows = [item for item in run.get("transitions", []) if isinstance(item, dict)]
-    script_errors = run.get("parsed", {}).get("scriptErrors", [])
+    parsed = run.get("parsed") if isinstance(run.get("parsed"), dict) else {}
+    script_errors = parsed.get("scriptErrors", [])
     script_errors = script_errors if isinstance(script_errors, list) else []
+    unsupported = parsed.get("unsupported") if isinstance(parsed.get("unsupported"), list) else []
 
     return {
         "id": profile["id"],
@@ -1266,9 +1624,11 @@ def _summarize_stress_run(profile: dict[str, Any], run: dict[str, Any]) -> dict[
         "timeoutSeconds": float(run.get("timeoutSeconds") or profile.get("timeoutSeconds") or 0.0),
         "fixtureObjectCount": int(run.get("fixtureObjectCount") or 0),
         "fixtureMutation": run.get("fixtureMutation") if isinstance(run.get("fixtureMutation"), dict) else {},
-        "scriptOk": bool(run.get("parsed", {}).get("scriptOk")),
+        "scriptOk": bool(parsed.get("scriptOk")),
         "scriptErrorCount": len(script_errors),
-        "unsupportedApiCount": int(run.get("parsed", {}).get("unsupportedCount") or 0),
+        "runtimeMessages": _runtime_log_lines(parsed),
+        "unsupportedOperations": [str(item) for item in unsupported if isinstance(item, str)],
+        "unsupportedApiCount": int(parsed.get("unsupportedCount") or 0),
         "interfacePassRate": _rate(interface_rows, "pass"),
         "interfaceWiringRate": _rate(interface_rows, "callbackWired"),
         "transitionPassRate": _rate(transition_rows, "pass"),
@@ -1558,6 +1918,31 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
         place_contract=package.get("placeContract") if isinstance(package.get("placeContract"), dict) else {},
     )
 
+    compatibility_audit = _build_compatibility_audit(
+        script_source,
+        package,
+        primary_run=first,
+        duplicate_run=duplicate_run,
+        burst_run=burst_run,
+    )
+
+    stress_by_id = {item.get("id"): item for item in stress_runs if isinstance(item, dict) and isinstance(item.get("id"), str)}
+    stable_stress_runs = [item for item in stress_runs if isinstance(item, dict) and item.get("expectedBehavior") == "stable"]
+    dependency_failure_run = stress_by_id.get("dependency-failure", {})
+    extended_stability_run = stress_by_id.get("extended-execution", {})
+    repeated_lifecycle_run = stress_by_id.get("repeated-initialization-cleanup", {})
+
+    dependency_messages = [
+        str(item) for item in dependency_failure_run.get("runtimeMessages", []) if isinstance(item, str)
+    ]
+    fail_closed_explicit_diag = any("failing closed" in item.lower() for item in dependency_messages)
+    success_pattern = re.compile(r"\b(success|passed|complete)\b", flags=re.IGNORECASE)
+    negated_pattern = re.compile(r"\b(no|not|without|never|failed|fail)\b", flags=re.IGNORECASE)
+    fail_closed_has_non_negated_success_claim = any(
+        success_pattern.search(item) and not negated_pattern.search(item.lower())
+        for item in dependency_messages
+    )
+
     has_evaluable_contracts = bool(first["interfaces"] or first["transitions"])
     fail_closed_checks: dict[str, bool] = {}
     for criterion in package["acceptance"]:
@@ -1566,15 +1951,54 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
         criterion_id = criterion.get("id")
         criterion_text = str(criterion.get("criterion") or "").lower()
         if isinstance(criterion_id, str) and ("fail closed" in criterion_text or "fail-closed" in criterion_text):
-            fail_closed_checks[criterion_id] = bool(first["parsed"].get("scriptOk")) and int(first["parsed"].get("unsupportedCount") or 0) == 0 and bool(security.get("ok"))
+            legacy_fail_closed_ok = (
+                bool(first["parsed"].get("scriptOk"))
+                and int(first["parsed"].get("unsupportedCount") or 0) == 0
+            )
+            dependency_profile_fail_closed_ok = (
+                bool(dependency_failure_run.get("scriptOk"))
+                and int(dependency_failure_run.get("scriptErrorCount") or 0) == 0
+                and int(dependency_failure_run.get("unsupportedApiCount") or 0) == 0
+                and fail_closed_explicit_diag
+                and not fail_closed_has_non_negated_success_claim
+            )
+            fail_closed_checks[criterion_id] = bool(security.get("ok")) and (
+                legacy_fail_closed_ok or dependency_profile_fail_closed_ok
+            )
 
-    acceptance = _acceptance_result(package=package, interface_results=first["interfaces"], transition_results=first["transitions"], additional_checks=fail_closed_checks)
+    blocked_evidence_ids = {
+        str(item)
+        for item in (
+            compatibility_audit.get("classification", {}).get("blockedInterfaceRefs", [])
+            + compatibility_audit.get("classification", {}).get("blockedTransitionRefs", [])
+        )
+        if isinstance(item, str)
+    }
+    blocked_criteria_ids: set[str] = set()
+    if bool(compatibility_audit.get("classification", {}).get("compatibilityBlocker")):
+        for criterion in package["acceptance"]:
+            if not isinstance(criterion, dict) or not isinstance(criterion.get("id"), str):
+                continue
+            refs = criterion.get("evidenceRefs") if isinstance(criterion.get("evidenceRefs"), list) else []
+            refs = [str(ref) for ref in refs]
+            if refs and all(ref in blocked_evidence_ids for ref in refs):
+                blocked_criteria_ids.add(str(criterion.get("id")))
+
+    acceptance = _acceptance_result(
+        package=package,
+        interface_results=first["interfaces"],
+        transition_results=first["transitions"],
+        additional_checks=fail_closed_checks,
+        blocked_criteria=blocked_criteria_ids,
+    )
     requirement_validation = _requirement_validation_result(
         package=package,
         acceptance=acceptance,
         interface_results=first["interfaces"],
         transition_results=first["transitions"],
         script_source=script_source,
+        blocked_acceptance_ids=blocked_criteria_ids,
+        blocked_evidence_ids=blocked_evidence_ids,
     )
 
     deterministic_hash = hashlib.sha256(json.dumps({
@@ -1618,12 +2042,6 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
 
     gui_growth_alerts = [item for item in interface_rows if item.get("kind") == "gui" and int(item.get("guiDelta") or 0) > 1]
     cleanup_findings = [item for item in security.get("findings", []) if isinstance(item, dict) and item.get("category") == "cleanup_risk"]
-
-    stress_by_id = {item.get("id"): item for item in stress_runs if isinstance(item, dict) and isinstance(item.get("id"), str)}
-    stable_stress_runs = [item for item in stress_runs if isinstance(item, dict) and item.get("expectedBehavior") == "stable"]
-    dependency_failure_run = stress_by_id.get("dependency-failure", {})
-    extended_stability_run = stress_by_id.get("extended-execution", {})
-    repeated_lifecycle_run = stress_by_id.get("repeated-initialization-cleanup", {})
 
     max_stress_gui_delta = max((int(item.get("maxGuiDelta") or 0) for item in stress_runs if isinstance(item, dict)), default=0)
     max_stress_callback_total = max((int(item.get("callbackCountTotal") or 0) for item in stress_runs if isinstance(item, dict)), default=0)
@@ -1774,8 +2192,27 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
                 "id": transition.get("id"),
                 "key": transition.get("key"),
             })
-    for item in first["parsed"].get("unsupported", []):
-        unsupported_assumptions.append({"type": "unsupported_api_usage", "detail": item})
+    runtime_unsupported_operations = compatibility_audit.get("runtimeUnsupportedOperations") if isinstance(compatibility_audit.get("runtimeUnsupportedOperations"), list) else []
+    for item in runtime_unsupported_operations:
+        if not isinstance(item, dict):
+            continue
+        unsupported_assumptions.append({
+            "type": "unsupported_api_usage",
+            "detail": item.get("operation"),
+            "documentationStatus": item.get("documentationStatus"),
+            "count": item.get("count"),
+        })
+
+    static_compatibility_findings = compatibility_audit.get("staticPotentialUnsupportedOperations") if isinstance(compatibility_audit.get("staticPotentialUnsupportedOperations"), list) else []
+    for item in static_compatibility_findings:
+        if not isinstance(item, dict):
+            continue
+        unsupported_assumptions.append({
+            "type": "static_potential_unsupported_operation",
+            "detail": item.get("operation"),
+            "line": item.get("line"),
+            "documentationStatus": item.get("documentationStatus"),
+        })
 
     for item in duplicate_regressions:
         unsupported_assumptions.append({
@@ -1812,6 +2249,9 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
             acceptance_test="Re-run evaluation after adding executable contracts and verify non-empty interface/transition checks.",
         ))
 
+    compatibility_root_defect_id: str | None = None
+    compatibility_root_origin: str | None = None
+
     if runtime_harness_errors or not first["parsed"].get("scriptOk"):
         runtime_origin = runtime_failure_diagnostics.get("classification") if isinstance(runtime_failure_diagnostics, dict) else None
         runtime_category = "evaluation-infrastructure" if runtime_origin == "evaluation-infrastructure" else "reliability"
@@ -1845,6 +2285,50 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
         runtime_defect["environmentAudit"] = runtime_environment_audit
         defects.append(runtime_defect)
 
+    compatibility_classification = compatibility_audit.get("classification") if isinstance(compatibility_audit.get("classification"), dict) else {}
+    if bool(compatibility_classification.get("compatibilityBlocker")):
+        root_cause = str(compatibility_classification.get("rootCause") or "none")
+        runtime_unsupported = compatibility_audit.get("runtimeUnsupportedOperations") if isinstance(compatibility_audit.get("runtimeUnsupportedOperations"), list) else []
+
+        if root_cause == "evaluator-configuration-defect":
+            compatibility_root_defect_id = "compatibility-evaluator-configuration"
+            compatibility_root_origin = "evaluation-infrastructure"
+            defect_category = "evaluator-configuration"
+            probable_root_cause = "Documented environment contract claims support for operations blocked by runtime harness."
+            required_correction = "Align evaluator/runtime capability implementation with documented contract before judging candidate behavior."
+        elif root_cause == "undocumented-harness-limitation":
+            compatibility_root_defect_id = "compatibility-undocumented-harness-limitation"
+            compatibility_root_origin = "evaluation-infrastructure"
+            defect_category = "harness-compatibility"
+            probable_root_cause = "Candidate executed operations blocked by harness but not explicitly documented as unsupported in the package contract."
+            required_correction = "Document unsupported operations explicitly (or adjust fixture contract) so compatibility boundaries are clear and measurable."
+        else:
+            compatibility_root_defect_id = "compatibility-documented-restriction"
+            compatibility_root_origin = "documented-environment-restriction"
+            defect_category = "harness-compatibility"
+            probable_root_cause = "Candidate executed operations explicitly disallowed by documented synthetic harness restrictions."
+            required_correction = "Revise candidate to avoid documented unsupported operations and rely on documented supported APIs only."
+
+        compatibility_defect = _make_defect(
+            defect_id=compatibility_root_defect_id,
+            category=defect_category,
+            failed_requirement="Synthetic fixture compatibility contract alignment",
+            expected_behavior="Candidate uses only operations documented as supported by the synthetic harness contract.",
+            actual_behavior=f"Unsupported operations encountered during initialization: {runtime_unsupported}",
+            relevant_evidence=[
+                {"section": "runtimeCompatibility.primaryRun.parsed.unsupported", "value": first["parsed"].get("unsupported", [])},
+                {"section": "runtimeCompatibility.environmentAudit", "value": runtime_environment_audit},
+                {"section": "runtimeCompatibility.compatibilityAudit", "value": compatibility_audit},
+                {"section": "acceptance", "value": acceptance},
+            ],
+            probable_root_cause=probable_root_cause,
+            required_correction=required_correction,
+            acceptance_test="Re-run evaluation with compatibilityAudit.runtimeUnsupportedOperations empty or explicitly documented/measurable with passing supported acceptance criteria.",
+        )
+        compatibility_defect["originClassification"] = compatibility_root_origin
+        compatibility_defect["compatibilityAudit"] = compatibility_audit
+        defects.append(compatibility_defect)
+
     interface_by_id = {item.get("id"): item for item in interface_rows if isinstance(item.get("id"), str)}
     transition_by_id = {item.get("id"): item for item in transition_rows if isinstance(item.get("id"), str)}
     for criterion in acceptance.get("criteria", []):
@@ -1852,16 +2336,26 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
             continue
         criterion_id = str(criterion.get("id") or "unknown")
         criterion_text = str(criterion.get("criterion") or "")
+        criterion_status = str(criterion.get("evaluationStatus") or "failed")
         evidence = _criterion_evidence(criterion, interface_by_id, transition_by_id)
+
+        actual_behavior = "Criterion failed under controlled runtime checks."
+        probable_root = "Event wiring, state transition, or dependency handling did not satisfy expected contract behavior."
+        required_correction = "Update implementation so all referenced evidence contracts pass without introducing new regressions."
+        if criterion_status == "unmeasurable":
+            actual_behavior = "Criterion could not be measured independently because compatibility blocker prevented required initialization path."
+            probable_root = "Compatibility blocker interrupted initialization before criterion evidence could be exercised."
+            required_correction = "Resolve primary compatibility blocker first, then re-run criterion validation."
+
         defects.append(_make_defect(
             defect_id=f"criterion-{criterion_id}",
             category="functional-correctness",
             failed_requirement=criterion_id,
             expected_behavior=criterion_text or "Criterion must pass using referenced evidence contracts.",
-            actual_behavior="Criterion failed under controlled runtime checks.",
+            actual_behavior=actual_behavior,
             relevant_evidence=evidence,
-            probable_root_cause="Event wiring, state transition, or dependency handling did not satisfy expected contract behavior.",
-            required_correction="Update implementation so all referenced evidence contracts pass without introducing new regressions.",
+            probable_root_cause=probable_root,
+            required_correction=required_correction,
             acceptance_test=f"Re-run evaluator and ensure acceptance criterion {criterion_id} passes.",
         ))
 
@@ -1912,6 +2406,13 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
                 if criterion is not None:
                     requirement_evidence.append({"type": "acceptance", "id": ref_id, "value": criterion})
 
+        blocked_by_environment = bool(requirement.get("blockedByEnvironment"))
+        probable_root = "Implementation is incomplete, non-functional, or not aligned to documented interface/state contracts."
+        required_correction = "Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria."
+        if blocked_by_environment:
+            probable_root = "Primary compatibility blocker prevented independent validation of this supported requirement."
+            required_correction = "Resolve compatibility blocker first, then re-run supported requirement validation."
+
         defects.append(_make_defect(
             defect_id=f"requirement-{requirement_id}",
             category="requirement-completeness",
@@ -1919,11 +2420,11 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
             expected_behavior=f"Supported requirement {requirement_id} must pass all mapped evidence and acceptance checks.",
             actual_behavior=(
                 f"Requirement failed: evidencePassed={requirement.get('evidencePassed')} "
-                f"acceptancePassed={requirement.get('acceptancePassed')}"
+                f"acceptancePassed={requirement.get('acceptancePassed')} blockedByEnvironment={blocked_by_environment}"
             ),
             relevant_evidence=requirement_evidence,
-            probable_root_cause="Implementation is incomplete, non-functional, or not aligned to documented interface/state contracts.",
-            required_correction="Implement the requirement with documented dependencies and satisfy all mapped acceptance criteria.",
+            probable_root_cause=probable_root,
+            required_correction=required_correction,
             acceptance_test=f"Re-run evaluator and verify requirementValidation marks {requirement_id} as passed.",
         ))
 
@@ -2024,6 +2525,8 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
         runtime_failed=runtime_failed,
         initialization_failed=initialization_failed,
         runtime_origin=runtime_origin_class,
+        compatibility_root_defect_id=compatibility_root_defect_id,
+        compatibility_origin=compatibility_root_origin,
     )
 
     compatibility_scope = {
@@ -2032,6 +2535,10 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
             "scriptOk": bool(first["parsed"].get("scriptOk")),
             "unsupportedApiCount": int(first["parsed"].get("unsupportedCount") or 0),
             "runtimeErrorCount": len(runtime_harness_errors) + len(first["parsed"].get("scriptErrors", [])),
+            "compatibilityBlocker": bool(compatibility_audit.get("classification", {}).get("compatibilityBlocker")),
+            "compatibilityRootCause": compatibility_audit.get("classification", {}).get("rootCause"),
+            "unmeasurableCriteriaTotal": int(acceptance.get("unmeasurableTotal") or 0),
+            "supportedRequirementsBlockedByEnvironment": int(requirement_validation.get("supportedBlockedByEnvironment") or 0),
         },
         "robloxStudioCompatibility": {
             "measured": False,
@@ -2047,6 +2554,9 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
             "gameGetServiceSupported": list(SUPPORTED_GAME_SERVICES),
             "workspaceRoot": "provided through global workspace object",
             "diagnosticGlobalsSupported": list(SUPPORTED_DIAGNOSTIC_FUNCTIONS),
+            "instanceMethodsSupported": list(SUPPORTED_INSTANCE_METHODS),
+            "knownUnsupportedOperations": list(KNOWN_UNSUPPORTED_OPERATIONS),
+            "unsupportedOperationPolicy": RUNTIME_COMPATIBILITY_INVENTORY.get("unsupportedOperationPolicy") if isinstance(RUNTIME_COMPATIBILITY_INVENTORY, dict) else {},
         },
         "languageRuntimeNotes": [
             "Global _G writes are readonly in this Luau runtime and can raise runtime exceptions.",
@@ -2071,6 +2581,7 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
             "runtimeSuccessClaimLines": runtime_success_claim_lines,
             "runtimeFailureDiagnostics": runtime_failure_diagnostics,
             "environmentAudit": runtime_environment_audit,
+            "compatibilityAudit": compatibility_audit,
             "primaryRun": first,
             "duplicateRun": duplicate_run,
             "burstRun": burst_run,
@@ -2090,6 +2601,7 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
         "compatibilityScope": compatibility_scope,
         "executionEnvironment": execution_environment,
         "executionIsolation": execution_isolation,
+        "compatibilityAudit": compatibility_audit,
         "performance": {
             "runtimeMs": first["runtimeMs"],
             "duplicateRuntimeMs": duplicate_run.get("runtimeMs"),
@@ -2119,6 +2631,7 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
             "reliability": True,
             "securityPrivacy": True,
             "compatibilityScope": True,
+            "compatibilityAudit": True,
             "executionEnvironment": True,
             "executionIsolation": True,
             "performance": True,

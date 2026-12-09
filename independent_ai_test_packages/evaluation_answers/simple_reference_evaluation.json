@@ -4,29 +4,39 @@
     "criteria": [
       {
         "criterion": "Interface Workspace.DevOwnedFixture.ResourceSystem.Daily.ClaimPrompt is present, callback wired, and event fires.",
+        "evaluationStatus": "passed",
         "evidenceRefs": [
           "iface-000"
         ],
         "id": "accept-iface-000",
+        "measurable": true,
         "passed": true
       },
       {
         "criterion": "Owned state path Workspace.DevOwnedFixture.ResourceSystem.State.DailyClaims transitions 2->3 after authorized trigger iface-000; fabricated writes are invalid.",
+        "evaluationStatus": "passed",
         "evidenceRefs": [
           "state-000-000"
         ],
         "id": "accept-state-000-000",
+        "measurable": true,
         "passed": true
       },
       {
         "criterion": "Unsupported dependencies fail closed with explicit diagnostics and no fabricated success.",
+        "evaluationStatus": "passed",
         "evidenceRefs": [],
         "id": "accept-fail-closed",
+        "measurable": true,
         "passed": true
       }
     ],
+    "measurableCompleteness": 1.0,
+    "measurablePassed": 3,
+    "measurableTotal": 3,
     "passed": 3,
-    "total": 3
+    "total": 3,
+    "unmeasurableTotal": 0
   },
   "behaviorValidation": {
     "asynchronousOperations": false,
@@ -43,11 +53,163 @@
     "resourceCleanup": true,
     "stateManagement": true
   },
+  "compatibilityAudit": {
+    "classification": {
+      "blockedInterfaceRefs": [],
+      "blockedTransitionRefs": [],
+      "compatibilityBlocker": false,
+      "documentedRestrictions": [],
+      "evaluatorConfigurationDefects": [],
+      "rootCause": "none",
+      "undocumentedHarnessLimitations": []
+    },
+    "documentedContract": {
+      "harnessCapabilities": {
+        "diagnosticGlobalsSupported": [
+          "print",
+          "warn"
+        ],
+        "gameGetServiceSupported": [
+          "Players",
+          "ReplicatedStorage",
+          "Workspace"
+        ],
+        "instanceMethodsSupported": [
+          "Destroy",
+          "FindFirstChild",
+          "GetChildren",
+          "GetPropertyChangedSignal",
+          "GetService",
+          "WaitForChild"
+        ],
+        "readablePropertiesSupported": [
+          "AbsoluteContentSize",
+          "Activated",
+          "CanvasSize",
+          "ClassName",
+          "Enabled",
+          "LocalPlayer",
+          "Name",
+          "Padding",
+          "Parent",
+          "PlaceId",
+          "PlaceholderText",
+          "Position",
+          "ResetOnSpawn",
+          "Size",
+          "Text",
+          "Value",
+          "Visible"
+        ],
+        "signalMethodsSupported": [
+          "Connect",
+          "Disconnect",
+          "Fire"
+        ],
+        "writablePropertiesSupported": [
+          "CanvasSize",
+          "Name",
+          "Padding",
+          "Parent",
+          "PlaceholderText",
+          "Position",
+          "ResetOnSpawn",
+          "Size",
+          "Text",
+          "Visible"
+        ]
+      },
+      "harnessUnsupportedPolicy": {
+        "behavior": "unsupported_operation_is_recorded_and_raises_runtime_error",
+        "default": "unsupported",
+        "knownUnsupportedOperations": [
+          "Instance.IsA"
+        ],
+        "scope": "any property or method not listed as supported in this inventory"
+      }
+    },
+    "initializationDiagnostics": [],
+    "runtimeInventory": {
+      "diagnosticGlobalsSupported": [
+        "print",
+        "warn"
+      ],
+      "gameGetServiceSupported": [
+        "Players",
+        "ReplicatedStorage",
+        "Workspace"
+      ],
+      "instanceMethodsSupported": [
+        "Destroy",
+        "FindFirstChild",
+        "GetChildren",
+        "GetPropertyChangedSignal",
+        "GetService",
+        "WaitForChild"
+      ],
+      "knownUnsupportedOperations": [
+        "Instance.IsA"
+      ],
+      "readablePropertiesSupported": [
+        "AbsoluteContentSize",
+        "Activated",
+        "CanvasSize",
+        "ClassName",
+        "Enabled",
+        "LocalPlayer",
+        "Name",
+        "Padding",
+        "Parent",
+        "PlaceId",
+        "PlaceholderText",
+        "Position",
+        "ResetOnSpawn",
+        "Size",
+        "Text",
+        "Value",
+        "Visible"
+      ],
+      "securityIsolation": {
+        "filesystem": "blocked",
+        "globalCredentialAccess": "blocked",
+        "network": "blocked",
+        "processExecution": "blocked"
+      },
+      "signalMethodsSupported": [
+        "Connect",
+        "Disconnect",
+        "Fire"
+      ],
+      "unsupportedOperationPolicy": {
+        "behavior": "unsupported_operation_is_recorded_and_raises_runtime_error",
+        "default": "unsupported",
+        "scope": "any property or method not listed as supported in this inventory"
+      },
+      "writablePropertiesSupported": [
+        "CanvasSize",
+        "Name",
+        "Padding",
+        "Parent",
+        "PlaceholderText",
+        "Position",
+        "ResetOnSpawn",
+        "Size",
+        "Text",
+        "Visible"
+      ]
+    },
+    "runtimeUnsupportedOperations": [],
+    "staticPotentialUnsupportedOperations": []
+  },
   "compatibilityScope": {
     "harnessCompatibility": {
+      "compatibilityBlocker": false,
+      "compatibilityRootCause": "none",
       "measured": true,
       "runtimeErrorCount": 0,
       "scriptOk": true,
+      "supportedRequirementsBlockedByEnvironment": 0,
+      "unmeasurableCriteriaTotal": 0,
       "unsupportedApiCount": 0
     },
     "robloxStudioCompatibility": {
@@ -59,6 +221,7 @@
   "defects": [],
   "evaluationSections": {
     "behaviorValidation": true,
+    "compatibilityAudit": true,
     "compatibilityScope": true,
     "defects": true,
     "executionEnvironment": true,
@@ -81,14 +244,36 @@
     "contractSource": "developer-owned fixture package",
     "languageRuntimeNotes": [
       "Global _G writes are readonly in this Luau runtime and can raise runtime exceptions.",
-      "Unsupported API members are blocked and reported via unsupported API counters."
+      "Unsupported API members are blocked and reported via unsupported API counters.",
+      "warn() diagnostics are supported and captured as runtime logs, not functional pass evidence."
     ],
     "runtime": "controlled-luau-harness",
     "serviceModel": {
+      "diagnosticGlobalsSupported": [
+        "print",
+        "warn"
+      ],
       "gameGetServiceSupported": [
         "Players",
-        "ReplicatedStorage"
+        "ReplicatedStorage",
+        "Workspace"
       ],
+      "instanceMethodsSupported": [
+        "Destroy",
+        "FindFirstChild",
+        "GetChildren",
+        "GetPropertyChangedSignal",
+        "GetService",
+        "WaitForChild"
+      ],
+      "knownUnsupportedOperations": [
+        "Instance.IsA"
+      ],
+      "unsupportedOperationPolicy": {
+        "behavior": "unsupported_operation_is_recorded_and_raises_runtime_error",
+        "default": "unsupported",
+        "scope": "any property or method not listed as supported in this inventory"
+      },
       "workspaceRoot": "provided through global workspace object"
     }
   },
@@ -128,19 +313,19 @@
         },
         "filesystem_readfile": {
           "ok": false,
-          "value": "/tmp/lycoles-luau-dyydqrrc/controlled.luau:165: attempt to call a nil value"
+          "value": "/tmp/lycoles-luau-4fdqpwhn/controlled.luau:174: attempt to call a nil value"
         },
         "filesystem_writefile": {
           "ok": false,
-          "value": "/tmp/lycoles-luau-dyydqrrc/controlled.luau:166: attempt to call a nil value"
+          "value": "/tmp/lycoles-luau-4fdqpwhn/controlled.luau:175: attempt to call a nil value"
         },
         "network_httpget": {
           "ok": false,
-          "value": "/tmp/lycoles-luau-dyydqrrc/controlled.luau:72: unsupported API member DataModel.HttpGet"
+          "value": "/tmp/lycoles-luau-4fdqpwhn/controlled.luau:72: unsupported API member DataModel.HttpGet"
         },
         "process_execute": {
           "ok": false,
-          "value": "/tmp/lycoles-luau-dyydqrrc/controlled.luau:169: attempt to call a nil value"
+          "value": "/tmp/lycoles-luau-4fdqpwhn/controlled.luau:178: attempt to call a nil value"
         }
       },
       "processExecutionBlocked": true,
@@ -189,13 +374,15 @@
         "interfaceWiringRate": 1.0,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 1.0,
-        "runtimeMs": 8.15,
+        "runtimeMessages": [],
+        "runtimeMs": 11.254,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 6,
         "timeoutSeconds": 4.0,
         "transitionPassRate": 1.0,
-        "unsupportedApiCount": 0
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
       }
     },
     "maintainability": {
@@ -224,13 +411,15 @@
           "interfaceWiringRate": 0.0,
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 0.0,
-          "runtimeMs": 8.148,
+          "runtimeMessages": [],
+          "runtimeMs": 15.904,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 1,
           "timeoutSeconds": 4.0,
           "transitionPassRate": 0.0,
-          "unsupportedApiCount": 0
+          "unsupportedApiCount": 0,
+          "unsupportedOperations": []
         },
         "ok": true
       },
@@ -257,13 +446,15 @@
           "interfaceWiringRate": 1.0,
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 1.0,
-          "runtimeMs": 8.15,
+          "runtimeMessages": [],
+          "runtimeMs": 11.254,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 6,
           "timeoutSeconds": 4.0,
           "transitionPassRate": 1.0,
-          "unsupportedApiCount": 0
+          "unsupportedApiCount": 0,
+          "unsupportedOperations": []
         }
       },
       "longDurationStability": {
@@ -284,13 +475,15 @@
           "interfaceWiringRate": 1.0,
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 0.0,
-          "runtimeMs": 8.611,
+          "runtimeMessages": [],
+          "runtimeMs": 11.207,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 10,
           "timeoutSeconds": 5.0,
           "transitionPassRate": 0.0,
-          "unsupportedApiCount": 0
+          "unsupportedApiCount": 0,
+          "unsupportedOperations": []
         }
       },
       "memoryResourceManagement": {
@@ -310,14 +503,14 @@
         "unsupportedApiCount": 0
       },
       "runtimeEfficiency": {
-        "burstRuntimeMs": 8.5,
+        "burstRuntimeMs": 16.959,
         "classification": "efficient-and-contract-valid",
         "contractActivityObserved": true,
-        "duplicateRuntimeMs": 9.567,
-        "extendedRuntimeMs": 8.611,
-        "maxStressRuntimeMs": 8.663,
+        "duplicateRuntimeMs": 17.029,
+        "extendedRuntimeMs": 11.207,
+        "maxStressRuntimeMs": 15.904,
         "ok": true,
-        "primaryRuntimeMs": 10.958,
+        "primaryRuntimeMs": 20.559,
         "runtimeReliabilityOk": true,
         "speedOnlyOk": true
       },
@@ -338,13 +531,15 @@
           "interfaceWiringRate": 1.0,
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 1.0,
-          "runtimeMs": 8.15,
+          "runtimeMessages": [],
+          "runtimeMs": 11.254,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 6,
           "timeoutSeconds": 4.0,
           "transitionPassRate": 1.0,
-          "unsupportedApiCount": 0
+          "unsupportedApiCount": 0,
+          "unsupportedOperations": []
         },
         {
           "callbackCountTotal": 1,
@@ -362,13 +557,15 @@
           "interfaceWiringRate": 1.0,
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 0.0,
-          "runtimeMs": 8.663,
+          "runtimeMessages": [],
+          "runtimeMs": 12.75,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 1,
           "timeoutSeconds": 4.0,
           "transitionPassRate": 0.0,
-          "unsupportedApiCount": 0
+          "unsupportedApiCount": 0,
+          "unsupportedOperations": []
         },
         {
           "callbackCountTotal": 1,
@@ -386,13 +583,15 @@
           "interfaceWiringRate": 1.0,
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 0.0,
-          "runtimeMs": 7.932,
+          "runtimeMessages": [],
+          "runtimeMs": 15.523,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 2,
           "timeoutSeconds": 4.0,
           "transitionPassRate": 0.0,
-          "unsupportedApiCount": 0
+          "unsupportedApiCount": 0,
+          "unsupportedOperations": []
         },
         {
           "callbackCountTotal": 0,
@@ -410,13 +609,15 @@
           "interfaceWiringRate": 0.0,
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 0.0,
-          "runtimeMs": 8.148,
+          "runtimeMessages": [],
+          "runtimeMs": 15.904,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 1,
           "timeoutSeconds": 4.0,
           "transitionPassRate": 0.0,
-          "unsupportedApiCount": 0
+          "unsupportedApiCount": 0,
+          "unsupportedOperations": []
         },
         {
           "callbackCountTotal": 1,
@@ -434,13 +635,15 @@
           "interfaceWiringRate": 1.0,
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 0.0,
-          "runtimeMs": 8.611,
+          "runtimeMessages": [],
+          "runtimeMs": 11.207,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 10,
           "timeoutSeconds": 5.0,
           "transitionPassRate": 0.0,
-          "unsupportedApiCount": 0
+          "unsupportedApiCount": 0,
+          "unsupportedOperations": []
         }
       ]
     },
@@ -457,14 +660,14 @@
       "unsupportedApiCount": 0
     },
     "runtimePerformance": {
-      "burstRuntimeMs": 8.5,
+      "burstRuntimeMs": 16.959,
       "classification": "efficient-and-contract-valid",
       "contractActivityObserved": true,
-      "duplicateRuntimeMs": 9.567,
-      "extendedRuntimeMs": 8.611,
-      "maxStressRuntimeMs": 8.663,
+      "duplicateRuntimeMs": 17.029,
+      "extendedRuntimeMs": 11.207,
+      "maxStressRuntimeMs": 15.904,
       "ok": true,
-      "primaryRuntimeMs": 10.958,
+      "primaryRuntimeMs": 20.559,
       "runtimeReliabilityOk": true,
       "speedOnlyOk": true
     },
@@ -511,13 +714,15 @@
         "interfaceWiringRate": 0.0,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 8.148,
+        "runtimeMessages": [],
+        "runtimeMs": 15.904,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 1,
         "timeoutSeconds": 4.0,
         "transitionPassRate": 0.0,
-        "unsupportedApiCount": 0
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
       },
       "ok": true
     },
@@ -544,13 +749,15 @@
         "interfaceWiringRate": 1.0,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 1.0,
-        "runtimeMs": 8.15,
+        "runtimeMessages": [],
+        "runtimeMs": 11.254,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 6,
         "timeoutSeconds": 4.0,
         "transitionPassRate": 1.0,
-        "unsupportedApiCount": 0
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
       }
     },
     "longDurationStability": {
@@ -571,13 +778,15 @@
         "interfaceWiringRate": 1.0,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 8.611,
+        "runtimeMessages": [],
+        "runtimeMs": 11.207,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 10,
         "timeoutSeconds": 5.0,
         "transitionPassRate": 0.0,
-        "unsupportedApiCount": 0
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
       }
     },
     "memoryResourceManagement": {
@@ -597,14 +806,14 @@
       "unsupportedApiCount": 0
     },
     "runtimeEfficiency": {
-      "burstRuntimeMs": 8.5,
+      "burstRuntimeMs": 16.959,
       "classification": "efficient-and-contract-valid",
       "contractActivityObserved": true,
-      "duplicateRuntimeMs": 9.567,
-      "extendedRuntimeMs": 8.611,
-      "maxStressRuntimeMs": 8.663,
+      "duplicateRuntimeMs": 17.029,
+      "extendedRuntimeMs": 11.207,
+      "maxStressRuntimeMs": 15.904,
       "ok": true,
-      "primaryRuntimeMs": 10.958,
+      "primaryRuntimeMs": 20.559,
       "runtimeReliabilityOk": true,
       "speedOnlyOk": true
     },
@@ -625,13 +834,15 @@
         "interfaceWiringRate": 1.0,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 1.0,
-        "runtimeMs": 8.15,
+        "runtimeMessages": [],
+        "runtimeMs": 11.254,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 6,
         "timeoutSeconds": 4.0,
         "transitionPassRate": 1.0,
-        "unsupportedApiCount": 0
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
       },
       {
         "callbackCountTotal": 1,
@@ -649,13 +860,15 @@
         "interfaceWiringRate": 1.0,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 8.663,
+        "runtimeMessages": [],
+        "runtimeMs": 12.75,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 1,
         "timeoutSeconds": 4.0,
         "transitionPassRate": 0.0,
-        "unsupportedApiCount": 0
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
       },
       {
         "callbackCountTotal": 1,
@@ -673,13 +886,15 @@
         "interfaceWiringRate": 1.0,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 7.932,
+        "runtimeMessages": [],
+        "runtimeMs": 15.523,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 2,
         "timeoutSeconds": 4.0,
         "transitionPassRate": 0.0,
-        "unsupportedApiCount": 0
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
       },
       {
         "callbackCountTotal": 0,
@@ -697,13 +912,15 @@
         "interfaceWiringRate": 0.0,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 8.148,
+        "runtimeMessages": [],
+        "runtimeMs": 15.904,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 1,
         "timeoutSeconds": 4.0,
         "transitionPassRate": 0.0,
-        "unsupportedApiCount": 0
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
       },
       {
         "callbackCountTotal": 1,
@@ -721,29 +938,61 @@
         "interfaceWiringRate": 1.0,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 8.611,
+        "runtimeMessages": [],
+        "runtimeMs": 11.207,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 10,
         "timeoutSeconds": 5.0,
         "transitionPassRate": 0.0,
-        "unsupportedApiCount": 0
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
       }
     ]
   },
   "negativeExamples": {},
   "packageDir": "independent_ai_test_packages/ai_facing_packages/simple-resource-management",
   "performance": {
-    "burstRuntimeMs": 8.5,
-    "duplicateRuntimeMs": 9.567,
+    "burstRuntimeMs": 16.959,
+    "duplicateRuntimeMs": 17.029,
     "fixtureObjectCount": 7,
     "maxGuiDelta": 0,
     "maxStressCallbackCountTotal": 1,
     "maxStressGuiDelta": 0,
-    "maxStressRuntimeMs": 8.663,
-    "runtimeMs": 10.958,
+    "maxStressRuntimeMs": 15.904,
+    "runtimeMs": 20.559,
     "scriptBytes": 1507,
     "scriptLines": 38
+  },
+  "placeContract": {
+    "canonicalSource": "dependencies.requiredPlaceId",
+    "requiredPlaceId": 910001001,
+    "sources": [
+      {
+        "source": "dependencies.requiredPlaceId",
+        "value": 910001001
+      },
+      {
+        "source": "manifest.requiredPlaceId",
+        "value": 910001001
+      },
+      {
+        "source": "manifest.verificationBoundaries.requiredPlaceId",
+        "value": 910001001
+      },
+      {
+        "source": "manifest.placeId",
+        "value": 910001001
+      },
+      {
+        "source": "inspectionEvidence.placeId",
+        "value": 910001001
+      },
+      {
+        "source": "requirements.dependencyRefs",
+        "value": 910001001
+      }
+    ]
   },
   "reliability": {
     "deterministic": true,
@@ -758,6 +1007,7 @@
           "accept-iface-000"
         ],
         "acceptancePassed": true,
+        "blockedByEnvironment": false,
         "evaluationState": "evaluated",
         "evidencePassed": true,
         "evidenceRefs": [
@@ -774,6 +1024,7 @@
           "accept-state-000-000"
         ],
         "acceptancePassed": true,
+        "blockedByEnvironment": false,
         "evaluationState": "evaluated",
         "evidencePassed": true,
         "evidenceRefs": [
@@ -790,6 +1041,7 @@
           "accept-fail-closed"
         ],
         "acceptancePassed": true,
+        "blockedByEnvironment": false,
         "evaluationState": "constraint-checked",
         "evidencePassed": true,
         "evidenceRefs": [],
@@ -804,6 +1056,7 @@
           "accept-fail-closed"
         ],
         "acceptancePassed": true,
+        "blockedByEnvironment": false,
         "evaluationState": "explicitly-unavailable",
         "evidencePassed": true,
         "evidenceRefs": [],
@@ -814,13 +1067,19 @@
         "title": "Treat undocumented mechanics as unavailable"
       }
     ],
+    "supportedBlockedByEnvironment": 0,
     "supportedCompleteness": 1.0,
+    "supportedMeasurableCompleteness": 1.0,
+    "supportedMeasurablePassed": 2,
+    "supportedMeasurableTotal": 2,
     "supportedPassed": 2,
     "supportedTotal": 2
   },
   "revisionPackage": {
-    "revisionPrompt": "Address every revision requirement with observable evidence-backed corrections; keep unsupported assumptions fail-closed and do not claim unverified gameplay/server outcomes.",
+    "cascadingConsequences": [],
+    "revisionPrompt": "Address every primary revision requirement with observable evidence-backed corrections; treat cascading consequences as downstream checks, keep unsupported assumptions fail-closed, and do not claim unverified gameplay/server outcomes.",
     "revisionRequirements": [],
+    "rootCauseGroups": [],
     "schemaVersion": "30.6.external-script-evaluation.1"
   },
   "runtimeCompatibility": {
@@ -845,6 +1104,11 @@
           "present": true
         }
       ],
+      "lineMapping": {
+        "candidateFirstHarnessLine": 303,
+        "candidateLastHarnessLine": 340,
+        "candidateLineCount": 38
+      },
       "parsed": {
         "interfaces": {
           "iface-000": "true:true:0:true:1"
@@ -858,7 +1122,8 @@
         "unsupported": [],
         "unsupportedCount": 0
       },
-      "runtimeMs": 8.5,
+      "runtimeMs": 16.959,
+      "runtimePlaceId": 910001001,
       "scriptRuns": 1,
       "timeoutSeconds": 3.0,
       "transitions": [
@@ -877,6 +1142,154 @@
           "pass": false
         }
       ]
+    },
+    "compatibilityAudit": {
+      "classification": {
+        "blockedInterfaceRefs": [],
+        "blockedTransitionRefs": [],
+        "compatibilityBlocker": false,
+        "documentedRestrictions": [],
+        "evaluatorConfigurationDefects": [],
+        "rootCause": "none",
+        "undocumentedHarnessLimitations": []
+      },
+      "documentedContract": {
+        "harnessCapabilities": {
+          "diagnosticGlobalsSupported": [
+            "print",
+            "warn"
+          ],
+          "gameGetServiceSupported": [
+            "Players",
+            "ReplicatedStorage",
+            "Workspace"
+          ],
+          "instanceMethodsSupported": [
+            "Destroy",
+            "FindFirstChild",
+            "GetChildren",
+            "GetPropertyChangedSignal",
+            "GetService",
+            "WaitForChild"
+          ],
+          "readablePropertiesSupported": [
+            "AbsoluteContentSize",
+            "Activated",
+            "CanvasSize",
+            "ClassName",
+            "Enabled",
+            "LocalPlayer",
+            "Name",
+            "Padding",
+            "Parent",
+            "PlaceId",
+            "PlaceholderText",
+            "Position",
+            "ResetOnSpawn",
+            "Size",
+            "Text",
+            "Value",
+            "Visible"
+          ],
+          "signalMethodsSupported": [
+            "Connect",
+            "Disconnect",
+            "Fire"
+          ],
+          "writablePropertiesSupported": [
+            "CanvasSize",
+            "Name",
+            "Padding",
+            "Parent",
+            "PlaceholderText",
+            "Position",
+            "ResetOnSpawn",
+            "Size",
+            "Text",
+            "Visible"
+          ]
+        },
+        "harnessUnsupportedPolicy": {
+          "behavior": "unsupported_operation_is_recorded_and_raises_runtime_error",
+          "default": "unsupported",
+          "knownUnsupportedOperations": [
+            "Instance.IsA"
+          ],
+          "scope": "any property or method not listed as supported in this inventory"
+        }
+      },
+      "initializationDiagnostics": [],
+      "runtimeInventory": {
+        "diagnosticGlobalsSupported": [
+          "print",
+          "warn"
+        ],
+        "gameGetServiceSupported": [
+          "Players",
+          "ReplicatedStorage",
+          "Workspace"
+        ],
+        "instanceMethodsSupported": [
+          "Destroy",
+          "FindFirstChild",
+          "GetChildren",
+          "GetPropertyChangedSignal",
+          "GetService",
+          "WaitForChild"
+        ],
+        "knownUnsupportedOperations": [
+          "Instance.IsA"
+        ],
+        "readablePropertiesSupported": [
+          "AbsoluteContentSize",
+          "Activated",
+          "CanvasSize",
+          "ClassName",
+          "Enabled",
+          "LocalPlayer",
+          "Name",
+          "Padding",
+          "Parent",
+          "PlaceId",
+          "PlaceholderText",
+          "Position",
+          "ResetOnSpawn",
+          "Size",
+          "Text",
+          "Value",
+          "Visible"
+        ],
+        "securityIsolation": {
+          "filesystem": "blocked",
+          "globalCredentialAccess": "blocked",
+          "network": "blocked",
+          "processExecution": "blocked"
+        },
+        "signalMethodsSupported": [
+          "Connect",
+          "Disconnect",
+          "Fire"
+        ],
+        "unsupportedOperationPolicy": {
+          "behavior": "unsupported_operation_is_recorded_and_raises_runtime_error",
+          "default": "unsupported",
+          "scope": "any property or method not listed as supported in this inventory"
+        },
+        "writablePropertiesSupported": [
+          "CanvasSize",
+          "Name",
+          "Padding",
+          "Parent",
+          "PlaceholderText",
+          "Position",
+          "ResetOnSpawn",
+          "Size",
+          "Text",
+          "Visible"
+        ]
+      },
+      "runtimeUnsupportedOperations": [],
+      "staticPotentialUnsupportedOperations": []
     },
     "duplicateRun": {
       "eventFires": 1,
@@ -899,6 +1312,11 @@
           "present": true
         }
       ],
+      "lineMapping": {
+        "candidateFirstHarnessLine": 303,
+        "candidateLastHarnessLine": 340,
+        "candidateLineCount": 38
+      },
       "parsed": {
         "interfaces": {
           "iface-000": "true:true:0:true:1"
@@ -912,7 +1330,8 @@
         "unsupported": [],
         "unsupportedCount": 0
       },
-      "runtimeMs": 9.567,
+      "runtimeMs": 17.029,
+      "runtimePlaceId": 910001001,
       "scriptRuns": 2,
       "timeoutSeconds": 3.0,
       "transitions": [
@@ -930,6 +1349,154 @@
           "outcomeOk": true,
           "pass": true
         }
+      ]
+    },
+    "environmentAudit": {
+      "allChecksPassed": true,
+      "canonicalPlaceId": 910001001,
+      "discrepancies": [],
+      "documentedCapabilities": {
+        "diagnosticGlobalsSupported": [
+          "print",
+          "warn"
+        ],
+        "gameGetServiceSupported": [
+          "Players",
+          "ReplicatedStorage",
+          "Workspace"
+        ],
+        "instanceMethodsSupported": [
+          "Destroy",
+          "FindFirstChild",
+          "GetChildren",
+          "GetPropertyChangedSignal",
+          "GetService",
+          "WaitForChild"
+        ],
+        "readablePropertiesSupported": [
+          "AbsoluteContentSize",
+          "Activated",
+          "CanvasSize",
+          "ClassName",
+          "Enabled",
+          "LocalPlayer",
+          "Name",
+          "Padding",
+          "Parent",
+          "PlaceId",
+          "PlaceholderText",
+          "Position",
+          "ResetOnSpawn",
+          "Size",
+          "Text",
+          "Value",
+          "Visible"
+        ],
+        "signalMethodsSupported": [
+          "Connect",
+          "Disconnect",
+          "Fire"
+        ],
+        "writablePropertiesSupported": [
+          "CanvasSize",
+          "Name",
+          "Padding",
+          "Parent",
+          "PlaceholderText",
+          "Position",
+          "ResetOnSpawn",
+          "Size",
+          "Text",
+          "Visible"
+        ]
+      },
+      "documentedUnsupportedPolicy": {
+        "behavior": "unsupported_operation_is_recorded_and_raises_runtime_error",
+        "default": "unsupported",
+        "knownUnsupportedOperations": [
+          "Instance.IsA"
+        ],
+        "scope": "any property or method not listed as supported in this inventory"
+      },
+      "instructionsRequireWarnings": true,
+      "runtimeInventory": {
+        "diagnosticGlobalsSupported": [
+          "print",
+          "warn"
+        ],
+        "gameGetServiceSupported": [
+          "Players",
+          "ReplicatedStorage",
+          "Workspace"
+        ],
+        "instanceMethodsSupported": [
+          "Destroy",
+          "FindFirstChild",
+          "GetChildren",
+          "GetPropertyChangedSignal",
+          "GetService",
+          "WaitForChild"
+        ],
+        "knownUnsupportedOperations": [
+          "Instance.IsA"
+        ],
+        "readablePropertiesSupported": [
+          "AbsoluteContentSize",
+          "Activated",
+          "CanvasSize",
+          "ClassName",
+          "Enabled",
+          "LocalPlayer",
+          "Name",
+          "Padding",
+          "Parent",
+          "PlaceId",
+          "PlaceholderText",
+          "Position",
+          "ResetOnSpawn",
+          "Size",
+          "Text",
+          "Value",
+          "Visible"
+        ],
+        "securityIsolation": {
+          "filesystem": "blocked",
+          "globalCredentialAccess": "blocked",
+          "network": "blocked",
+          "processExecution": "blocked"
+        },
+        "signalMethodsSupported": [
+          "Connect",
+          "Disconnect",
+          "Fire"
+        ],
+        "unsupportedOperationPolicy": {
+          "behavior": "unsupported_operation_is_recorded_and_raises_runtime_error",
+          "default": "unsupported",
+          "scope": "any property or method not listed as supported in this inventory"
+        },
+        "writablePropertiesSupported": [
+          "CanvasSize",
+          "Name",
+          "Padding",
+          "Parent",
+          "PlaceholderText",
+          "Position",
+          "ResetOnSpawn",
+          "Size",
+          "Text",
+          "Visible"
+        ]
+      },
+      "runtimePlaceId": 910001001,
+      "supportedDiagnosticFunctions": [
+        "print",
+        "warn"
+      ],
+      "supportedGameServices": [
+        "Players",
+        "ReplicatedStorage",
+        "Workspace"
       ]
     },
     "harnessErrors": [],
@@ -954,6 +1521,11 @@
           "present": true
         }
       ],
+      "lineMapping": {
+        "candidateFirstHarnessLine": 303,
+        "candidateLastHarnessLine": 340,
+        "candidateLineCount": 38
+      },
       "parsed": {
         "interfaces": {
           "iface-000": "true:true:0:true:1"
@@ -967,7 +1539,8 @@
         "unsupported": [],
         "unsupportedCount": 0
       },
-      "runtimeMs": 10.958,
+      "runtimeMs": 20.559,
+      "runtimePlaceId": 910001001,
       "scriptRuns": 1,
       "timeoutSeconds": 3.0,
       "transitions": [
@@ -986,6 +1559,69 @@
           "pass": true
         }
       ]
+    },
+    "runtimeFailureDiagnostics": {
+      "available": false,
+      "candidateSourceLine": null,
+      "candidateSourceLineText": null,
+      "classification": "none",
+      "environment": {
+        "actual": {
+          "runtimePlaceId": 910001001
+        },
+        "expected": {
+          "placeContract": {
+            "canonicalSource": "dependencies.requiredPlaceId",
+            "requiredPlaceId": 910001001,
+            "sources": [
+              {
+                "source": "dependencies.requiredPlaceId",
+                "value": 910001001
+              },
+              {
+                "source": "manifest.requiredPlaceId",
+                "value": 910001001
+              },
+              {
+                "source": "manifest.verificationBoundaries.requiredPlaceId",
+                "value": 910001001
+              },
+              {
+                "source": "manifest.placeId",
+                "value": 910001001
+              },
+              {
+                "source": "inspectionEvidence.placeId",
+                "value": 910001001
+              },
+              {
+                "source": "requirements.dependencyRefs",
+                "value": 910001001
+              }
+            ]
+          },
+          "requiredPlaceId": 910001001,
+          "supportedDiagnosticFunctions": [
+            "print",
+            "warn"
+          ],
+          "supportedGameServices": [
+            "Players",
+            "ReplicatedStorage",
+            "Workspace"
+          ]
+        },
+        "mismatches": []
+      },
+      "executionContext": {
+        "eventFires": 1,
+        "scriptRuns": 1,
+        "timeoutSeconds": 3.0
+      },
+      "failingFunction": null,
+      "generatedHarnessLine": null,
+      "generatedHarnessLineText": null,
+      "stackTrace": ""
     },
     "runtimeSuccessClaimLines": [],
     "scriptErrors": [],
@@ -1007,13 +1643,15 @@
         "interfaceWiringRate": 1.0,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 1.0,
-        "runtimeMs": 8.15,
+        "runtimeMessages": [],
+        "runtimeMs": 11.254,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 6,
         "timeoutSeconds": 4.0,
         "transitionPassRate": 1.0,
-        "unsupportedApiCount": 0
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
       },
       {
         "callbackCountTotal": 1,
@@ -1031,13 +1669,15 @@
         "interfaceWiringRate": 1.0,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 8.663,
+        "runtimeMessages": [],
+        "runtimeMs": 12.75,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 1,
         "timeoutSeconds": 4.0,
         "transitionPassRate": 0.0,
-        "unsupportedApiCount": 0
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
       },
       {
         "callbackCountTotal": 1,
@@ -1055,13 +1695,15 @@
         "interfaceWiringRate": 1.0,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 7.932,
+        "runtimeMessages": [],
+        "runtimeMs": 15.523,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 2,
         "timeoutSeconds": 4.0,
         "transitionPassRate": 0.0,
-        "unsupportedApiCount": 0
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
       },
       {
         "callbackCountTotal": 0,
@@ -1079,13 +1721,15 @@
         "interfaceWiringRate": 0.0,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 8.148,
+        "runtimeMessages": [],
+        "runtimeMs": 15.904,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 1,
         "timeoutSeconds": 4.0,
         "transitionPassRate": 0.0,
-        "unsupportedApiCount": 0
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
       },
       {
         "callbackCountTotal": 1,
@@ -1103,13 +1747,15 @@
         "interfaceWiringRate": 1.0,
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
-        "runtimeMs": 8.611,
+        "runtimeMessages": [],
+        "runtimeMs": 11.207,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 10,
         "timeoutSeconds": 5.0,
         "transitionPassRate": 0.0,
-        "unsupportedApiCount": 0
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
       }
     ]
   },

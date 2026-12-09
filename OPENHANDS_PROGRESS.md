@@ -1,3 +1,85 @@
+## Update — 2026-12-09 — synthetic fixture compatibility-contract audit + root-cause consolidation
+
+### Scope completed in this pass
+
+- Preserved independent candidate submission unchanged:
+  - `/home/openhands/workspace/project/644a5123c7d143b19d8980eff6e52d0c/Simple_Final.lua`
+  - SHA256 re-verified unchanged: `6ed6061ff335ae22de2c2fbc76158b7dd26f5ba868c5730a05da23a2a0796260`.
+- Expanded controlled runtime compatibility inventory in `tools/controlled_luau_v108.py` and preserved fail-closed security behavior:
+  - explicit inventory export for services/diagnostics/methods/properties/policy,
+  - signal-method parity correction (`Disconnect` added as supported signal operation).
+- Extended evaluator compatibility + causality model in `tools/external_script_evaluation_workflow.py`:
+  - added `compatibilityAudit` with runtime unsupported-operation counts, static full-script unsupported-operation scan, documentation-status classification, and blocker root-cause labeling,
+  - acceptance criteria now support `evaluationStatus` states (`passed`/`failed`/`unmeasurable`) and explicit `unmeasurableTotal`,
+  - supported requirements now expose `blockedByEnvironment` and measurable-vs-total completeness metrics,
+  - fail-closed criterion now evaluated independently using dependency-failure stress diagnostics while preserving baseline valid-script behavior,
+  - defect causality now links compatibility-root defects to cascading functional/requirement consequences,
+  - revision package now separates primary revision requirements from cascading consequences and groups by root cause.
+- Updated synthetic package generation contracts in `tools/prepare_independent_ai_manual_testing_assets_v2.py`:
+  - `ExecutionEnvironmentRequirements.json` now carries full runtime capability inventory and explicit unsupported-operation policy,
+  - package consistency audit now verifies documented capability/policy parity against controlled runtime inventory.
+- Added dedicated compatibility audit utility:
+  - `tools/synthetic_fixture_compatibility_audit.py`.
+  - Audits only developer-owned synthetic fixtures and reports scoped pass/fail with skipped-package accounting.
+- Added/updated regression tests:
+  - `tests/test_external_script_evaluation_workflow.py`:
+    - static full-script unsupported-operation detection,
+    - compatibility blocker root-cause classification,
+    - cascading defect linkage,
+    - fail-closed criterion independence check.
+  - `tests/test_prepare_independent_ai_manual_testing_assets_v2.py`:
+    - explicit harness capability + unsupported-policy contract assertions.
+  - `tests/test_synthetic_fixture_compatibility_audit.py`:
+    - scoped compatibility audit pass check on generated developer-owned packages.
+- Regenerated developer-owned fixture package outputs and refreshed evaluator answers:
+  - `independent_ai_test_packages/ai_facing_packages/{simple,intermediate,complex}-*/ExecutionEnvironmentRequirements.json`
+  - `independent_ai_test_packages/evaluation_answers/*_evaluation.json`
+  - `independent_ai_test_packages/evaluation_answers/execution_isolation_probe_results.json`
+  - `independent_ai_test_packages/index.json`.
+- Produced compatibility-audit artifacts:
+  - `build/final-readiness/synthetic_fixture_compatibility_audit.json`
+  - `build/independent-acceptance/simple-final/simple_final_evaluation_compatibility_audit.json`
+  - `build/independent-acceptance/simple-final/simple_final_revision_feedback_package_compatibility_audit.json`
+  - `build/independent-acceptance/simple-final/simple_final_consolidated_report_compatibility_audit.json`.
+
+### Validation evidence
+
+- Focused updated suites:
+  - `python3 -m pytest -q tests/test_external_script_evaluation_workflow.py tests/test_prepare_independent_ai_manual_testing_assets_v2.py tests/test_synthetic_fixture_compatibility_audit.py`
+  - result: `21 passed`.
+- Full Python regression:
+  - `python3 -m pytest -q`
+  - result: `1928 passed, 84 subtests passed`.
+- Controlled runtime regression:
+  - `python3 -m pytest -q tests/test_controlled_luau_v108.py::ControlledLuauV108Tests -rs`
+  - result: `19 passed, 5 subtests passed`.
+- npm regression:
+  - `npm test`
+  - result: receiver compatibility + Luau parser suites passed (`4/4`).
+- Scoped compatibility audit run:
+  - `python3 tools/synthetic_fixture_compatibility_audit.py --packages-root independent_ai_test_packages/ai_facing_packages --output build/final-readiness/synthetic_fixture_compatibility_audit.json`
+  - result: `overallPass=true`, `issueCount=0` for audited developer-owned fixture packages.
+
+### Updated Simple_Final causality outcome (unchanged candidate)
+
+- Primary compatibility root cause is now explicit and documented:
+  - `rootCause=explicit-documented-restriction`
+  - unsupported runtime operation: `ProximityPrompt.IsA` (documented unsupported in fixture contract).
+- Interface/state criteria are explicitly marked unmeasurable rather than misattributed:
+  - `accept-iface-000`, `accept-state-000-000` → `evaluationStatus=unmeasurable`.
+- Fail-closed criterion remains independently passed:
+  - `accept-fail-closed` → `passed=true`.
+- Revision package now contains one primary requirement (`compatibility-documented-restriction`) with downstream consequences captured separately as cascading items.
+
+### Constraints verification
+
+- Candidate submission unchanged.
+- No paid API activation.
+- No production/main modifications.
+
+
+
+
 ## Update — 2026-12-09 — controlled runtime parity + simple submission corrected reevaluation
 
 ### Scope completed in this pass

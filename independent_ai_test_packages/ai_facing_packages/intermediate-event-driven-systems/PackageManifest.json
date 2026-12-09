@@ -11,10 +11,13 @@
     "publicGameInspectionDerived": false,
     "sourceType": "developer-owned-roblox-studio-fixture"
   },
+  "placeId": 910001002,
   "requestText": "Process hourly claim and shop confirm interactions while mutating only owned fixture states.",
+  "requiredPlaceId": 910001002,
   "schemaVersion": "30.6.independent-ai-manual-testing-assets.2",
   "verificationBoundaries": {
     "gameplayVerified": false,
+    "requiredPlaceId": 910001002,
     "runtimeVerified": false,
     "serverAuthorityVerified": false
   }

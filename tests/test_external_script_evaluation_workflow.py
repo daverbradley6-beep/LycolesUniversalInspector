@@ -445,6 +445,87 @@ class ExternalScriptEvaluationWorkflowTests(unittest.TestCase):
             self.assertEqual(env.get("runtime"), "controlled-luau-harness")
             self.assertIn("languageRuntimeNotes", env)
 
+    def test_compatibility_audit_reports_full_script_unsupported_operations_and_cascading(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            packages = root / "packages"
+            PKG.build_packages(packages, architecture_id="resource-management")
+            package_dir = packages / "resource-management"
+
+            script = root / "compatibility_blocked.lua"
+            script.write_text(
+                "\n".join([
+                    "local prompt = workspace:WaitForChild('Rewards'):WaitForChild('Daily'):WaitForChild('ClaimPrompt')",
+                    "local _ok = pcall(function() return prompt:IsA('ProximityPrompt') end)",
+                    "if false then",
+                    "  local state = workspace:WaitForChild('RuntimeState'):WaitForChild('Data_DailyClaims')",
+                    "  local _ = state:IsA('ValueBase')",
+                    "end",
+                ]) + "\n",
+                encoding="utf-8",
+            )
+
+            result = EVAL.evaluate_external_script(script, package_dir, LUAU, include_negative_examples=False)
+            compatibility = result.get("compatibilityAudit", {})
+            runtime_ops = compatibility.get("runtimeUnsupportedOperations") if isinstance(compatibility.get("runtimeUnsupportedOperations"), list) else []
+            static_ops = compatibility.get("staticPotentialUnsupportedOperations") if isinstance(compatibility.get("staticPotentialUnsupportedOperations"), list) else []
+
+            self.assertTrue(any(isinstance(item, dict) and item.get("operation") == "ProximityPrompt.IsA" for item in runtime_ops))
+            self.assertTrue(any(isinstance(item, dict) and item.get("operation") == "Instance.IsA" and item.get("line") == 2 for item in static_ops))
+            self.assertTrue(any(isinstance(item, dict) and item.get("operation") == "Instance.IsA" and item.get("line") == 5 for item in static_ops))
+
+            blocker = next(item for item in result.get("defects", []) if item.get("id") == "compatibility-undocumented-harness-limitation")
+            self.assertEqual(blocker.get("defectClass"), "primary")
+
+            cascading = [
+                item for item in result.get("defects", [])
+                if item.get("category") in {"functional-correctness", "requirement-completeness"}
+            ]
+            self.assertTrue(cascading)
+            self.assertTrue(all(item.get("defectClass") == "cascading" for item in cascading))
+            self.assertTrue(all("compatibility-undocumented-harness-limitation" in (item.get("rootCauseDefectIds") or []) for item in cascading))
+
+            self.assertGreaterEqual(int(result.get("acceptance", {}).get("unmeasurableTotal") or 0), 1)
+
+            revision = result.get("revisionPackage", {})
+            revision_requirements = revision.get("revisionRequirements") if isinstance(revision.get("revisionRequirements"), list) else []
+            cascading_rows = revision.get("cascadingConsequences") if isinstance(revision.get("cascadingConsequences"), list) else []
+            self.assertTrue(all(item.get("defectClass") == "primary" for item in revision_requirements if isinstance(item, dict)))
+            self.assertTrue(any(isinstance(item, dict) and item.get("defectClass") == "cascading" for item in cascading_rows))
+
+    def test_fail_closed_criterion_uses_dependency_profile_independently(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            packages = root / "packages"
+            PKG.build_packages(packages, architecture_id="resource-management")
+            package_dir = packages / "resource-management"
+
+            script = root / "fail_closed_independent.lua"
+            script.write_text(
+                "\n".join([
+                    "local daily = workspace:WaitForChild('Rewards'):WaitForChild('Daily')",
+                    "local prompt = daily:FindFirstChild('ClaimPrompt')",
+                    "if prompt == nil then",
+                    "  warn('failing closed: missing prompt dependency')",
+                    "  return",
+                    "end",
+                    "local ok, is_prompt = pcall(function() return prompt:IsA('ProximityPrompt') end)",
+                    "if not ok or not is_prompt then",
+                    "  warn('failing closed: unsupported prompt type path')",
+                    "  return",
+                    "end",
+                ]) + "\n",
+                encoding="utf-8",
+            )
+
+            result = EVAL.evaluate_external_script(script, package_dir, LUAU, include_negative_examples=False)
+            self.assertGreater(int(result.get("runtimeCompatibility", {}).get("primaryRun", {}).get("parsed", {}).get("unsupportedCount") or 0), 0)
+
+            criteria = result.get("acceptance", {}).get("criteria") if isinstance(result.get("acceptance", {}).get("criteria"), list) else []
+            fail_closed = next(item for item in criteria if item.get("id") == "accept-fail-closed")
+            self.assertTrue(fail_closed.get("passed"))
+
+
     def test_generalizes_to_unseen_fixture_contracts(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)

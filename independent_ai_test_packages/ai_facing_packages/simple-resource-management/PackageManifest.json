@@ -11,10 +11,13 @@
     "publicGameInspectionDerived": false,
     "sourceType": "developer-owned-roblox-studio-fixture"
   },
+  "placeId": 910001001,
   "requestText": "Claim a daily resource reward and reflect mutation on documented owned state.",
+  "requiredPlaceId": 910001001,
   "schemaVersion": "30.6.independent-ai-manual-testing-assets.2",
   "verificationBoundaries": {
     "gameplayVerified": false,
+    "requiredPlaceId": 910001001,
     "runtimeVerified": false,
     "serverAuthorityVerified": false
   }
