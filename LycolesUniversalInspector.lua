@@ -7534,7 +7534,7 @@ local CONTEXT_TOKEN_IGNORES = {
     scrollingframe=true, screen=true, gui=true, label=true, text=true,
     image=true, content=true, action=true, buttons=true
 }
-local function contextTokensForNames(names)
+WORKFLOW_HELPERS.contextTokensForNames = function(names)
     local seen,tokens={},{}
     if type(names)~="table" then return tokens end
     for _,name in ipairs(names) do
@@ -7548,7 +7548,7 @@ local function contextTokensForNames(names)
     table.sort(tokens)
     return tokens
 end
-local function contextTokenOverlap(left,right)
+WORKFLOW_HELPERS.contextTokenOverlap = function(left,right)
     if type(left)~="table" or type(right)~="table" then return 0 end
     local seen,score={},0
     for _,token in ipairs(left) do seen[token]=true end
@@ -8895,7 +8895,7 @@ local function workflowContext(obj, feature, kind, actionSource)
         node=node.Parent
     end
     return {feature=feature, control=obj.Name:sub(1,80), ancestry=names,
-        contextTokens=contextTokensForNames(names),
+        contextTokens=WORKFLOW_HELPERS.contextTokensForNames(names),
         kind=kind, actionSource=actionSource, clientOnly=true}
 end
 local function classifyInteraction(obj,path)
@@ -8983,14 +8983,14 @@ local function linkWorkflow(obj, feature, sequence)
             end
         end
         if not bestIndex then
-            local contextTokens=contextTokensForNames(contextNames)
+            local contextTokens=WORKFLOW_HELPERS.contextTokensForNames(contextNames)
             local bestScore=0
             if #contextTokens>0 then
                 for i=#pendingActions,1,-1 do
                     local pending=pendingActions[i]
                     local age=now-pending.clock
                     if age<=8 and (not contextFeature or not pending.feature or pending.feature==contextFeature) then
-                        local overlap=contextTokenOverlap(contextTokens,pending.contextTokens)
+                        local overlap=WORKFLOW_HELPERS.contextTokenOverlap(contextTokens,pending.contextTokens)
                         if overlap>bestScore then
                             bestScore=overlap
                             bestIndex=i
@@ -9033,7 +9033,7 @@ local function linkWorkflow(obj, feature, sequence)
             local age=now-pending.clock
             if age>=0 and age<=LIMITS.followupLinkMaxAgeSeconds and pending.sequence<sequence
                 and (not inferredFeature or not pending.feature or pending.feature==inferredFeature) then
-                local overlap=contextTokenOverlap(context.contextTokens,pending.contextTokens)
+                local overlap=WORKFLOW_HELPERS.contextTokenOverlap(context.contextTokens,pending.contextTokens)
                 if overlap>bestOverlap then
                     bestOverlap=overlap
                     bestPending=pending

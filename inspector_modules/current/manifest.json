@@ -2,7 +2,7 @@
   "schemaVersion": "30.6.inspector-modularization-manifest.1",
   "source": "LycolesUniversalInspector.lua",
   "layout": "tools/inspector_modularization_layout.json",
-  "sourceSHA256": "fc79fd6df64281dde70e0f177005f63848036204f87a0447848a24bc1fdb0ccd",
+  "sourceSHA256": "ea813e54b41fe30a5e9d21dbeff7c0df31e083b7f19141b7a2760df196579fce",
   "moduleCount": 9,
   "modules": [
     {
@@ -77,9 +77,9 @@
       "category": "runtime-observation",
       "start": 233521,
       "end": 645390,
-      "byteCount": 411877,
+      "byteCount": 411971,
       "lineCount": 7953,
-      "sha256": "115a90baacf2f2e88580b97cde5ae6dc05485acd1a2c657a05cd35faebe96614",
+      "sha256": "0fe1384bcc5ca2f21e884ed36b3a0262f988ac04de5d6b7615d1e7ce2a63321d",
       "file": "06_runtime_observation.lua"
     },
     {

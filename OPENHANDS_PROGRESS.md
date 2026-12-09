@@ -1,3 +1,59 @@
+## Update — 2026-12-06 — advanced implementation-quality evidence + compiler-pressure restoration
+
+### Scope completed in this pass
+
+- Extended external evaluator (`tools/external_script_evaluation_workflow.py`) with advanced implementation-quality evidence:
+  - bounded stress profiles for repeated initialization, high event volume, rapid state changes, dependency-failure, and extended execution,
+  - per-run fixture metadata (`fixtureObjectCount`, `fixtureMutation`) and pass-rate summaries,
+  - split quality outputs into:
+    - `measuredRuntimeQuality` (runtime/stress evidence),
+    - `staticQualityHeuristics` (maintainability/error-handling/security signals),
+  - runtime isolation now includes executable probe evidence under `executionIsolation.runtimeVerification`.
+- Added advanced scenario suite:
+  - `tools/advanced_implementation_quality_suite.py`
+  - evaluates three complex unseen developer-controlled architectures,
+  - compares robust reference scripts vs degraded variants,
+  - outputs package size and estimated token consumption.
+- Added dedicated regression test coverage:
+  - `tests/test_advanced_implementation_quality_suite.py`
+  - expanded `tests/test_external_script_evaluation_workflow.py` assertions for stress-runs and runtime isolation probes.
+- Restored inspector compiler local-pressure budget after runtime-observation helper namespacing:
+  - `inspector_modules/current/06_runtime_observation.lua` updated to use `WORKFLOW_HELPERS` for additional helper functions,
+  - `tests/test_inspector_compiler_limits.py` budget returned to `170`.
+- Added final manual independent testing procedure:
+  - `docs/INDEPENDENT_AI_ACCEPTANCE_PROCEDURE.md`
+  - explicitly separates automated controlled-harness evidence from genuine independent AI acceptance evidence.
+
+### Validation evidence
+
+- Syntax validation:
+  - `python3 -m py_compile tools/external_script_evaluation_workflow.py tools/advanced_implementation_quality_suite.py`
+- Targeted regression matrix:
+  - `python3 -m pytest -q tests/test_external_script_evaluation_workflow.py tests/test_advanced_implementation_quality_suite.py tests/test_independent_ai_generation_package.py tests/test_script_quality_assurance_workflow.py tests/test_inspector_compiler_limits.py tests/test_inspector_modularization.py`
+  - Result: `18 passed, 9 subtests passed`.
+- Advanced suite execution:
+  - `python3 tools/advanced_implementation_quality_suite.py --luau build/luau-0.744/luau --output-root build/advanced-implementation-quality-suite --output build/advanced-implementation-quality-suite/summary.json`
+  - Result highlights:
+    - `scenarioCount=3`
+    - `averageReferenceAcceptance=1.0`
+    - `allReferencePass=true`
+    - `allDegradedDetected=true`
+    - `totalPackageBytes=66875`
+    - `totalEstimatedTokens=16718`
+- Compiler pressure measurement (Luau AST root-local pressure script):
+  - measured peak root local pressure: `170`.
+- Modular rebundle output:
+  - `python3 tools/inspector_modularization.py bundle inspector_modules/current LycolesUniversalInspector.lua`
+  - bundled SHA-256: `ea813e54b41fe30a5e9d21dbeff7c0df31e083b7f19141b7a2760df196579fce`.
+
+### Constraints verification
+
+- Superbia remains absent.
+- Paid generation APIs remain disabled/untouched.
+
+
+
+
 ## Update — 2026-12-06 — script-quality completeness and generalization hardening
 
 ### Scope completed in this pass

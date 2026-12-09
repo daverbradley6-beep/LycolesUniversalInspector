@@ -90,6 +90,10 @@ class ExternalScriptEvaluationWorkflowTests(unittest.TestCase):
             self.assertIn("negativeExamples", result)
             self.assertIn("requirementValidation", result)
             self.assertIn("implementationQuality", result)
+            self.assertIn("measuredRuntimeQuality", result)
+            self.assertIn("staticQualityHeuristics", result)
+            self.assertIsInstance(result["runtimeCompatibility"].get("stressRuns"), list)
+            self.assertGreaterEqual(len(result["runtimeCompatibility"]["stressRuns"]), 4)
             self.assertTrue(result["negativeExamples"].get("placeholderDetected"))
             self.assertTrue(result["negativeExamples"].get("fabricatedSuccessDetected"))
 
@@ -301,6 +305,12 @@ class ExternalScriptEvaluationWorkflowTests(unittest.TestCase):
             self.assertFalse(isolation["hostExposure"]["networkAccess"])
             self.assertFalse(isolation["hostExposure"]["credentialAccess"])
             self.assertFalse(isolation["hostExposure"]["filesystemAccess"])
+            self.assertFalse(isolation["hostExposure"]["processExecutionAccess"])
+            runtime_verification = isolation.get("runtimeVerification", {})
+            self.assertTrue(runtime_verification.get("allChecksPassed"))
+            self.assertTrue(runtime_verification.get("networkBlocked"))
+            self.assertTrue(runtime_verification.get("filesystemBlocked"))
+            self.assertTrue(runtime_verification.get("credentialIsolation"))
 
     def test_reports_timeout_as_runtime_defect(self):
         with tempfile.TemporaryDirectory() as tmp:

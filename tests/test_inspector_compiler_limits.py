@@ -27,7 +27,7 @@ LUAU_AST = (
     else next((path for path in AST_DEFAULTS if path.is_file()), AST_DEFAULTS[0])
 )
 POTASSIUM_LOCAL_LIMIT = 200
-ROOT_LOCAL_PRESSURE_BUDGET = 176
+ROOT_LOCAL_PRESSURE_BUDGET = 170
 
 
 def _local_declaration_count(stat: dict) -> int:

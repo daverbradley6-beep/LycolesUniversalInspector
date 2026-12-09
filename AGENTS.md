@@ -15,6 +15,29 @@ Target experiences are third-party games that the user does not own and cannot o
 - Do not merge into `main` without explicit authorization. Develop and push verified work on `openhands-development`.
 
 
+
+## Session notes — 2026-12-06 advanced implementation-quality and stress-evidence expansion
+
+- `tools/external_script_evaluation_workflow.py` now separates measured runtime evidence from static heuristics:
+  - `measuredRuntimeQuality` (stress profiles, runtime efficiency, resource management, repeated execution, long-duration stability, dependency-failure recovery, API compatibility),
+  - `staticQualityHeuristics` (maintainability, error-handling signals, security-pattern findings).
+- External evaluator now executes bounded stress profiles and reports per-profile fixture mutation metadata (`fixtureMutation`) plus fixture object counts.
+- Runtime isolation is now runtime-verified (not only declared) via harness probes under `executionIsolation.runtimeVerification`:
+  - filesystem/network/process-execution blocking,
+  - credential isolation,
+  - timeout enforcement.
+- Advanced scenario suite added:
+  - `tools/advanced_implementation_quality_suite.py`
+  - generates three complex unseen developer-controlled scenarios,
+  - evaluates robust reference vs degraded variants,
+  - reports package byte-size + token estimates and revision effectiveness deltas.
+- Manual external acceptance procedure documented at:
+  - `docs/INDEPENDENT_AI_ACCEPTANCE_PROCEDURE.md`
+  - explicitly distinguishes automated controlled evidence from genuine independent AI test evidence.
+- Compiler local-pressure hardening update:
+  - `inspector_modules/current/06_runtime_observation.lua` moved additional helper declarations into `WORKFLOW_HELPERS` namespace,
+  - measured root local pressure returned to `170` (budget restored in `tests/test_inspector_compiler_limits.py`).
+
 ## Session notes — 2026-12-06 final release-readiness pass
 
 - Domain-specific controlled fixture logic is now isolated into optional harness packs under `tools/harness_packs/`; keep universal runtime/tooling independent from these packs.

@@ -210,8 +210,8 @@ class InspectorUITests(unittest.TestCase):
         self.assertIn('return first.feature,#ranked,"context-score-heuristic"',SRC)
         self.assertIn('runecrafting="progression"',SRC)
         self.assertIn('season="rewards"',SRC)
-        self.assertIn('local function contextTokensForNames(names)',SRC)
-        self.assertIn('local function contextTokenOverlap(left,right)',SRC)
+        self.assertIn('WORKFLOW_HELPERS.contextTokensForNames = function(names)',SRC)
+        self.assertIn('WORKFLOW_HELPERS.contextTokenOverlap = function(left,right)',SRC)
         self.assertIn('matchConfidence="context-token-overlap-heuristic"',SRC)
         self.assertIn('local inferredFeature=feature or defaultFeatureForActionKind(kind)',SRC)
 

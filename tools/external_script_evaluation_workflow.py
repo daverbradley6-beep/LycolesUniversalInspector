@@ -402,6 +402,58 @@ def _build_fixture(contract: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+
+def _count_fixture_nodes(roots: list[dict[str, Any]]) -> int:
+    total = 0
+    stack = list(roots)
+    while stack:
+        node = stack.pop()
+        if not isinstance(node, dict):
+            continue
+        total += 1
+        children = node.get("children")
+        if isinstance(children, list):
+            stack.extend(children)
+    return total
+
+
+def _remove_fixture_path(fixture: dict[str, Any], path: str) -> bool:
+    if not isinstance(path, str) or not path:
+        return False
+    parts = [part for part in path.split(".") if part]
+    if not parts:
+        return False
+    if parts[0] == "LocalPlayer":
+        parts = ["Players", "LocalPlayer", *parts[1:]]
+    roots = fixture.get("roots")
+    if not isinstance(roots, list):
+        return False
+
+    root_node = next((node for node in roots if isinstance(node, dict) and node.get("name") == parts[0]), None)
+    if root_node is None:
+        return False
+
+    current = root_node
+    for segment in parts[1:-1]:
+        children = current.get("children")
+        if not isinstance(children, list):
+            return False
+        child = next((node for node in children if isinstance(node, dict) and node.get("name") == segment), None)
+        if child is None:
+            return False
+        current = child
+
+    children = current.get("children")
+    if not isinstance(children, list):
+        return False
+    target_name = parts[-1]
+    for index, child in enumerate(children):
+        if isinstance(child, dict) and child.get("name") == target_name:
+            del children[index]
+            return True
+    return False
+
+
 def _security_scan(source: str) -> dict[str, Any]:
     patterns = {
         "remote_exfiltration": [
@@ -469,6 +521,7 @@ def _evaluate_once(
     script_runs: int = 1,
     event_fires: int = 1,
     timeout_seconds: float = 3.0,
+    fixture_variant: str | None = None,
 ) -> dict[str, Any]:
     if type(script_runs) is not int or script_runs < 1:
         raise ValueError("invalid script run count")
@@ -487,6 +540,19 @@ def _evaluate_once(
             "expectedDirection": item.get("expectedDirection"),
         } for item in package["transitions"] if isinstance(item, dict)],
     }
+
+    fixture_mutation = {"variant": fixture_variant or "default", "removedPath": None, "removed": False}
+    if fixture_variant == "drop-primary-interface" and eval_contract["interfaces"]:
+        target_path = eval_contract["interfaces"][0].get("path")
+        if isinstance(target_path, str) and target_path:
+            removed = _remove_fixture_path(fixture, target_path)
+            fixture_mutation = {
+                "variant": fixture_variant,
+                "removedPath": target_path,
+                "removed": removed,
+            }
+
+    fixture_object_count = _count_fixture_nodes(fixture.get("roots", []))
 
     prelude = CONTROLLED.STUBS.replace("__FIXTURE", CONTROLLED._luau(fixture), 1).replace("__RUNTIME_PLACE", str(place_id), 1)
     driver = DRIVER.replace("__EXTERNAL_SCRIPT_BODY", script_source).replace("__SCRIPT_RUNS", str(script_runs)).replace("__EVENT_FIRES", str(event_fires))
@@ -570,6 +636,11 @@ def _evaluate_once(
         "parsed": parsed,
         "interfaces": interface_results,
         "transitions": transition_results,
+        "scriptRuns": script_runs,
+        "eventFires": event_fires,
+        "timeoutSeconds": timeout_seconds,
+        "fixtureObjectCount": fixture_object_count,
+        "fixtureMutation": fixture_mutation,
     }
 
 
@@ -746,6 +817,129 @@ def _make_defect(
     }
 
 
+def _rate(rows: list[dict[str, Any]], key: str = "pass") -> float:
+    subset = [item for item in rows if isinstance(item, dict)]
+    if not subset:
+        return 0.0
+    passed = sum(1 for item in subset if bool(item.get(key)))
+    return round(passed / len(subset), 6)
+
+
+def _summarize_stress_run(profile: dict[str, Any], run: dict[str, Any]) -> dict[str, Any]:
+    interface_rows = [item for item in run.get("interfaces", []) if isinstance(item, dict)]
+    transition_rows = [item for item in run.get("transitions", []) if isinstance(item, dict)]
+    script_errors = run.get("parsed", {}).get("scriptErrors", [])
+    script_errors = script_errors if isinstance(script_errors, list) else []
+
+    return {
+        "id": profile["id"],
+        "description": profile.get("description"),
+        "expectedBehavior": profile.get("expectedBehavior", "stable"),
+        "scriptRuns": int(run.get("scriptRuns") or profile.get("scriptRuns") or 1),
+        "eventFires": int(run.get("eventFires") or profile.get("eventFires") or 1),
+        "runtimeMs": float(run.get("runtimeMs") or 0.0),
+        "timeoutSeconds": float(run.get("timeoutSeconds") or profile.get("timeoutSeconds") or 0.0),
+        "fixtureObjectCount": int(run.get("fixtureObjectCount") or 0),
+        "fixtureMutation": run.get("fixtureMutation") if isinstance(run.get("fixtureMutation"), dict) else {},
+        "scriptOk": bool(run.get("parsed", {}).get("scriptOk")),
+        "scriptErrorCount": len(script_errors),
+        "unsupportedApiCount": int(run.get("parsed", {}).get("unsupportedCount") or 0),
+        "interfacePassRate": _rate(interface_rows, "pass"),
+        "interfaceWiringRate": _rate(interface_rows, "callbackWired"),
+        "transitionPassRate": _rate(transition_rows, "pass"),
+        "outcomeCorrectnessRate": _rate(transition_rows, "outcomeOk"),
+        "maxGuiDelta": max((int(item.get("guiDelta") or 0) for item in interface_rows), default=0),
+        "callbackCountTotal": sum(int(item.get("callbackCount") or 0) for item in interface_rows),
+    }
+
+
+def _verify_execution_isolation_runtime(luau_binary: Path) -> dict[str, Any]:
+    fixture = {
+        "schemaVersion": "107.hierarchy-fixture",
+        "placeId": 85896571713843,
+        "roots": [],
+    }
+    prelude = CONTROLLED.STUBS.replace("__FIXTURE", CONTROLLED._luau(fixture), 1).replace("__RUNTIME_PLACE", "85896571713843", 1)
+    probe_program = prelude + "\n" + r'''
+local function __probe(name, fn)
+ local ok, value = pcall(fn)
+ print("ISO|"..name.."|"..tostring(ok).."|"..tostring(value))
+end
+__probe("filesystem_readfile", function() return readfile("sandbox.txt") end)
+__probe("filesystem_writefile", function() return writefile("sandbox.txt", "x") end)
+__probe("network_httpget", function() return game:HttpGet("https://example.com") end)
+__probe("credential_global", function() return (_G and (_G.GITHUB_TOKEN or _G.GITHUB_PERSONAL_ACCESS_TOKEN)) end)
+__probe("process_execute", function() return os.execute("echo hello") end)
+print("ISO|UNSUPPORTED|"..tostring(#__unsupportedApis).."|")
+'''
+
+    probe_stdout = ""
+    probe_error = ""
+    try:
+        probe_stdout = CONTROLLED.run_bounded_program(probe_program, luau_binary, timeout_seconds=1.5)
+    except Exception as exc:  # pragma: no cover - defensive fallback path
+        probe_error = str(exc)
+
+    probes: dict[str, dict[str, Any]] = {}
+    unsupported_count = 0
+    for line in probe_stdout.splitlines():
+        if not line.startswith("ISO|"):
+            continue
+        parts = line.split("|", 3)
+        if len(parts) < 3:
+            continue
+        name = parts[1]
+        if name == "UNSUPPORTED":
+            try:
+                unsupported_count = int(parts[2])
+            except ValueError:
+                unsupported_count = 0
+            continue
+        ok_text = parts[2] if len(parts) > 2 else "false"
+        value_text = parts[3] if len(parts) > 3 else ""
+        probes[name] = {
+            "ok": ok_text.lower() == "true",
+            "value": value_text,
+        }
+
+    timeout_probe_passed = False
+    timeout_error = ""
+    try:
+        CONTROLLED.run_bounded_program(prelude + "\nwhile true do end\n", luau_binary, timeout_seconds=0.2)
+    except Exception as exc:
+        timeout_error = str(exc)
+        timeout_probe_passed = "timeout" in timeout_error.lower()
+
+    def _blocked(name: str) -> bool:
+        probe = probes.get(name)
+        if not isinstance(probe, dict):
+            return False
+        return not bool(probe.get("ok"))
+
+    credential_probe = probes.get("credential_global") if isinstance(probes.get("credential_global"), dict) else {}
+    credential_value = str(credential_probe.get("value", ""))
+    credential_isolated = (not bool(credential_probe.get("ok"))) or credential_value in {"", "nil", "None"}
+
+    return {
+        "probes": probes,
+        "probeError": probe_error,
+        "unsupportedApiCount": unsupported_count,
+        "filesystemBlocked": _blocked("filesystem_readfile") and _blocked("filesystem_writefile"),
+        "networkBlocked": _blocked("network_httpget"),
+        "processExecutionBlocked": _blocked("process_execute"),
+        "credentialIsolation": credential_isolated,
+        "timeoutEnforced": timeout_probe_passed,
+        "timeoutError": timeout_error,
+        "allChecksPassed": (
+            (_blocked("filesystem_readfile") and _blocked("filesystem_writefile"))
+            and _blocked("network_httpget")
+            and _blocked("process_execute")
+            and credential_isolated
+            and timeout_probe_passed
+        ),
+    }
+
+
 def _criterion_evidence(
     criterion: dict[str, Any],
     interface_by_id: dict[str, dict[str, Any]],
@@ -823,7 +1017,14 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
 
     runtime_harness_errors: list[str] = []
 
-    def _safe_eval(*, script_runs: int, event_fires: int, timeout_seconds: float = 3.0) -> dict[str, Any]:
+    def _safe_eval(
+        *,
+        script_runs: int,
+        event_fires: int,
+        timeout_seconds: float = 3.0,
+        fixture_variant: str | None = None,
+        record_error: bool = True,
+    ) -> dict[str, Any]:
         try:
             return _evaluate_once(
                 script_source,
@@ -832,9 +1033,11 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
                 script_runs=script_runs,
                 event_fires=event_fires,
                 timeout_seconds=timeout_seconds,
+                fixture_variant=fixture_variant,
             )
         except Exception as exc:  # bounded runtime timeout/error remains structured
-            runtime_harness_errors.append(str(exc))
+            if record_error:
+                runtime_harness_errors.append(str(exc))
             return {
                 "runtimeMs": 0.0,
                 "parsed": {
@@ -848,12 +1051,75 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
                 },
                 "interfaces": [],
                 "transitions": [],
+                "scriptRuns": script_runs,
+                "eventFires": event_fires,
+                "timeoutSeconds": timeout_seconds,
+                "fixtureObjectCount": 0,
+                "fixtureMutation": {"variant": fixture_variant or "default", "removedPath": None, "removed": False},
             }
 
     first = _safe_eval(script_runs=1, event_fires=1)
     second = _safe_eval(script_runs=1, event_fires=1)
     duplicate_run = _safe_eval(script_runs=2, event_fires=1)
     burst_run = _safe_eval(script_runs=1, event_fires=2)
+
+    stress_profiles = [
+        {
+            "id": "repeated-initialization-cleanup",
+            "description": "Repeated lifecycle initialization/cleanup under bounded repeated execution.",
+            "scriptRuns": 6,
+            "eventFires": 1,
+            "timeoutSeconds": 4.0,
+            "expectedBehavior": "stable",
+        },
+        {
+            "id": "high-event-volume",
+            "description": "High interaction volume against fixed contracts.",
+            "scriptRuns": 1,
+            "eventFires": 30,
+            "timeoutSeconds": 4.0,
+            "expectedBehavior": "stable",
+        },
+        {
+            "id": "rapid-state-changes",
+            "description": "Rapid multi-fire state transitions and repeated callbacks.",
+            "scriptRuns": 2,
+            "eventFires": 20,
+            "timeoutSeconds": 4.0,
+            "expectedBehavior": "stable",
+        },
+        {
+            "id": "dependency-failure",
+            "description": "Primary interface intentionally removed from fixture to test bounded fail-closed behavior.",
+            "scriptRuns": 1,
+            "eventFires": 3,
+            "timeoutSeconds": 4.0,
+            "fixtureVariant": "drop-primary-interface",
+            "expectedBehavior": "fail_closed",
+        },
+        {
+            "id": "extended-execution",
+            "description": "Longer bounded run for stability and accumulation checks.",
+            "scriptRuns": 10,
+            "eventFires": 10,
+            "timeoutSeconds": 5.0,
+            "expectedBehavior": "stable",
+        },
+    ]
+
+    stress_runs = []
+    for profile in stress_profiles:
+        stress_run = _safe_eval(
+            script_runs=int(profile.get("scriptRuns") or 1),
+            event_fires=int(profile.get("eventFires") or 1),
+            timeout_seconds=float(profile.get("timeoutSeconds") or 3.0),
+            fixture_variant=str(profile.get("fixtureVariant")) if profile.get("fixtureVariant") else None,
+            record_error=False,
+        )
+        stress_runs.append(_summarize_stress_run(profile, stress_run))
+
+    isolation_runtime_checks = _verify_execution_isolation_runtime(luau_binary)
+
 
     has_evaluable_contracts = bool(first["interfaces"] or first["transitions"])
     fail_closed_checks: dict[str, bool] = {}
@@ -916,19 +1182,74 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
     gui_growth_alerts = [item for item in interface_rows if item.get("kind") == "gui" and int(item.get("guiDelta") or 0) > 1]
     cleanup_findings = [item for item in security.get("findings", []) if isinstance(item, dict) and item.get("category") == "cleanup_risk"]
 
+    stress_by_id = {item.get("id"): item for item in stress_runs if isinstance(item, dict) and isinstance(item.get("id"), str)}
+    stable_stress_runs = [item for item in stress_runs if isinstance(item, dict) and item.get("expectedBehavior") == "stable"]
+    dependency_failure_run = stress_by_id.get("dependency-failure", {})
+    extended_stability_run = stress_by_id.get("extended-execution", {})
+    repeated_lifecycle_run = stress_by_id.get("repeated-initialization-cleanup", {})
+
+    max_stress_gui_delta = max((int(item.get("maxGuiDelta") or 0) for item in stress_runs if isinstance(item, dict)), default=0)
+    max_stress_callback_total = max((int(item.get("callbackCountTotal") or 0) for item in stress_runs if isinstance(item, dict)), default=0)
+
+    measured_runtime_quality = {
+        "runtimeEfficiency": {
+            "ok": float(extended_stability_run.get("runtimeMs") or 0.0) <= 6000.0,
+            "primaryRuntimeMs": float(first.get("runtimeMs") or 0.0),
+            "duplicateRuntimeMs": float(duplicate_run.get("runtimeMs") or 0.0),
+            "burstRuntimeMs": float(burst_run.get("runtimeMs") or 0.0),
+            "extendedRuntimeMs": float(extended_stability_run.get("runtimeMs") or 0.0),
+            "maxStressRuntimeMs": max((float(item.get("runtimeMs") or 0.0) for item in stress_runs if isinstance(item, dict)), default=0.0),
+        },
+        "memoryResourceManagement": {
+            "ok": max_stress_gui_delta <= 1 and not cleanup_findings,
+            "maxGuiDelta": max_stress_gui_delta,
+            "maxCallbackCountTotal": max_stress_callback_total,
+            "cleanupRiskFindings": len(cleanup_findings),
+        },
+        "eventConnectionLifecycle": {
+            "ok": not duplicate_regressions and max_stress_callback_total > 0,
+            "duplicateExecutionRegressions": duplicate_regressions,
+            "callbackCountTotal": max_stress_callback_total,
+        },
+        "initializationShutdown": {
+            "ok": bool(repeated_lifecycle_run.get("scriptOk")) and int(repeated_lifecycle_run.get("scriptErrorCount") or 0) == 0,
+            "repeatedLifecycle": repeated_lifecycle_run,
+        },
+        "repeatedExecution": {
+            "ok": reliability["deterministic"] and all(bool(item.get("scriptOk")) for item in stable_stress_runs),
+            "deterministic": reliability["deterministic"],
+            "stableProfilesExecuted": len(stable_stress_runs),
+        },
+        "longDurationStability": {
+            "ok": bool(extended_stability_run.get("scriptOk")) and int(extended_stability_run.get("scriptErrorCount") or 0) == 0,
+            "profile": extended_stability_run,
+        },
+        "errorHandlingRecovery": {
+            "ok": bool(dependency_failure_run.get("scriptOk")) and int(dependency_failure_run.get("scriptErrorCount") or 0) == 0,
+            "dependencyFailureProfile": dependency_failure_run,
+        },
+        "robloxApiCompatibility": {
+            "ok": bool(compile_result.get("ok", True)) and int(first["parsed"].get("unsupportedCount") or 0) == 0,
+            "syntaxOk": bool(compile_result.get("ok", True)),
+            "unsupportedApiCount": int(first["parsed"].get("unsupportedCount") or 0),
+        },
+        "stressRuns": stress_runs,
+    }
+
     behavior_validation = {
         "initialization": bool(first["parsed"].get("scriptOk")) and interface_count > 0,
         "stateManagement": all(item.get("pass") for item in transition_rows) if transition_rows else True,
         "eventHandling": all(item.get("actionFired") for item in interface_rows) if interface_rows else True,
         "interfaceWiring": all(item.get("callbackWired") for item in interface_rows) if interface_rows else True,
-        "dependencyHandling": bool(first["parsed"].get("scriptOk")) and int(first["parsed"].get("unsupportedCount") or 0) == 0,
+        "dependencyHandling": measured_runtime_quality["errorHandlingRecovery"]["ok"],
         "multiStageTransitions": all(item.get("pass") for item in transition_rows) if len(transition_rows) >= 2 else True,
         "asynchronousOperations": bool(first["parsed"].get("scriptOk")) and all(item.get("pass") for item in burst_run.get("transitions", [])),
-        "errorRecovery": bool(first["parsed"].get("scriptOk")) and not first["parsed"].get("scriptErrors"),
-        "resourceCleanup": not gui_growth_alerts and not cleanup_findings,
+        "errorRecovery": measured_runtime_quality["errorHandlingRecovery"]["ok"],
+        "resourceCleanup": measured_runtime_quality["memoryResourceManagement"]["ok"],
         "duplicateExecutionHandling": not duplicate_regressions,
         "outcomeCorrectness": all(item.get("outcomeOk") for item in transition_rows) if transition_rows else True,
         "requirementCompleteness": float(requirement_validation.get("supportedCompleteness") or 0.0) == 1.0,
+        "longDurationStability": measured_runtime_quality["longDurationStability"]["ok"],
     }
 
     function_count = len(re.findall(r"\bfunction\b", script_source))
@@ -943,44 +1264,35 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
         "functionCount": function_count,
         "boundedLength": line_count <= 600,
         "hasNamedFunctions": function_count > 0,
+        "averageLinesPerFunction": round((line_count / function_count), 3) if function_count else float(line_count),
     }
-    compatibility_ok = bool(compile_result.get("ok", True)) and int(first["parsed"].get("unsupportedCount") or 0) == 0
-    implementation_quality = {
-        "functionalCorrectness": bool(acceptance.get("completeness") == 1.0),
-        "requirementCompleteness": bool(float(requirement_validation.get("supportedCompleteness") or 0.0) == 1.0),
+    static_quality_heuristics = {
         "maintainability": {
-            "ok": maintainability_checks["boundedLength"] and maintainability_checks["hasNamedFunctions"],
+            "ok": maintainability_checks["boundedLength"] and maintainability_checks["hasNamedFunctions"] and maintainability_checks["averageLinesPerFunction"] <= 140,
             **maintainability_checks,
         },
-        "runtimePerformance": {
-            "ok": float(first.get("runtimeMs") or 0.0) <= 2000.0,
-            "runtimeMs": float(first.get("runtimeMs") or 0.0),
-            "duplicateRuntimeMs": float(duplicate_run.get("runtimeMs") or 0.0),
-            "burstRuntimeMs": float(burst_run.get("runtimeMs") or 0.0),
-        },
-        "errorHandling": {
-            "ok": any(error_handling_signals.values()) or bool(first["parsed"].get("scriptOk")),
+        "errorHandlingSignals": {
+            "ok": any(error_handling_signals.values()),
             **error_handling_signals,
         },
-        "resourceManagement": {
-            "ok": behavior_validation["resourceCleanup"] and not duplicate_regressions,
-            "resourceCleanup": behavior_validation["resourceCleanup"],
-            "duplicateExecutionRegressions": len(duplicate_regressions),
-        },
-        "initializationAndCleanup": {
-            "ok": behavior_validation["initialization"] and behavior_validation["resourceCleanup"],
-            "initialization": behavior_validation["initialization"],
-            "cleanup": behavior_validation["resourceCleanup"],
-        },
-        "securityAndPrivacy": {
+        "securityPatterns": {
             "ok": bool(security.get("ok")),
             "findingCount": len(security.get("findings") or []),
         },
-        "robloxApiCompatibility": {
-            "ok": compatibility_ok,
-            "syntaxOk": bool(compile_result.get("ok", True)),
-            "unsupportedApiCount": int(first["parsed"].get("unsupportedCount") or 0),
-        },
+    }
+
+    implementation_quality = {
+        "functionalCorrectness": bool(acceptance.get("completeness") == 1.0),
+        "requirementCompleteness": bool(float(requirement_validation.get("supportedCompleteness") or 0.0) == 1.0),
+        "maintainability": static_quality_heuristics["maintainability"],
+        "runtimePerformance": measured_runtime_quality["runtimeEfficiency"],
+        "errorHandling": static_quality_heuristics["errorHandlingSignals"],
+        "resourceManagement": measured_runtime_quality["memoryResourceManagement"],
+        "initializationAndCleanup": measured_runtime_quality["initializationShutdown"],
+        "securityAndPrivacy": static_quality_heuristics["securityPatterns"],
+        "robloxApiCompatibility": measured_runtime_quality["robloxApiCompatibility"],
+        "measuredRuntime": measured_runtime_quality,
+        "staticHeuristics": static_quality_heuristics,
     }
 
 
@@ -1202,13 +1514,16 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
         "timeout": {
             "evaluationTimeoutSeconds": 3.0,
             "maxAllowedSeconds": CONTROLLED.MAX_TIMEOUT_SECONDS,
-            "enforced": True,
+            "enforced": bool(isolation_runtime_checks.get("timeoutEnforced")),
+            "runtimeProbeError": isolation_runtime_checks.get("timeoutError"),
         },
         "hostExposure": {
-            "networkAccess": False,
-            "credentialAccess": False,
-            "filesystemAccess": False,
+            "networkAccess": not bool(isolation_runtime_checks.get("networkBlocked")),
+            "credentialAccess": not bool(isolation_runtime_checks.get("credentialIsolation")),
+            "filesystemAccess": not bool(isolation_runtime_checks.get("filesystemBlocked")),
+            "processExecutionAccess": not bool(isolation_runtime_checks.get("processExecutionBlocked")),
         },
+        "runtimeVerification": isolation_runtime_checks,
         "processCleanup": {
             "temporaryWorkspace": True,
             "boundedSubprocess": True,
@@ -1231,10 +1546,13 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
             "primaryRun": first,
             "duplicateRun": duplicate_run,
             "burstRun": burst_run,
+            "stressRuns": stress_runs,
         },
         "behaviorValidation": behavior_validation,
         "requirementValidation": requirement_validation,
         "implementationQuality": implementation_quality,
+        "measuredRuntimeQuality": measured_runtime_quality,
+        "staticQualityHeuristics": static_quality_heuristics,
         "reliability": reliability,
         "securityPrivacy": {
             "ok": security["ok"],
@@ -1248,7 +1566,11 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
             "burstRuntimeMs": burst_run.get("runtimeMs"),
             "scriptBytes": len(script_source.encode("utf-8")),
             "scriptLines": len(script_source.splitlines()),
+            "fixtureObjectCount": int(first.get("fixtureObjectCount") or 0),
             "maxGuiDelta": max([int(item.get("guiDelta") or 0) for item in interface_rows], default=0),
+            "maxStressGuiDelta": max((int(item.get("maxGuiDelta") or 0) for item in stress_runs if isinstance(item, dict)), default=0),
+            "maxStressRuntimeMs": max((float(item.get("runtimeMs") or 0.0) for item in stress_runs if isinstance(item, dict)), default=0.0),
+            "maxStressCallbackCountTotal": max((int(item.get("callbackCountTotal") or 0) for item in stress_runs if isinstance(item, dict)), default=0),
         },
         "unsupportedAssumptions": unsupported_assumptions,
         "defects": defects,
@@ -1262,6 +1584,8 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
             "behaviorValidation": True,
             "requirementValidation": True,
             "implementationQuality": True,
+            "measuredRuntimeQuality": True,
+            "staticQualityHeuristics": True,
             "reliability": True,
             "securityPrivacy": True,
             "executionIsolation": True,
