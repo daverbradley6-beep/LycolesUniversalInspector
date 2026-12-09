@@ -1,3 +1,55 @@
+## Update — 2026-12-09 — controlled runtime parity + simple submission corrected reevaluation
+
+### Scope completed in this pass
+
+- Preserved candidate source unchanged:
+  - `/home/openhands/workspace/project/644a5123c7d143b19d8980eff6e52d0c/Simple_Final.lua`
+  - SHA256 confirmed unchanged: `6ed6061ff335ae22de2c2fbc76158b7dd26f5ba868c5730a05da23a2a0796260`.
+- Corrected controlled runtime parity in `tools/controlled_luau_v108.py`:
+  - added standard `warn(...)` diagnostic support,
+  - added `game:GetService("Workspace")` support,
+  - preserved unsupported-API reporting and fail-closed behavior.
+- Corrected evaluator place/runtime diagnostics behavior in `tools/external_script_evaluation_workflow.py`:
+  - canonical place-id now resolved from package contract (`requiredPlaceId`) with contradiction rejection,
+  - fixture/runtime place-id parity enforced and surfaced,
+  - traceback-preserving runtime failure diagnostics added (`runtimeFailureDiagnostics`),
+  - harness-to-candidate line mapping added (`lineMapping` + mapped candidate lines),
+  - environment parity audit added (`environmentAudit`) with expected vs actual service/diagnostic/place context,
+  - runtime-origin classification added (`evaluation-infrastructure` vs `candidate-implementation`),
+  - cascading defect origin propagation added (`evaluation-infrastructure-blocked`),
+  - fabricated-success detection hardened to ignore negated warning phrases.
+- Package-generation contract alignment updates:
+  - `tools/independent_ai_generation_package.py` now emits manifest `requiredPlaceId`/`placeId` + boundary parity metadata,
+  - `tools/prepare_independent_ai_manual_testing_assets_v2.py` now emits equivalent place-id metadata and explicit harness capabilities (`gameGetServiceSupported`, `diagnosticGlobalsSupported`).
+- Added focused regression coverage:
+  - `tests/test_external_script_evaluation_workflow.py` now covers warn support, place-id parity/contradiction, runtime traceback mapping, infrastructure-classified runtime failures, and intentional wrong-place fail-closed behavior,
+  - `tests/test_controlled_luau_v108.py` now validates direct `warn` emission and `GetService("Workspace")` support.
+- Generated separately identified corrected reevaluation artifacts for unchanged candidate (without replacing historical files):
+  - `build/independent-acceptance/simple-final/simple_final_evaluation_corrected_infra.json`
+  - `build/independent-acceptance/simple-final/simple_final_revision_feedback_package_corrected_infra.json`
+  - `build/independent-acceptance/simple-final/simple_final_consolidated_report_corrected_infra.json`.
+
+### Validation evidence
+
+- Targeted evaluator/runtime suites:
+  - `python3 -m pytest -q tests/test_external_script_evaluation_workflow.py tests/test_controlled_luau_v108.py`
+  - result: `43 passed, 5 subtests passed`.
+- Package-generation suites:
+  - `python3 -m pytest -q tests/test_independent_ai_generation_package.py tests/test_prepare_independent_ai_manual_testing_assets_v2.py`
+  - result: `2 passed`.
+- Corrected simple submission reevaluation:
+  - `python3 tools/external_script_evaluation_workflow.py --script /home/openhands/workspace/project/644a5123c7d143b19d8980eff6e52d0c/Simple_Final.lua --package-dir independent_ai_test_packages/ai_facing_packages/simple-resource-management --luau build/luau-0.744/luau --output build/independent-acceptance/simple-final/simple_final_evaluation_corrected_infra.json --no-negative-examples`
+  - runtime status now clean from prior warn/place-id infrastructure failure mode (`runtimeCompatibility.scriptOk=true`, `environmentAudit.discrepancies=[]`), while candidate functional/requirement defects remain explicit.
+
+### Constraints verification
+
+- Candidate submission remained unchanged.
+- Historical baseline artifacts remained preserved.
+- No paid API activation.
+- No production/main branch changes.
+
+
+
 ## Update — 2026-12-09 — final pre-manual-testing readiness verification
 
 ### Scope completed in this pass

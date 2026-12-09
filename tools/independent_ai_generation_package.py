@@ -321,10 +321,13 @@ def build_package(architecture: dict[str, Any], output_root: Path, runtime_summa
         "architectureId": architecture["id"],
         "category": architecture.get("category"),
         "requestText": request_text,
+        "requiredPlaceId": place_id,
+        "placeId": place_id,
         "verificationBoundaries": {
             "runtimeVerified": False,
             "gameplayVerified": False,
             "serverAuthorityVerified": False,
+            "requiredPlaceId": place_id,
         },
         "runtimeSummary": runtime_summary or {},
     }

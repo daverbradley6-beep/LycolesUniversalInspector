@@ -12,6 +12,7 @@ from zipfile import ZipFile
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 
 from artifact_contract_v107 import validate_source_semantics
+import controlled_luau_v108 as CONTROLLED
 from controlled_luau_v108 import (
     MAX_PROGRAM_BYTES,
     ControlledExecutionError,
@@ -202,6 +203,24 @@ class ControlledLuauV108Tests(unittest.TestCase):
         })
         self.assertEqual(result["scheduledTasks"], 1)
         self.assertEqual(result["unsupportedApiUsages"], [])
+
+    def test_warn_global_is_supported_and_emits_diagnostic_log(self):
+        fixture = {"schemaVersion": "107.hierarchy-fixture", "placeId": PLACE, "roots": []}
+        prelude = CONTROLLED.STUBS.replace("__FIXTURE", CONTROLLED._luau(fixture), 1).replace("__RUNTIME_PLACE", str(PLACE), 1)
+        stdout = run_bounded_program(prelude + "\nwarn('diagnostic', 42)\n", LUAU, timeout_seconds=1.0)
+        self.assertIn("WARN|diagnostic\t42", stdout)
+
+    def test_getservice_workspace_returns_workspace_root(self):
+        fixture = {"schemaVersion": "107.hierarchy-fixture", "placeId": PLACE, "roots": []}
+        prelude = CONTROLLED.STUBS.replace("__FIXTURE", CONTROLLED._luau(fixture), 1).replace("__RUNTIME_PLACE", str(PLACE), 1)
+        stdout = run_bounded_program(
+            prelude
+            + "\nlocal ws = game:GetService('Workspace')\nprint('WS|'..tostring(ws == workspace))\n",
+            LUAU,
+            timeout_seconds=1.0,
+        )
+        self.assertIn("WS|true", stdout)
+
 
     def test_identity_mismatch_and_missing_property_fail_closed(self):
         missing_ordinal = hierarchy(workspace_with_coins(

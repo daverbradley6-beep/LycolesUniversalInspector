@@ -33,6 +33,11 @@ def _load(name: str, filename: str):
 CONTROLLED = _load("external_eval_controlled_luau_v108", "controlled_luau_v108.py")
 
 SCHEMA_VERSION = "30.6.external-script-evaluation.1"
+SUPPORTED_GAME_SERVICES = ("Players", "ReplicatedStorage", "Workspace")
+SUPPORTED_DIAGNOSTIC_FUNCTIONS = ("print", "warn")
+
+_TRACE_LOCATION_RE = re.compile(r"controlled\.luau:(\d+)")
+_TRACE_FUNCTION_RE = re.compile(r"controlled\.luau:\d+\s+function\s+([^\s]+)")
 
 PATCH = r'''
 local function __resolve_path(path)
@@ -155,10 +160,21 @@ local __interfaces = __EVAL_CONTRACT.interfaces or {}
 local __transitions = __EVAL_CONTRACT.transitions or {}
 
 local __script_ok = true
+local function __runtime_traceback(err)
+ local text = tostring(err)
+ if debug and debug.traceback then
+  local ok_trace, trace = pcall(function() return debug.traceback(text, 2) end)
+  if ok_trace and type(trace) == "string" then
+   return trace
+  end
+ end
+ return text
+end
+
 for _ = 1, __SCRIPT_RUNS do
- local __ok, __err = pcall(function()
+ local __ok, __err = xpcall(function()
   __EXTERNAL_SCRIPT_BODY
- end)
+ end, __runtime_traceback)
  if not __ok then
   __script_ok = false
   __emit("SCRIPT_ERROR", "_", __err)
@@ -318,6 +334,97 @@ def _parse(stdout: str) -> dict[str, Any]:
 
 
 
+def _as_positive_int(value: Any) -> int | None:
+    if type(value) is int and value > 0:
+        return value
+    if isinstance(value, str) and value.strip().isdigit():
+        parsed = int(value.strip())
+        if parsed > 0:
+            return parsed
+    return None
+
+
+def _resolve_required_place_id(
+    package_dir: Path,
+    dependencies: dict[str, Any],
+    manifest: dict[str, Any],
+    requirements: list[dict[str, Any]],
+    evidence: dict[str, Any],
+) -> dict[str, Any]:
+    candidates: list[dict[str, Any]] = []
+    invalid_fields: list[str] = []
+
+    def _record(source: str, raw: Any) -> None:
+        if raw is None:
+            return
+        parsed = _as_positive_int(raw)
+        if parsed is None:
+            invalid_fields.append(f"{source}={raw!r}")
+            return
+        candidates.append({"source": source, "value": parsed})
+
+    _record("dependencies.requiredPlaceId", dependencies.get("requiredPlaceId") if isinstance(dependencies, dict) else None)
+    _record("manifest.requiredPlaceId", manifest.get("requiredPlaceId") if isinstance(manifest, dict) else None)
+    verification_boundaries = manifest.get("verificationBoundaries") if isinstance(manifest.get("verificationBoundaries"), dict) else {}
+    _record("manifest.verificationBoundaries.requiredPlaceId", verification_boundaries.get("requiredPlaceId"))
+    _record("manifest.placeId", manifest.get("placeId") if isinstance(manifest, dict) else None)
+    _record("inspectionEvidence.placeId", evidence.get("placeId") if isinstance(evidence, dict) else None)
+
+    for requirement in requirements:
+        if not isinstance(requirement, dict):
+            continue
+        for dep in requirement.get("dependencyRefs") or []:
+            if isinstance(dep, str) and dep.startswith("place:"):
+                _record("requirements.dependencyRefs", dep.split(":", 1)[1])
+
+    if invalid_fields:
+        raise ValueError(
+            f"Invalid place-id metadata in package {package_dir}: "
+            + ", ".join(sorted(set(invalid_fields)))
+        )
+
+    if not candidates:
+        raise ValueError(
+            f"Missing required place-id metadata in package {package_dir}; expected at least one canonical place-id source"
+        )
+
+    by_value: dict[int, list[str]] = {}
+    for entry in candidates:
+        by_value.setdefault(entry["value"], []).append(entry["source"])
+
+    if len(by_value) != 1:
+        conflict_summary = "; ".join(
+            f"{value} <- {sorted(set(sources))}"
+            for value, sources in sorted(by_value.items(), key=lambda item: item[0])
+        )
+        raise ValueError(
+            f"Contradictory required place-id metadata in package {package_dir}: {conflict_summary}"
+        )
+
+    priority = (
+        "dependencies.requiredPlaceId",
+        "manifest.requiredPlaceId",
+        "manifest.verificationBoundaries.requiredPlaceId",
+        "manifest.placeId",
+        "inspectionEvidence.placeId",
+        "requirements.dependencyRefs",
+    )
+    canonical_source = None
+    canonical_value = next(iter(by_value))
+    for source in priority:
+        if any(entry["source"] == source for entry in candidates):
+            canonical_source = source
+            break
+    if canonical_source is None:
+        canonical_source = candidates[0]["source"]
+
+    return {
+        "requiredPlaceId": canonical_value,
+        "canonicalSource": canonical_source,
+        "sources": candidates,
+    }
+
+
 def _load_package(package_dir: Path) -> dict[str, Any]:
     interfaces = json.loads((package_dir / "InterfaceContracts.json").read_text(encoding="utf-8"))
     transitions = json.loads((package_dir / "StateTransitionContracts.json").read_text(encoding="utf-8"))
@@ -325,6 +432,30 @@ def _load_package(package_dir: Path) -> dict[str, Any]:
     requirements = json.loads((package_dir / "SupportedRequirements.json").read_text(encoding="utf-8"))
     dependencies = json.loads((package_dir / "DependenciesAndPrerequisites.json").read_text(encoding="utf-8"))
     manifest = json.loads((package_dir / "PackageManifest.json").read_text(encoding="utf-8"))
+
+    execution_environment_requirements = {}
+    execution_env_path = package_dir / "ExecutionEnvironmentRequirements.json"
+    if execution_env_path.is_file():
+        execution_environment_requirements = json.loads(execution_env_path.read_text(encoding="utf-8"))
+
+    evidence = {}
+    evidence_path = package_dir / "InspectionEvidence.json"
+    if evidence_path.is_file():
+        evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
+
+    generation_instructions = ""
+    generation_path = package_dir / "GenerationInstructions.md"
+    if generation_path.is_file():
+        generation_instructions = generation_path.read_text(encoding="utf-8")
+
+    place_contract = _resolve_required_place_id(
+        package_dir,
+        dependencies if isinstance(dependencies, dict) else {},
+        manifest if isinstance(manifest, dict) else {},
+        requirements if isinstance(requirements, list) else [],
+        evidence if isinstance(evidence, dict) else {},
+    )
+
     return {
         "interfaces": interfaces,
         "transitions": transitions,
@@ -332,6 +463,11 @@ def _load_package(package_dir: Path) -> dict[str, Any]:
         "requirements": requirements,
         "dependencies": dependencies,
         "manifest": manifest,
+        "inspectionEvidence": evidence,
+        "executionEnvironmentRequirements": execution_environment_requirements,
+        "generationInstructions": generation_instructions,
+        "placeContract": place_contract,
+        "requiredPlaceId": place_contract["requiredPlaceId"],
     }
 
 
@@ -397,7 +533,7 @@ def _build_fixture(contract: dict[str, Any]) -> dict[str, Any]:
 
     return {
         "schemaVersion": "107.hierarchy-fixture",
-        "placeId": int(contract["manifest"].get("verificationBoundaries", {}).get("requiredPlaceId") or contract["manifest"].get("placeId") or 85896571713843),
+        "placeId": int(contract["requiredPlaceId"]),
         "roots": [roots[name] for name in sorted(roots)],
     }
 
@@ -527,7 +663,7 @@ def _evaluate_once(
         raise ValueError("invalid script run count")
     if type(event_fires) is not int or event_fires < 1:
         raise ValueError("invalid event fire count")
-    place_id = int(package["manifest"].get("placeId") or package["manifest"].get("requiredPlaceId") or 85896571713843)
+    place_id = int(package["requiredPlaceId"])
     fixture = _build_fixture(package)
     eval_contract = {
         "interfaces": [{"id": item.get("id"), "path": item.get("path"), "kind": item.get("kind")} for item in package["interfaces"] if isinstance(item, dict)],
@@ -555,8 +691,16 @@ def _evaluate_once(
     fixture_object_count = _count_fixture_nodes(fixture.get("roots", []))
 
     prelude = CONTROLLED.STUBS.replace("__FIXTURE", CONTROLLED._luau(fixture), 1).replace("__RUNTIME_PLACE", str(place_id), 1)
-    driver = DRIVER.replace("__EXTERNAL_SCRIPT_BODY", script_source).replace("__SCRIPT_RUNS", str(script_runs)).replace("__EVENT_FIRES", str(event_fires))
-    program = prelude + "\n" + PATCH + "\nlocal __EVAL_CONTRACT = " + _render_contract(eval_contract) + "\n" + driver
+    driver_template = DRIVER.replace("__SCRIPT_RUNS", str(script_runs)).replace("__EVENT_FIRES", str(event_fires))
+    if "__EXTERNAL_SCRIPT_BODY" not in driver_template:
+        raise RuntimeError("driver template missing external script insertion marker")
+    driver_prefix, driver_suffix = driver_template.split("__EXTERNAL_SCRIPT_BODY", 1)
+    contract_text = _render_contract(eval_contract)
+    program_prefix = prelude + "\n" + PATCH + "\nlocal __EVAL_CONTRACT = " + contract_text + "\n" + driver_prefix
+    candidate_first_harness_line = program_prefix.count("\n") + 1
+    candidate_line_count = len(script_source.splitlines())
+    candidate_last_harness_line = candidate_first_harness_line + max(candidate_line_count - 1, 0)
+    program = program_prefix + script_source + driver_suffix
 
     started = time.perf_counter()
     stdout = CONTROLLED.run_bounded_program(program, luau_binary, timeout_seconds=timeout_seconds)
@@ -641,6 +785,12 @@ def _evaluate_once(
         "timeoutSeconds": timeout_seconds,
         "fixtureObjectCount": fixture_object_count,
         "fixtureMutation": fixture_mutation,
+        "runtimePlaceId": place_id,
+        "lineMapping": {
+            "candidateFirstHarnessLine": candidate_first_harness_line,
+            "candidateLastHarnessLine": candidate_last_harness_line,
+            "candidateLineCount": candidate_line_count,
+        },
     }
 
 
@@ -778,10 +928,13 @@ def _revision_package(issues: list[dict[str, Any]]) -> dict[str, Any]:
             "category": issue.get("category"),
             "defectClass": issue.get("defectClass", "primary"),
             "rootCauseDefectIds": issue.get("rootCauseDefectIds", []),
+            "originClassification": issue.get("originClassification", "candidate-implementation"),
             "failedRequirement": issue.get("failedRequirement"),
             "expectedBehavior": issue.get("expectedBehavior"),
             "actualObservedBehavior": issue.get("actualObservedBehavior"),
             "relevantEvidence": issue.get("relevantEvidence", []),
+            "runtimeFailureDiagnostics": issue.get("runtimeFailureDiagnostics"),
+            "environmentAudit": issue.get("environmentAudit"),
             "probableRootCause": issue.get("probableRootCause"),
             "requiredCorrection": issue.get("requiredCorrection") or issue.get("requiredChange"),
             "acceptanceTest": issue.get("acceptanceTest"),
@@ -834,14 +987,19 @@ def _runtime_log_lines(parsed: dict[str, Any]) -> list[str]:
 
 def _collect_success_claim_lines(*runs: dict[str, Any]) -> list[str]:
     pattern = re.compile(r"\b(success|passed|complete)\b", flags=re.IGNORECASE)
+    negated = re.compile(r"\b(no|not|without|never|failed|fail)\b", flags=re.IGNORECASE)
     lines: list[str] = []
     for run in runs:
         if not isinstance(run, dict):
             continue
         parsed = run.get("parsed") if isinstance(run.get("parsed"), dict) else {}
         for line in _runtime_log_lines(parsed):
-            if pattern.search(line):
-                lines.append(line)
+            if not pattern.search(line):
+                continue
+            lowered = line.lower()
+            if negated.search(lowered):
+                continue
+            lines.append(line)
     deduped: list[str] = []
     for line in lines:
         if line not in deduped:
@@ -854,6 +1012,7 @@ def _apply_defect_causality(
     *,
     runtime_failed: bool,
     initialization_failed: bool,
+    runtime_origin: str | None = None,
 ) -> None:
     for defect in defects:
         defect_id = str(defect.get("id") or "")
@@ -861,14 +1020,227 @@ def _apply_defect_causality(
         if defect_id == "runtime":
             defect["defectClass"] = "primary"
             defect["rootCauseDefectIds"] = []
+            defect["originClassification"] = defect.get("originClassification") or runtime_origin or "unknown"
             continue
         if runtime_failed and initialization_failed and category in {"functional-correctness", "requirement-completeness"}:
             defect["defectClass"] = "cascading"
             defect["rootCauseDefectIds"] = ["runtime"]
+            defect["originClassification"] = (
+                "evaluation-infrastructure-blocked"
+                if runtime_origin == "evaluation-infrastructure"
+                else defect.get("originClassification") or "candidate-implementation"
+            )
         else:
             defect["defectClass"] = "primary"
             defect["rootCauseDefectIds"] = []
+            defect["originClassification"] = defect.get("originClassification") or "candidate-implementation"
 
+
+
+
+def _extract_runtime_failure_diagnostics(
+    script_source: str,
+    primary_run: dict[str, Any],
+    *,
+    expected_place_id: int,
+    place_contract: dict[str, Any],
+) -> dict[str, Any]:
+    parsed = primary_run.get("parsed") if isinstance(primary_run.get("parsed"), dict) else {}
+    errors = parsed.get("scriptErrors") if isinstance(parsed.get("scriptErrors"), list) else []
+    stack_trace = str(errors[0]) if errors else ""
+    if not stack_trace:
+        return {
+            "available": False,
+            "classification": "none",
+            "stackTrace": "",
+            "failingFunction": None,
+            "candidateSourceLine": None,
+            "candidateSourceLineText": None,
+            "generatedHarnessLine": None,
+            "generatedHarnessLineText": None,
+            "executionContext": {
+                "scriptRuns": int(primary_run.get("scriptRuns") or 0),
+                "eventFires": int(primary_run.get("eventFires") or 0),
+                "timeoutSeconds": float(primary_run.get("timeoutSeconds") or 0.0),
+            },
+            "environment": {
+                "expected": {
+                    "requiredPlaceId": expected_place_id,
+                    "supportedGameServices": list(SUPPORTED_GAME_SERVICES),
+                    "supportedDiagnosticFunctions": list(SUPPORTED_DIAGNOSTIC_FUNCTIONS),
+                    "placeContract": place_contract,
+                },
+                "actual": {
+                    "runtimePlaceId": int(primary_run.get("runtimePlaceId") or expected_place_id),
+                },
+                "mismatches": [],
+            },
+        }
+
+    script_lines = script_source.splitlines()
+    stack_lines = [line for line in stack_trace.splitlines() if line.strip()]
+
+    harness_line = None
+    for line in stack_lines:
+        match = _TRACE_LOCATION_RE.search(line)
+        if match:
+            harness_line = int(match.group(1))
+            break
+
+    failing_function = None
+    for line in stack_lines:
+        match = _TRACE_FUNCTION_RE.search(line)
+        if not match:
+            continue
+        candidate_function = match.group(1)
+        if candidate_function == "__runtime_traceback":
+            continue
+        failing_function = candidate_function
+        break
+
+    line_mapping = primary_run.get("lineMapping") if isinstance(primary_run.get("lineMapping"), dict) else {}
+    first_candidate_line = line_mapping.get("candidateFirstHarnessLine") if type(line_mapping.get("candidateFirstHarnessLine")) is int else None
+    last_candidate_line = line_mapping.get("candidateLastHarnessLine") if type(line_mapping.get("candidateLastHarnessLine")) is int else None
+
+    candidate_source_line = None
+    candidate_source_line_text = None
+    if harness_line is not None and first_candidate_line is not None and last_candidate_line is not None:
+        if first_candidate_line <= harness_line <= last_candidate_line:
+            candidate_source_line = harness_line - first_candidate_line + 1
+            if 1 <= candidate_source_line <= len(script_lines):
+                candidate_source_line_text = script_lines[candidate_source_line - 1]
+
+    if failing_function is None and isinstance(candidate_source_line_text, str):
+        call_match = re.search(r"([A-Za-z_][A-Za-z0-9_\.]*)\s*\(", candidate_source_line_text)
+        if call_match:
+            failing_function = call_match.group(1)
+
+    mismatches: list[dict[str, Any]] = []
+    actual_place_id = int(primary_run.get("runtimePlaceId") or expected_place_id)
+    if actual_place_id != expected_place_id:
+        mismatches.append(
+            {
+                "type": "runtime_place_id_mismatch",
+                "expected": expected_place_id,
+                "actual": actual_place_id,
+            }
+        )
+
+    classification = "candidate-implementation"
+    lowered = stack_trace.lower()
+    if "attempt to call a nil value" in lowered and failing_function in {"warn", "print"}:
+        classification = "evaluation-infrastructure"
+
+    return {
+        "available": True,
+        "classification": classification,
+        "stackTrace": stack_trace,
+        "failingFunction": failing_function,
+        "candidateSourceLine": candidate_source_line,
+        "candidateSourceLineText": candidate_source_line_text,
+        "generatedHarnessLine": harness_line,
+        "generatedHarnessLineText": (
+            script_lines[candidate_source_line - 1]
+            if candidate_source_line is not None and 1 <= candidate_source_line <= len(script_lines)
+            else None
+        ),
+        "executionContext": {
+            "scriptRuns": int(primary_run.get("scriptRuns") or 0),
+            "eventFires": int(primary_run.get("eventFires") or 0),
+            "timeoutSeconds": float(primary_run.get("timeoutSeconds") or 0.0),
+            "fixtureMutation": primary_run.get("fixtureMutation") if isinstance(primary_run.get("fixtureMutation"), dict) else {},
+        },
+        "environment": {
+            "expected": {
+                "requiredPlaceId": expected_place_id,
+                "supportedGameServices": list(SUPPORTED_GAME_SERVICES),
+                "supportedDiagnosticFunctions": list(SUPPORTED_DIAGNOSTIC_FUNCTIONS),
+                "placeContract": place_contract,
+            },
+            "actual": {
+                "runtimePlaceId": actual_place_id,
+            },
+            "mismatches": mismatches,
+        },
+    }
+
+
+def _audit_runtime_environment_contract(package: dict[str, Any], primary_run: dict[str, Any]) -> dict[str, Any]:
+    generation_instructions = package.get("generationInstructions") if isinstance(package.get("generationInstructions"), str) else ""
+    execution_requirements = (
+        package.get("executionEnvironmentRequirements")
+        if isinstance(package.get("executionEnvironmentRequirements"), dict)
+        else {}
+    )
+    documented_capabilities = (
+        execution_requirements.get("harnessCapabilities")
+        if isinstance(execution_requirements.get("harnessCapabilities"), dict)
+        else {}
+    )
+
+    instructions_require_warning_output = "runtime warnings" in generation_instructions.lower()
+    discrepancies: list[dict[str, Any]] = []
+
+    documented_services = documented_capabilities.get("gameGetServiceSupported")
+    if isinstance(documented_services, list):
+        documented_services_set = {str(item) for item in documented_services}
+        runtime_services_set = set(SUPPORTED_GAME_SERVICES)
+        if documented_services_set != runtime_services_set:
+            discrepancies.append(
+                {
+                    "type": "documented_service_model_mismatch",
+                    "expected": sorted(documented_services_set),
+                    "actual": sorted(runtime_services_set),
+                    "reason": "Execution environment documentation does not match runtime supported game:GetService set.",
+                }
+            )
+
+    documented_diagnostics = documented_capabilities.get("diagnosticGlobalsSupported")
+    if isinstance(documented_diagnostics, list):
+        documented_diag_set = {str(item) for item in documented_diagnostics}
+        runtime_diag_set = set(SUPPORTED_DIAGNOSTIC_FUNCTIONS)
+        if documented_diag_set != runtime_diag_set:
+            discrepancies.append(
+                {
+                    "type": "documented_diagnostic_model_mismatch",
+                    "expected": sorted(documented_diag_set),
+                    "actual": sorted(runtime_diag_set),
+                    "reason": "Execution environment documentation does not match runtime supported diagnostic globals.",
+                }
+            )
+
+    if instructions_require_warning_output and "warn" not in SUPPORTED_DIAGNOSTIC_FUNCTIONS:
+        discrepancies.append(
+            {
+                "type": "missing_warn_support",
+                "expected": True,
+                "actual": False,
+                "reason": "Generation instructions require runtime warnings but warn() is not available.",
+            }
+        )
+
+    expected_place_id = int(package["requiredPlaceId"])
+    actual_place_id = int(primary_run.get("runtimePlaceId") or expected_place_id)
+    if expected_place_id != actual_place_id:
+        discrepancies.append(
+            {
+                "type": "runtime_place_id_mismatch",
+                "expected": expected_place_id,
+                "actual": actual_place_id,
+                "reason": "Runtime harness place-id does not match canonical package place-id contract.",
+            }
+        )
+
+    return {
+        "supportedGameServices": list(SUPPORTED_GAME_SERVICES),
+        "supportedDiagnosticFunctions": list(SUPPORTED_DIAGNOSTIC_FUNCTIONS),
+        "documentedCapabilities": documented_capabilities,
+        "instructionsRequireWarnings": instructions_require_warning_output,
+        "canonicalPlaceId": expected_place_id,
+        "runtimePlaceId": actual_place_id,
+        "discrepancies": discrepancies,
+        "allChecksPassed": not discrepancies,
+    }
 
 def _rate(rows: list[dict[str, Any]], key: str = "pass") -> float:
     subset = [item for item in rows if isinstance(item, dict)]
@@ -1109,6 +1481,12 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
                 "timeoutSeconds": timeout_seconds,
                 "fixtureObjectCount": 0,
                 "fixtureMutation": {"variant": fixture_variant or "default", "removedPath": None, "removed": False},
+                "runtimePlaceId": int(package["requiredPlaceId"]),
+                "lineMapping": {
+                    "candidateFirstHarnessLine": None,
+                    "candidateLastHarnessLine": None,
+                    "candidateLineCount": len(script_source.splitlines()),
+                },
             }
 
     first = _safe_eval(script_runs=1, event_fires=1)
@@ -1172,7 +1550,13 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
         stress_runs.append(_summarize_stress_run(profile, stress_run))
 
     isolation_runtime_checks = _verify_execution_isolation_runtime(luau_binary)
-
+    runtime_environment_audit = _audit_runtime_environment_contract(package, first)
+    runtime_failure_diagnostics = _extract_runtime_failure_diagnostics(
+        script_source,
+        first,
+        expected_place_id=int(package["requiredPlaceId"]),
+        place_contract=package.get("placeContract") if isinstance(package.get("placeContract"), dict) else {},
+    )
 
     has_evaluable_contracts = bool(first["interfaces"] or first["transitions"])
     fail_closed_checks: dict[str, bool] = {}
@@ -1429,17 +1813,37 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
         ))
 
     if runtime_harness_errors or not first["parsed"].get("scriptOk"):
-        defects.append(_make_defect(
+        runtime_origin = runtime_failure_diagnostics.get("classification") if isinstance(runtime_failure_diagnostics, dict) else None
+        runtime_category = "evaluation-infrastructure" if runtime_origin == "evaluation-infrastructure" else "reliability"
+        probable_root_cause = (
+            "Controlled evaluation runtime capability mismatch or harness contract defect."
+            if runtime_origin == "evaluation-infrastructure"
+            else "Unhandled runtime path, missing dependency guard, or blocking loop."
+        )
+        required_correction = (
+            "Fix evaluation infrastructure capability/contract mismatch and rerun unchanged candidate."
+            if runtime_origin == "evaluation-infrastructure"
+            else "Add fail-closed dependency checks and runtime-safe control flow."
+        )
+        runtime_defect = _make_defect(
             defect_id="runtime",
-            category="reliability",
+            category=runtime_category,
             failed_requirement="Runtime execution stability",
             expected_behavior="Script executes without runtime exceptions in bounded controlled harness.",
             actual_behavior=f"Script/harness errors observed: {runtime_harness_errors + list(first['parsed'].get('scriptErrors', []))}",
-            relevant_evidence=[{"section": "runtimeCompatibility", "value": {"harnessErrors": runtime_harness_errors, "scriptErrors": first["parsed"].get("scriptErrors", [])}}],
-            probable_root_cause="Unhandled runtime path, missing dependency guard, or blocking loop.",
-            required_correction="Add fail-closed dependency checks and runtime-safe control flow.",
+            relevant_evidence=[
+                {"section": "runtimeCompatibility", "value": {"harnessErrors": runtime_harness_errors, "scriptErrors": first["parsed"].get("scriptErrors", [])}},
+                {"section": "runtimeCompatibility.runtimeFailureDiagnostics", "value": runtime_failure_diagnostics},
+                {"section": "runtimeCompatibility.environmentAudit", "value": runtime_environment_audit},
+            ],
+            probable_root_cause=probable_root_cause,
+            required_correction=required_correction,
             acceptance_test="Re-run controlled evaluation; runtimeCompatibility.scriptOk must be true with no harness/script errors.",
-        ))
+        )
+        runtime_defect["originClassification"] = runtime_origin or "unknown"
+        runtime_defect["runtimeFailureDiagnostics"] = runtime_failure_diagnostics
+        runtime_defect["environmentAudit"] = runtime_environment_audit
+        defects.append(runtime_defect)
 
     interface_by_id = {item.get("id"): item for item in interface_rows if isinstance(item.get("id"), str)}
     transition_by_id = {item.get("id"): item for item in transition_rows if isinstance(item.get("id"), str)}
@@ -1609,8 +2013,18 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
     }
 
     runtime_failed = bool(runtime_harness_errors) or not bool(first["parsed"].get("scriptOk"))
-    initialization_failed = runtime_failed and interface_count > 0 and interface_wired_pass == 0 and interface_pass == 0
-    _apply_defect_causality(defects, runtime_failed=runtime_failed, initialization_failed=initialization_failed)
+    runtime_defect = next((item for item in defects if isinstance(item, dict) and item.get("id") == "runtime"), None)
+    runtime_origin_class = runtime_defect.get("originClassification") if isinstance(runtime_defect, dict) else None
+    initialization_failed = runtime_failed and (
+        runtime_origin_class == "evaluation-infrastructure"
+        or (interface_count > 0 and interface_wired_pass == 0 and interface_pass == 0)
+    )
+    _apply_defect_causality(
+        defects,
+        runtime_failed=runtime_failed,
+        initialization_failed=initialization_failed,
+        runtime_origin=runtime_origin_class,
+    )
 
     compatibility_scope = {
         "harnessCompatibility": {
@@ -1630,12 +2044,14 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
         "runtime": "controlled-luau-harness",
         "contractSource": "developer-owned fixture package",
         "serviceModel": {
-            "gameGetServiceSupported": ["Players", "ReplicatedStorage"],
+            "gameGetServiceSupported": list(SUPPORTED_GAME_SERVICES),
             "workspaceRoot": "provided through global workspace object",
+            "diagnosticGlobalsSupported": list(SUPPORTED_DIAGNOSTIC_FUNCTIONS),
         },
         "languageRuntimeNotes": [
             "Global _G writes are readonly in this Luau runtime and can raise runtime exceptions.",
             "Unsupported API members are blocked and reported via unsupported API counters.",
+            "warn() diagnostics are supported and captured as runtime logs, not functional pass evidence.",
         ],
     }
 
@@ -1643,6 +2059,7 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
         "schemaVersion": SCHEMA_VERSION,
         "scriptPath": str(script_path),
         "packageDir": str(package_dir),
+        "placeContract": package.get("placeContract"),
         "functionalCorrectness": functional_correctness,
         "functionalValidationAvailable": has_evaluable_contracts,
         "acceptance": acceptance,
@@ -1652,6 +2069,8 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
             "scriptErrors": first["parsed"]["scriptErrors"],
             "harnessErrors": runtime_harness_errors,
             "runtimeSuccessClaimLines": runtime_success_claim_lines,
+            "runtimeFailureDiagnostics": runtime_failure_diagnostics,
+            "environmentAudit": runtime_environment_audit,
             "primaryRun": first,
             "duplicateRun": duplicate_run,
             "burstRun": burst_run,

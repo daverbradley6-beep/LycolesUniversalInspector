@@ -208,10 +208,19 @@ function __methods:GetService(name)
  end
  if name == "Players" then return __players end
  if name == "ReplicatedStorage" then return __replicatedStorage end
+ if name == "Workspace" then return workspace end
  table.insert(__unsupportedApis,"DataModel.GetService:"..tostring(name))
  error("unsupported service "..tostring(name))
 end
 game=__game
+local function __join_warn(...)
+ local items={...}
+ for i,value in ipairs(items) do items[i]=tostring(value) end
+ return table.concat(items,"\t")
+end
+warn=function(...)
+ print("WARN|"..__join_warn(...))
+end
 Instance={new=function(className) return __new(className,className) end}
 UDim={new=function(scale,offset) return {Scale=scale,Offset=offset} end}
 UDim2={

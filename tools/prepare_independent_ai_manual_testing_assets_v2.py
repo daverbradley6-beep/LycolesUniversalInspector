@@ -461,6 +461,10 @@ def _create_package(package_dir: Path, tier_spec: dict[str, Any]) -> None:
             "Unsupported API members and network/file/process operations are blocked by design.",
             "game:GetService support is bounded in harness and differs from full Studio runtime semantics.",
         ],
+        "harnessCapabilities": {
+            "gameGetServiceSupported": ["Players", "ReplicatedStorage", "Workspace"],
+            "diagnosticGlobalsSupported": ["print", "warn"],
+        },
         "authoritativeStateBoundary": {
             "localObservationOnly": True,
             "serverAuthorityVerified": False,
@@ -533,6 +537,8 @@ def _create_package(package_dir: Path, tier_spec: dict[str, Any]) -> None:
         "architectureId": tier_spec["architectureId"],
         "category": "developer-owned-studio-fixture",
         "requestText": tier_spec["requestedCapability"],
+        "requiredPlaceId": tier_spec["placeId"],
+        "placeId": tier_spec["placeId"],
         "fixtureProvenance": {
             "sourceType": "developer-owned-roblox-studio-fixture",
             "fixtureId": fixture_id,
@@ -542,6 +548,7 @@ def _create_package(package_dir: Path, tier_spec: dict[str, Any]) -> None:
             "runtimeVerified": False,
             "gameplayVerified": False,
             "serverAuthorityVerified": False,
+            "requiredPlaceId": tier_spec["placeId"],
         },
         "contractCoverage": {
             "interfaceContracts": len(interfaces),

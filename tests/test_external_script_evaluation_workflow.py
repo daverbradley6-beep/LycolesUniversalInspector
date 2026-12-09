@@ -1,4 +1,5 @@
 import importlib.util
+import json
 import os
 import pathlib
 import tempfile
@@ -226,6 +227,194 @@ class ExternalScriptEvaluationWorkflowTests(unittest.TestCase):
             self.assertFalse(runtime_eff.get("ok"))
             self.assertTrue(runtime_eff.get("speedOnlyOk"))
             self.assertEqual(runtime_eff.get("classification"), "efficient-but-invalid")
+
+    def test_warn_and_workspace_getservice_support_valid_contract_implementation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            packages = root / "packages"
+            PKG.build_packages(packages, architecture_id="resource-management")
+            package_dir = packages / "resource-management"
+
+            script = root / "warn_workspace_valid.lua"
+            script.write_text(
+                "\n".join([
+                    "local workspaceRoot = game:GetService('Workspace')",
+                    "warn('registering fallback-safe daily claim handler')",
+                    "local prompt = workspaceRoot:WaitForChild('Rewards'):WaitForChild('Daily'):WaitForChild('ClaimPrompt')",
+                    "local state = workspaceRoot:WaitForChild('RuntimeState'):WaitForChild('Data_DailyClaims')",
+                    "prompt.Triggered:Connect(function()",
+                    "  state.Value = (state.Value or 0) + 1",
+                    "end)",
+                ]) + "\n",
+                encoding="utf-8",
+            )
+
+            result = EVAL.evaluate_external_script(script, package_dir, LUAU, include_negative_examples=False)
+            self.assertTrue(result["runtimeCompatibility"]["scriptOk"])
+            self.assertEqual(result["acceptance"]["completeness"], 1.0)
+            self.assertEqual(result["requirementValidation"]["supportedCompleteness"], 1.0)
+
+    def test_warning_text_with_negation_does_not_trigger_fabricated_success(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            packages = root / "packages"
+            PKG.build_packages(packages, architecture_id="resource-management")
+            package_dir = packages / "resource-management"
+
+            script = root / "warn_negated_success.lua"
+            script.write_text(
+                "\n".join([
+                    "warn('no success yet; dependencies unavailable')",
+                    "local prompt = workspace:WaitForChild('Rewards'):WaitForChild('Daily'):WaitForChild('ClaimPrompt')",
+                    "local _ = prompt.Name",
+                ]) + "\n",
+                encoding="utf-8",
+            )
+
+            result = EVAL.evaluate_external_script(script, package_dir, LUAU, include_negative_examples=False)
+            self.assertLess(result["acceptance"]["completeness"], 1.0)
+            self.assertFalse(any(item.get("id") == "fabricated-success-claim" for item in result["defects"]))
+
+    def test_uses_canonical_required_place_id_from_package_contract(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            packages = root / "packages"
+            PKG.build_packages(packages, architecture_id="resource-management")
+            package_dir = packages / "resource-management"
+
+            dependencies = json.loads((package_dir / "DependenciesAndPrerequisites.json").read_text(encoding="utf-8"))
+            expected_place_id = int(dependencies["requiredPlaceId"])
+
+            script = root / "valid.lua"
+            script.write_text(
+                "\n".join([
+                    "local prompt = workspace:WaitForChild('Rewards'):WaitForChild('Daily'):WaitForChild('ClaimPrompt')",
+                    "local state = workspace:WaitForChild('RuntimeState'):WaitForChild('Data_DailyClaims')",
+                    "prompt.Triggered:Connect(function()",
+                    "  state.Value = state.Value + 1",
+                    "end)",
+                ]) + "\n",
+                encoding="utf-8",
+            )
+
+            result = EVAL.evaluate_external_script(script, package_dir, LUAU, include_negative_examples=False)
+            self.assertEqual(result["placeContract"]["requiredPlaceId"], expected_place_id)
+            self.assertEqual(result["runtimeCompatibility"]["primaryRun"]["runtimePlaceId"], expected_place_id)
+            self.assertEqual(result["runtimeCompatibility"]["environmentAudit"]["canonicalPlaceId"], expected_place_id)
+            self.assertEqual(result["runtimeCompatibility"]["environmentAudit"]["runtimePlaceId"], expected_place_id)
+
+    def test_rejects_contradictory_place_id_metadata(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            packages = root / "packages"
+            PKG.build_packages(packages, architecture_id="resource-management")
+            package_dir = packages / "resource-management"
+
+            manifest_path = package_dir / "PackageManifest.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["placeId"] = int(manifest["placeId"]) + 999
+            manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+            script = root / "valid.lua"
+            script.write_text(
+                "\n".join([
+                    "local prompt = workspace:WaitForChild('Rewards'):WaitForChild('Daily'):WaitForChild('ClaimPrompt')",
+                    "local state = workspace:WaitForChild('RuntimeState'):WaitForChild('Data_DailyClaims')",
+                    "prompt.Triggered:Connect(function()",
+                    "  state.Value = state.Value + 1",
+                    "end)",
+                ]) + "\n",
+                encoding="utf-8",
+            )
+
+            with self.assertRaisesRegex(ValueError, "Contradictory required place-id metadata"):
+                EVAL.evaluate_external_script(script, package_dir, LUAU, include_negative_examples=False)
+
+    def test_runtime_failure_reports_line_mapping_and_traceback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            packages = root / "packages"
+            PKG.build_packages(packages, architecture_id="resource-management")
+            package_dir = packages / "resource-management"
+
+            script = root / "line_mapping_failure.lua"
+            script.write_text(
+                "\n".join([
+                    "local function boom()",
+                    "  missing_function_call()",
+                    "end",
+                    "boom()",
+                ]) + "\n",
+                encoding="utf-8",
+            )
+
+            result = EVAL.evaluate_external_script(script, package_dir, LUAU, include_negative_examples=False)
+            self.assertFalse(result["runtimeCompatibility"]["scriptOk"])
+            runtime_diag = result["runtimeCompatibility"]["runtimeFailureDiagnostics"]
+            self.assertTrue(runtime_diag.get("available"))
+            self.assertEqual(runtime_diag.get("candidateSourceLine"), 2)
+            self.assertIsInstance(runtime_diag.get("generatedHarnessLine"), int)
+            self.assertIn("attempt to call a nil value", runtime_diag.get("stackTrace", ""))
+            self.assertIn(runtime_diag.get("failingFunction"), {"boom", "missing_function_call"})
+
+    def test_missing_runtime_capability_is_classified_as_infrastructure_defect(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            packages = root / "packages"
+            PKG.build_packages(packages, architecture_id="resource-management")
+            package_dir = packages / "resource-management"
+
+            script = root / "warn_only.lua"
+            script.write_text("warn('diagnostic preflight')\n", encoding="utf-8")
+
+            original_stubs = EVAL.CONTROLLED.STUBS
+            warn_start = original_stubs.find("warn=function(...)")
+            warn_end = original_stubs.find("Instance={new=function", warn_start)
+            self.assertNotEqual(warn_start, -1)
+            self.assertNotEqual(warn_end, -1)
+            EVAL.CONTROLLED.STUBS = original_stubs[:warn_start] + original_stubs[warn_end:]
+            try:
+                result = EVAL.evaluate_external_script(script, package_dir, LUAU, include_negative_examples=False)
+            finally:
+                EVAL.CONTROLLED.STUBS = original_stubs
+
+            runtime_defect = next(item for item in result["defects"] if item.get("id") == "runtime")
+            self.assertEqual(runtime_defect.get("category"), "evaluation-infrastructure")
+            self.assertEqual(runtime_defect.get("originClassification"), "evaluation-infrastructure")
+            cascading = [
+                item for item in result["defects"]
+                if item.get("category") in {"functional-correctness", "requirement-completeness"}
+            ]
+            self.assertTrue(cascading)
+            self.assertTrue(all(item.get("defectClass") == "cascading" for item in cascading))
+            self.assertTrue(all(item.get("originClassification") == "evaluation-infrastructure-blocked" for item in cascading))
+
+    def test_intentional_wrong_place_gate_fails_closed_without_runtime_crash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            packages = root / "packages"
+            PKG.build_packages(packages, architecture_id="resource-management")
+            package_dir = packages / "resource-management"
+
+            script = root / "wrong_place_gate.lua"
+            script.write_text(
+                "\n".join([
+                    "if game.PlaceId ~= 999999999 then",
+                    "  warn('wrong place by design; failing closed')",
+                    "  return",
+                    "end",
+                    "local prompt = workspace:WaitForChild('Rewards'):WaitForChild('Daily'):WaitForChild('ClaimPrompt')",
+                    "local state = workspace:WaitForChild('RuntimeState'):WaitForChild('Data_DailyClaims')",
+                    "prompt.Triggered:Connect(function() state.Value = state.Value + 1 end)",
+                ]) + "\n",
+                encoding="utf-8",
+            )
+
+            result = EVAL.evaluate_external_script(script, package_dir, LUAU, include_negative_examples=False)
+            self.assertTrue(result["runtimeCompatibility"]["scriptOk"])
+            self.assertLess(result["acceptance"]["completeness"], 1.0)
+            self.assertEqual(result["runtimeCompatibility"]["runtimeFailureDiagnostics"].get("available"), False)
+
 
     def test_emits_compatibility_scope_and_execution_environment_metadata(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -25,6 +25,27 @@ Target experiences are third-party games that the user does not own and cannot o
 - Standalone AI-facing ZIP deliverables are generated and audited by `tools/build_independent_ai_package_archives.py`; integrity and exclusion checks are recorded in `independent_ai_test_packages/download_archives/archive_manifest.json`.
 - Studio compatibility boundaries remain explicit: generated fixture assets scaffold contract paths only and do not substitute for manual Studio/runtime-authority validation.
 
+
+## Session notes — 2026-12-09 controlled evaluator/runtime parity correction
+
+- Canonical place-id resolution in `tools/external_script_evaluation_workflow.py` must come from `DependenciesAndPrerequisites.requiredPlaceId` (with contradiction detection across manifest/evidence/requirements sources). Contradictory metadata is now a hard error.
+- Controlled Luau runtime (`tools/controlled_luau_v108.py`) now explicitly supports:
+  - `game:GetService("Workspace")`,
+  - standard `warn(...)` diagnostics emitted as `WARN|...` log lines.
+- Runtime diagnostics in evaluator now include `runtimeFailureDiagnostics` + `environmentAudit` with:
+  - stack-trace capture,
+  - harness-to-candidate line mapping,
+  - failing-function extraction,
+  - expected-vs-actual runtime environment parity details.
+- Runtime defect classification now distinguishes:
+  - `evaluation-infrastructure` root causes,
+  - `candidate-implementation` root causes,
+  - cascading requirement/functional defects blocked by infrastructure (`evaluation-infrastructure-blocked`).
+- Fabricated-success detection now ignores negated warning phrases (`no/not/without/failed`) to prevent false positives from defensive warning output.
+- Regression coverage additions:
+  - `tests/test_external_script_evaluation_workflow.py`: warn support, place-id parity/contradiction, traceback line mapping, infrastructure-vs-candidate runtime origin classification, intentional wrong-place fail-closed behavior.
+  - `tests/test_controlled_luau_v108.py`: direct warn-log emission and Workspace GetService support.
+
 ## Session notes — 2026-12-06 independent evaluator diagnostic correction baseline
 
 - `tools/external_script_evaluation_workflow.py` fabricated-success detection now relies on runtime-emitted success-like output lines, not static source-token scanning.
