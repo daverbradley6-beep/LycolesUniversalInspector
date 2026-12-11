@@ -1141,15 +1141,46 @@ def _operation_documentation_status(
 
     documented_methods = documented_capabilities.get("instanceMethodsSupported")
     documented_methods_set = {str(item) for item in documented_methods} if isinstance(documented_methods, list) else None
-    if isinstance(documented_methods_set, set) and method_name in documented_methods_set:
-        return "documented-supported"
 
     documented_signal_methods = documented_capabilities.get("signalMethodsSupported")
     documented_signal_set = {str(item) for item in documented_signal_methods} if isinstance(documented_signal_methods, list) else None
+
+    documented_readable = documented_capabilities.get("readablePropertiesSupported")
+    documented_readable_set = {str(item) for item in documented_readable} if isinstance(documented_readable, list) else None
+
+    documented_writable = documented_capabilities.get("writablePropertiesSupported")
+    documented_writable_set = {str(item) for item in documented_writable} if isinstance(documented_writable, list) else None
+
+    documented_services = documented_capabilities.get("gameGetServiceSupported")
+    documented_service_set = {str(item) for item in documented_services} if isinstance(documented_services, list) else None
+
+    default_policy = str(documented_policy.get("default") or "").lower()
+
+    if operation.startswith("DataModel.GetService:"):
+        service_name = operation.split(":", 1)[1]
+        if isinstance(documented_service_set, set) and service_name in documented_service_set:
+            return "documented-supported"
+        if default_policy == "unsupported":
+            return "documented-unsupported"
+        return "unspecified"
+
+    if "." in operation and ":" not in operation:
+        member_name = operation.split(".")[-1]
+        if (
+            isinstance(documented_readable_set, set)
+            and member_name in documented_readable_set
+        ) or (
+            isinstance(documented_writable_set, set)
+            and member_name in documented_writable_set
+        ):
+            return "documented-supported"
+
+    if isinstance(documented_methods_set, set) and method_name in documented_methods_set:
+        return "documented-supported"
+
     if isinstance(documented_signal_set, set) and method_name in documented_signal_set:
         return "documented-supported"
 
-    default_policy = str(documented_policy.get("default") or "").lower()
     if default_policy == "unsupported":
         return "documented-unsupported"
 
@@ -1184,6 +1215,96 @@ def _find_static_unsupported_operation_usages(script_source: str) -> list[dict[s
         seen.add(key)
         deduped.append(finding)
     return deduped
+
+
+def _collect_contract_operation_gaps(
+    package: dict[str, Any],
+    documented_capabilities: dict[str, Any],
+) -> list[dict[str, Any]]:
+    documented_readable = documented_capabilities.get("readablePropertiesSupported")
+    documented_readable_set = {str(item) for item in documented_readable} if isinstance(documented_readable, list) else set()
+
+    documented_writable = documented_capabilities.get("writablePropertiesSupported")
+    documented_writable_set = {str(item) for item in documented_writable} if isinstance(documented_writable, list) else set()
+
+    interfaces = package.get("interfaces") if isinstance(package.get("interfaces"), list) else []
+    transitions = package.get("transitions") if isinstance(package.get("transitions"), list) else []
+    requirements = package.get("requirements") if isinstance(package.get("requirements"), list) else []
+
+    supported_transition_ids = {
+        str(item.get("id"))
+        for item in requirements
+        if isinstance(item, dict)
+        and item.get("status") == "supported"
+        and item.get("requirementType") == "state-transition"
+        and isinstance(item.get("id"), str)
+    }
+
+    gaps: list[dict[str, Any]] = []
+
+    for item in interfaces:
+        if not isinstance(item, dict):
+            continue
+        control_type = str(item.get("controlType") or "")
+        if "." not in control_type:
+            continue
+        class_name, member_name = control_type.split(".", 1)
+        class_name = class_name.strip()
+        member_name = member_name.strip()
+        if not member_name:
+            continue
+        if member_name in documented_readable_set:
+            continue
+        gaps.append(
+            {
+                "type": "missing-readable-interface-member",
+                "operation": f"{class_name}.{member_name}",
+                "requiredBy": {
+                    "interfaceId": item.get("id"),
+                    "path": item.get("path"),
+                    "controlType": control_type,
+                },
+                "expectedCapability": "readablePropertiesSupported",
+            }
+        )
+
+    if "Value" not in documented_writable_set:
+        for item in transitions:
+            if not isinstance(item, dict):
+                continue
+            transition_id = str(item.get("id") or "")
+            if transition_id and supported_transition_ids and transition_id not in supported_transition_ids:
+                continue
+            gaps.append(
+                {
+                    "type": "missing-writable-state-property",
+                    "operation": "Value",
+                    "requiredBy": {
+                        "transitionId": item.get("id"),
+                        "path": item.get("path"),
+                        "key": item.get("key"),
+                    },
+                    "expectedCapability": "writablePropertiesSupported",
+                }
+            )
+
+    deduped: list[dict[str, Any]] = []
+    seen: set[tuple[str, str, str, str]] = set()
+    for item in gaps:
+        required = item.get("requiredBy") if isinstance(item.get("requiredBy"), dict) else {}
+        key = (
+            str(item.get("type") or ""),
+            str(item.get("operation") or ""),
+            str(required.get("interfaceId") or required.get("transitionId") or ""),
+            str(required.get("path") or ""),
+        )
+        if key in seen:
+            continue
+        seen.add(key)
+        deduped.append(item)
+
+    return deduped
+
 
 
 def _build_compatibility_audit(
@@ -1229,6 +1350,8 @@ def _build_compatibility_audit(
         operation = str(finding.get("operation") or "")
         finding["documentationStatus"] = _operation_documentation_status(operation, documented_capabilities, documented_policy)
 
+    contract_operation_gaps = _collect_contract_operation_gaps(package, documented_capabilities)
+
     undocumented_harness_limitations = [
         item for item in runtime_unsupported_operations if item.get("documentationStatus") == "unspecified"
     ]
@@ -1265,8 +1388,13 @@ def _build_compatibility_audit(
         root_cause = "undocumented-harness-limitation"
     elif documented_restrictions:
         root_cause = "explicit-documented-restriction"
+    elif contract_operation_gaps and (blocked_interface_refs or blocked_transition_refs):
+        root_cause = "explicit-documented-restriction"
 
-    compatibility_blocker = bool(runtime_unsupported_operations) and bool(blocked_interface_refs)
+    compatibility_blocker = (
+        (bool(runtime_unsupported_operations) and bool(blocked_interface_refs))
+        or (bool(contract_operation_gaps) and bool(blocked_interface_refs or blocked_transition_refs))
+    )
 
     return {
         "runtimeInventory": RUNTIME_COMPATIBILITY_INVENTORY,
@@ -1276,6 +1404,7 @@ def _build_compatibility_audit(
         },
         "runtimeUnsupportedOperations": runtime_unsupported_operations,
         "staticPotentialUnsupportedOperations": static_discrepancies,
+        "contractOperationGaps": contract_operation_gaps,
         "initializationDiagnostics": _runtime_log_lines(primary_run.get("parsed") if isinstance(primary_run.get("parsed"), dict) else {}),
         "classification": {
             "rootCause": root_cause,
@@ -1285,6 +1414,7 @@ def _build_compatibility_audit(
             "undocumentedHarnessLimitations": undocumented_harness_limitations,
             "documentedRestrictions": documented_restrictions,
             "evaluatorConfigurationDefects": evaluator_configuration_defects,
+            "contractOperationGaps": contract_operation_gaps,
         },
     }
 
@@ -2289,6 +2419,7 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
     if bool(compatibility_classification.get("compatibilityBlocker")):
         root_cause = str(compatibility_classification.get("rootCause") or "none")
         runtime_unsupported = compatibility_audit.get("runtimeUnsupportedOperations") if isinstance(compatibility_audit.get("runtimeUnsupportedOperations"), list) else []
+        contract_operation_gaps = compatibility_audit.get("contractOperationGaps") if isinstance(compatibility_audit.get("contractOperationGaps"), list) else []
 
         if root_cause == "evaluator-configuration-defect":
             compatibility_root_defect_id = "compatibility-evaluator-configuration"
@@ -2309,16 +2440,22 @@ def evaluate_external_script(script_path: Path, package_dir: Path, luau_binary: 
             probable_root_cause = "Candidate executed operations explicitly disallowed by documented synthetic harness restrictions."
             required_correction = "Revise candidate to avoid documented unsupported operations and rely on documented supported APIs only."
 
+        compatibility_actual_behavior = (
+            f"Unsupported operations encountered during initialization: {runtime_unsupported}"
+            if runtime_unsupported
+            else f"Contract-required operations are missing from explicit documented capabilities: {contract_operation_gaps}"
+        )
         compatibility_defect = _make_defect(
             defect_id=compatibility_root_defect_id,
             category=defect_category,
             failed_requirement="Synthetic fixture compatibility contract alignment",
             expected_behavior="Candidate uses only operations documented as supported by the synthetic harness contract.",
-            actual_behavior=f"Unsupported operations encountered during initialization: {runtime_unsupported}",
+            actual_behavior=compatibility_actual_behavior,
             relevant_evidence=[
                 {"section": "runtimeCompatibility.primaryRun.parsed.unsupported", "value": first["parsed"].get("unsupported", [])},
                 {"section": "runtimeCompatibility.environmentAudit", "value": runtime_environment_audit},
                 {"section": "runtimeCompatibility.compatibilityAudit", "value": compatibility_audit},
+                {"section": "runtimeCompatibility.compatibilityAudit.contractOperationGaps", "value": contract_operation_gaps},
                 {"section": "acceptance", "value": acceptance},
             ],
             probable_root_cause=probable_root_cause,

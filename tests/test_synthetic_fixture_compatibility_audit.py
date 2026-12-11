@@ -1,4 +1,5 @@
 import importlib.util
+import json
 import os
 import pathlib
 import tempfile
@@ -45,6 +46,32 @@ class SyntheticFixtureCompatibilityAuditTests(unittest.TestCase):
             for row in audit["rows"]:
                 self.assertTrue(row["allChecksPassed"])
                 self.assertEqual(row["issueCount"], 0)
+
+    def test_audit_flags_semantic_capability_omissions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output_root = pathlib.Path(tmp) / "independent_ai_test_packages"
+            PREP.prepare_assets(output_root, LUAU)
+            package_dir = output_root / "ai_facing_packages" / "simple-resource-management"
+            env_path = package_dir / "ExecutionEnvironmentRequirements.json"
+            payload = json.loads(env_path.read_text(encoding="utf-8"))
+
+            capabilities = payload.get("harnessCapabilities") if isinstance(payload.get("harnessCapabilities"), dict) else {}
+            readable = capabilities.get("readablePropertiesSupported") if isinstance(capabilities.get("readablePropertiesSupported"), list) else []
+            writable = capabilities.get("writablePropertiesSupported") if isinstance(capabilities.get("writablePropertiesSupported"), list) else []
+            capabilities["readablePropertiesSupported"] = [item for item in readable if item != "Triggered"]
+            capabilities["writablePropertiesSupported"] = [item for item in writable if item != "Value"]
+
+            env_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+            audit = AUDIT.audit_packages(output_root / "ai_facing_packages")
+            simple_row = next(row for row in audit["rows"] if str(row.get("package", "")).endswith("simple-resource-management"))
+
+            self.assertFalse(simple_row["allChecksPassed"])
+            self.assertGreater(simple_row.get("semanticIssueCount", 0), 0)
+            text = "\n".join(simple_row.get("issues") or [])
+            self.assertIn("ProximityPrompt.Triggered", text)
+            self.assertIn("Value write", text)
+
 
 
 if __name__ == "__main__":

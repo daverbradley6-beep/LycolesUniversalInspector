@@ -58,6 +58,7 @@ SUPPORTED_READABLE_PROPERTIES = (
     "ClassName",
     "Enabled",
     "LocalPlayer",
+    "MouseButton1Click",
     "Name",
     "Padding",
     "Parent",
@@ -67,6 +68,7 @@ SUPPORTED_READABLE_PROPERTIES = (
     "ResetOnSpawn",
     "Size",
     "Text",
+    "Triggered",
     "Value",
     "Visible",
 )
@@ -80,6 +82,7 @@ SUPPORTED_WRITABLE_PROPERTIES = (
     "ResetOnSpawn",
     "Size",
     "Text",
+    "Value",
     "Visible",
 )
 KNOWN_UNSUPPORTED_OPERATIONS = (
@@ -155,12 +158,13 @@ local __scheduledTasks = 0
 local __unsupportedApis = {}
 local __writable = {
  Name=true,Parent=true,ResetOnSpawn=true,Size=true,Position=true,CanvasSize=true,
- Padding=true,Text=true,PlaceholderText=true,Visible=true,
+ Padding=true,Text=true,PlaceholderText=true,Visible=true,Value=true,
 }
 local __readable = {
  Name=true,ClassName=true,Parent=true,ResetOnSpawn=true,Size=true,Position=true,
  CanvasSize=true,Padding=true,Text=true,PlaceholderText=true,Visible=true,
- Activated=true,AbsoluteContentSize=true,LocalPlayer=true,PlaceId=true,
+ Activated=true,Triggered=true,MouseButton1Click=true,
+ AbsoluteContentSize=true,LocalPlayer=true,PlaceId=true,
  Value=true,Enabled=true,
 }
 local __methods = {}
@@ -205,7 +209,15 @@ local function __new(className,name,properties)
   __properties={Name=name or className,ClassName=className,Parent=nil,Visible=true},
   __children={},__propertySignals={},__destroyed=false,
  }
- if className == "TextButton" then object.__properties.Activated = __signal("Activated") end
+ if className == "TextButton" then
+  object.__properties.Activated = __signal("Activated")
+  object.__properties.MouseButton1Click = __signal("MouseButton1Click")
+ end
+ if className == "Tool" then object.__properties.Activated = __signal("Activated") end
+ if className == "ProximityPrompt" then
+  object.__properties.Triggered = __signal("Triggered")
+  object.__properties.Enabled = object.__properties.Enabled ~= false
+ end
  if className == "UIListLayout" then object.__properties.AbsoluteContentSize = {Y=0} end
  if properties then
   for key,value in pairs(properties) do object.__properties[key]=value end

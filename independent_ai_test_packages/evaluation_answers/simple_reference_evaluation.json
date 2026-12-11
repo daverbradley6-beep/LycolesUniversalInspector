@@ -58,11 +58,13 @@
       "blockedInterfaceRefs": [],
       "blockedTransitionRefs": [],
       "compatibilityBlocker": false,
+      "contractOperationGaps": [],
       "documentedRestrictions": [],
       "evaluatorConfigurationDefects": [],
       "rootCause": "none",
       "undocumentedHarnessLimitations": []
     },
+    "contractOperationGaps": [],
     "documentedContract": {
       "harnessCapabilities": {
         "diagnosticGlobalsSupported": [
@@ -89,6 +91,7 @@
           "ClassName",
           "Enabled",
           "LocalPlayer",
+          "MouseButton1Click",
           "Name",
           "Padding",
           "Parent",
@@ -98,6 +101,7 @@
           "ResetOnSpawn",
           "Size",
           "Text",
+          "Triggered",
           "Value",
           "Visible"
         ],
@@ -116,6 +120,7 @@
           "ResetOnSpawn",
           "Size",
           "Text",
+          "Value",
           "Visible"
         ]
       },
@@ -157,6 +162,7 @@
         "ClassName",
         "Enabled",
         "LocalPlayer",
+        "MouseButton1Click",
         "Name",
         "Padding",
         "Parent",
@@ -166,6 +172,7 @@
         "ResetOnSpawn",
         "Size",
         "Text",
+        "Triggered",
         "Value",
         "Visible"
       ],
@@ -195,6 +202,7 @@
         "ResetOnSpawn",
         "Size",
         "Text",
+        "Value",
         "Visible"
       ]
     },
@@ -313,19 +321,19 @@
         },
         "filesystem_readfile": {
           "ok": false,
-          "value": "/tmp/lycoles-luau-4fdqpwhn/controlled.luau:174: attempt to call a nil value"
+          "value": "/tmp/lycoles-luau-snpmc6jq/controlled.luau:183: attempt to call a nil value"
         },
         "filesystem_writefile": {
           "ok": false,
-          "value": "/tmp/lycoles-luau-4fdqpwhn/controlled.luau:175: attempt to call a nil value"
+          "value": "/tmp/lycoles-luau-snpmc6jq/controlled.luau:184: attempt to call a nil value"
         },
         "network_httpget": {
           "ok": false,
-          "value": "/tmp/lycoles-luau-4fdqpwhn/controlled.luau:72: unsupported API member DataModel.HttpGet"
+          "value": "/tmp/lycoles-luau-snpmc6jq/controlled.luau:81: unsupported API member DataModel.HttpGet"
         },
         "process_execute": {
           "ok": false,
-          "value": "/tmp/lycoles-luau-4fdqpwhn/controlled.luau:178: attempt to call a nil value"
+          "value": "/tmp/lycoles-luau-snpmc6jq/controlled.luau:187: attempt to call a nil value"
         }
       },
       "processExecutionBlocked": true,
@@ -375,7 +383,7 @@
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 1.0,
         "runtimeMessages": [],
-        "runtimeMs": 11.254,
+        "runtimeMs": 7.885,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 6,
@@ -412,7 +420,7 @@
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 0.0,
           "runtimeMessages": [],
-          "runtimeMs": 15.904,
+          "runtimeMs": 7.891,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 1,
@@ -447,7 +455,7 @@
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 1.0,
           "runtimeMessages": [],
-          "runtimeMs": 11.254,
+          "runtimeMs": 7.885,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 6,
@@ -476,7 +484,7 @@
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 0.0,
           "runtimeMessages": [],
-          "runtimeMs": 11.207,
+          "runtimeMs": 8.062,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 10,
@@ -503,14 +511,14 @@
         "unsupportedApiCount": 0
       },
       "runtimeEfficiency": {
-        "burstRuntimeMs": 16.959,
+        "burstRuntimeMs": 7.957,
         "classification": "efficient-and-contract-valid",
         "contractActivityObserved": true,
-        "duplicateRuntimeMs": 17.029,
-        "extendedRuntimeMs": 11.207,
-        "maxStressRuntimeMs": 15.904,
+        "duplicateRuntimeMs": 8.011,
+        "extendedRuntimeMs": 8.062,
+        "maxStressRuntimeMs": 8.062,
         "ok": true,
-        "primaryRuntimeMs": 20.559,
+        "primaryRuntimeMs": 9.978,
         "runtimeReliabilityOk": true,
         "speedOnlyOk": true
       },
@@ -532,7 +540,7 @@
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 1.0,
           "runtimeMessages": [],
-          "runtimeMs": 11.254,
+          "runtimeMs": 7.885,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 6,
@@ -558,7 +566,7 @@
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 0.0,
           "runtimeMessages": [],
-          "runtimeMs": 12.75,
+          "runtimeMs": 7.881,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 1,
@@ -584,7 +592,7 @@
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 0.0,
           "runtimeMessages": [],
-          "runtimeMs": 15.523,
+          "runtimeMs": 7.977,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 2,
@@ -610,7 +618,7 @@
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 0.0,
           "runtimeMessages": [],
-          "runtimeMs": 15.904,
+          "runtimeMs": 7.891,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 1,
@@ -636,7 +644,7 @@
           "maxGuiDelta": 0,
           "outcomeCorrectnessRate": 0.0,
           "runtimeMessages": [],
-          "runtimeMs": 11.207,
+          "runtimeMs": 8.062,
           "scriptErrorCount": 0,
           "scriptOk": true,
           "scriptRuns": 10,
@@ -660,14 +668,14 @@
       "unsupportedApiCount": 0
     },
     "runtimePerformance": {
-      "burstRuntimeMs": 16.959,
+      "burstRuntimeMs": 7.957,
       "classification": "efficient-and-contract-valid",
       "contractActivityObserved": true,
-      "duplicateRuntimeMs": 17.029,
-      "extendedRuntimeMs": 11.207,
-      "maxStressRuntimeMs": 15.904,
+      "duplicateRuntimeMs": 8.011,
+      "extendedRuntimeMs": 8.062,
+      "maxStressRuntimeMs": 8.062,
       "ok": true,
-      "primaryRuntimeMs": 20.559,
+      "primaryRuntimeMs": 9.978,
       "runtimeReliabilityOk": true,
       "speedOnlyOk": true
     },
@@ -715,7 +723,7 @@
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
         "runtimeMessages": [],
-        "runtimeMs": 15.904,
+        "runtimeMs": 7.891,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 1,
@@ -750,7 +758,7 @@
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 1.0,
         "runtimeMessages": [],
-        "runtimeMs": 11.254,
+        "runtimeMs": 7.885,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 6,
@@ -779,7 +787,7 @@
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
         "runtimeMessages": [],
-        "runtimeMs": 11.207,
+        "runtimeMs": 8.062,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 10,
@@ -806,14 +814,14 @@
       "unsupportedApiCount": 0
     },
     "runtimeEfficiency": {
-      "burstRuntimeMs": 16.959,
+      "burstRuntimeMs": 7.957,
       "classification": "efficient-and-contract-valid",
       "contractActivityObserved": true,
-      "duplicateRuntimeMs": 17.029,
-      "extendedRuntimeMs": 11.207,
-      "maxStressRuntimeMs": 15.904,
+      "duplicateRuntimeMs": 8.011,
+      "extendedRuntimeMs": 8.062,
+      "maxStressRuntimeMs": 8.062,
       "ok": true,
-      "primaryRuntimeMs": 20.559,
+      "primaryRuntimeMs": 9.978,
       "runtimeReliabilityOk": true,
       "speedOnlyOk": true
     },
@@ -835,7 +843,7 @@
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 1.0,
         "runtimeMessages": [],
-        "runtimeMs": 11.254,
+        "runtimeMs": 7.885,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 6,
@@ -861,7 +869,7 @@
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
         "runtimeMessages": [],
-        "runtimeMs": 12.75,
+        "runtimeMs": 7.881,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 1,
@@ -887,7 +895,7 @@
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
         "runtimeMessages": [],
-        "runtimeMs": 15.523,
+        "runtimeMs": 7.977,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 2,
@@ -913,7 +921,7 @@
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
         "runtimeMessages": [],
-        "runtimeMs": 15.904,
+        "runtimeMs": 7.891,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 1,
@@ -939,7 +947,7 @@
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
         "runtimeMessages": [],
-        "runtimeMs": 11.207,
+        "runtimeMs": 8.062,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 10,
@@ -953,14 +961,14 @@
   "negativeExamples": {},
   "packageDir": "independent_ai_test_packages/ai_facing_packages/simple-resource-management",
   "performance": {
-    "burstRuntimeMs": 16.959,
-    "duplicateRuntimeMs": 17.029,
+    "burstRuntimeMs": 7.957,
+    "duplicateRuntimeMs": 8.011,
     "fixtureObjectCount": 7,
     "maxGuiDelta": 0,
     "maxStressCallbackCountTotal": 1,
     "maxStressGuiDelta": 0,
-    "maxStressRuntimeMs": 15.904,
-    "runtimeMs": 20.559,
+    "maxStressRuntimeMs": 8.062,
+    "runtimeMs": 9.978,
     "scriptBytes": 1507,
     "scriptLines": 38
   },
@@ -1105,8 +1113,8 @@
         }
       ],
       "lineMapping": {
-        "candidateFirstHarnessLine": 303,
-        "candidateLastHarnessLine": 340,
+        "candidateFirstHarnessLine": 312,
+        "candidateLastHarnessLine": 349,
         "candidateLineCount": 38
       },
       "parsed": {
@@ -1122,7 +1130,7 @@
         "unsupported": [],
         "unsupportedCount": 0
       },
-      "runtimeMs": 16.959,
+      "runtimeMs": 7.957,
       "runtimePlaceId": 910001001,
       "scriptRuns": 1,
       "timeoutSeconds": 3.0,
@@ -1148,11 +1156,13 @@
         "blockedInterfaceRefs": [],
         "blockedTransitionRefs": [],
         "compatibilityBlocker": false,
+        "contractOperationGaps": [],
         "documentedRestrictions": [],
         "evaluatorConfigurationDefects": [],
         "rootCause": "none",
         "undocumentedHarnessLimitations": []
       },
+      "contractOperationGaps": [],
       "documentedContract": {
         "harnessCapabilities": {
           "diagnosticGlobalsSupported": [
@@ -1179,6 +1189,7 @@
             "ClassName",
             "Enabled",
             "LocalPlayer",
+            "MouseButton1Click",
             "Name",
             "Padding",
             "Parent",
@@ -1188,6 +1199,7 @@
             "ResetOnSpawn",
             "Size",
             "Text",
+            "Triggered",
             "Value",
             "Visible"
           ],
@@ -1206,6 +1218,7 @@
             "ResetOnSpawn",
             "Size",
             "Text",
+            "Value",
             "Visible"
           ]
         },
@@ -1247,6 +1260,7 @@
           "ClassName",
           "Enabled",
           "LocalPlayer",
+          "MouseButton1Click",
           "Name",
           "Padding",
           "Parent",
@@ -1256,6 +1270,7 @@
           "ResetOnSpawn",
           "Size",
           "Text",
+          "Triggered",
           "Value",
           "Visible"
         ],
@@ -1285,6 +1300,7 @@
           "ResetOnSpawn",
           "Size",
           "Text",
+          "Value",
           "Visible"
         ]
       },
@@ -1313,8 +1329,8 @@
         }
       ],
       "lineMapping": {
-        "candidateFirstHarnessLine": 303,
-        "candidateLastHarnessLine": 340,
+        "candidateFirstHarnessLine": 312,
+        "candidateLastHarnessLine": 349,
         "candidateLineCount": 38
       },
       "parsed": {
@@ -1330,7 +1346,7 @@
         "unsupported": [],
         "unsupportedCount": 0
       },
-      "runtimeMs": 17.029,
+      "runtimeMs": 8.011,
       "runtimePlaceId": 910001001,
       "scriptRuns": 2,
       "timeoutSeconds": 3.0,
@@ -1380,6 +1396,7 @@
           "ClassName",
           "Enabled",
           "LocalPlayer",
+          "MouseButton1Click",
           "Name",
           "Padding",
           "Parent",
@@ -1389,6 +1406,7 @@
           "ResetOnSpawn",
           "Size",
           "Text",
+          "Triggered",
           "Value",
           "Visible"
         ],
@@ -1407,6 +1425,7 @@
           "ResetOnSpawn",
           "Size",
           "Text",
+          "Value",
           "Visible"
         ]
       },
@@ -1447,6 +1466,7 @@
           "ClassName",
           "Enabled",
           "LocalPlayer",
+          "MouseButton1Click",
           "Name",
           "Padding",
           "Parent",
@@ -1456,6 +1476,7 @@
           "ResetOnSpawn",
           "Size",
           "Text",
+          "Triggered",
           "Value",
           "Visible"
         ],
@@ -1485,6 +1506,7 @@
           "ResetOnSpawn",
           "Size",
           "Text",
+          "Value",
           "Visible"
         ]
       },
@@ -1522,8 +1544,8 @@
         }
       ],
       "lineMapping": {
-        "candidateFirstHarnessLine": 303,
-        "candidateLastHarnessLine": 340,
+        "candidateFirstHarnessLine": 312,
+        "candidateLastHarnessLine": 349,
         "candidateLineCount": 38
       },
       "parsed": {
@@ -1539,7 +1561,7 @@
         "unsupported": [],
         "unsupportedCount": 0
       },
-      "runtimeMs": 20.559,
+      "runtimeMs": 9.978,
       "runtimePlaceId": 910001001,
       "scriptRuns": 1,
       "timeoutSeconds": 3.0,
@@ -1644,7 +1666,7 @@
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 1.0,
         "runtimeMessages": [],
-        "runtimeMs": 11.254,
+        "runtimeMs": 7.885,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 6,
@@ -1670,7 +1692,7 @@
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
         "runtimeMessages": [],
-        "runtimeMs": 12.75,
+        "runtimeMs": 7.881,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 1,
@@ -1696,7 +1718,7 @@
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
         "runtimeMessages": [],
-        "runtimeMs": 15.523,
+        "runtimeMs": 7.977,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 2,
@@ -1722,7 +1744,7 @@
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
         "runtimeMessages": [],
-        "runtimeMs": 15.904,
+        "runtimeMs": 7.891,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 1,
@@ -1748,7 +1770,7 @@
         "maxGuiDelta": 0,
         "outcomeCorrectnessRate": 0.0,
         "runtimeMessages": [],
-        "runtimeMs": 11.207,
+        "runtimeMs": 8.062,
         "scriptErrorCount": 0,
         "scriptOk": true,
         "scriptRuns": 10,

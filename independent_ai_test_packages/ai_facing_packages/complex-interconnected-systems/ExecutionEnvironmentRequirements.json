@@ -47,6 +47,7 @@
       "ClassName",
       "Enabled",
       "LocalPlayer",
+      "MouseButton1Click",
       "Name",
       "Padding",
       "Parent",
@@ -56,6 +57,7 @@
       "ResetOnSpawn",
       "Size",
       "Text",
+      "Triggered",
       "Value",
       "Visible"
     ],
@@ -74,6 +76,7 @@
       "ResetOnSpawn",
       "Size",
       "Text",
+      "Value",
       "Visible"
     ]
   },

@@ -20,8 +20,116 @@ CAPABILITY_KEYS = (
 )
 
 
-def _load_json(path: Path) -> dict[str, Any]:
+def _load_json(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _collect_semantic_contract_issues(
+    package_dir: Path,
+    capabilities: dict[str, Any],
+) -> list[str]:
+    issues: list[str] = []
+
+    readable = capabilities.get("readablePropertiesSupported")
+    readable_set = {str(item) for item in readable} if isinstance(readable, list) else set()
+
+    writable = capabilities.get("writablePropertiesSupported")
+    writable_set = {str(item) for item in writable} if isinstance(writable, list) else set()
+
+    interfaces_payload = _load_json(package_dir / "InterfaceContracts.json")
+    interfaces = interfaces_payload if isinstance(interfaces_payload, list) else []
+    for item in interfaces:
+        if not isinstance(item, dict):
+            continue
+        control_type = str(item.get("controlType") or "")
+        if "." not in control_type:
+            continue
+        member_name = control_type.split(".", 1)[1].strip()
+        if not member_name:
+            continue
+        if member_name not in readable_set:
+            issues.append(
+                "semantic contract mismatch: missing readablePropertiesSupported entry "
+                f"for required control member {control_type} (interface {item.get('id')})"
+            )
+
+    requirements_payload = _load_json(package_dir / "SupportedRequirements.json")
+    requirements = requirements_payload if isinstance(requirements_payload, list) else []
+    supported_transition_ids = {
+        str(item.get("id"))
+        for item in requirements
+        if isinstance(item, dict)
+        and item.get("status") == "supported"
+        and item.get("requirementType") == "state-transition"
+        and isinstance(item.get("id"), str)
+    }
+
+    if "Value" not in writable_set and supported_transition_ids:
+        transitions_payload = _load_json(package_dir / "StateTransitionContracts.json")
+        transitions = transitions_payload if isinstance(transitions_payload, list) else []
+        for item in transitions:
+            if not isinstance(item, dict):
+                continue
+            transition_id = str(item.get("id") or "")
+            if transition_id and transition_id not in supported_transition_ids:
+                continue
+            issues.append(
+                "semantic contract mismatch: missing writablePropertiesSupported entry Value "
+                f"required by supported transition {item.get('id')} ({item.get('path')})"
+            )
+
+    return issues
+
+
+def _reference_script_path(package_dir: Path) -> Path | None:
+    reference_root = package_dir.parent.parent / "reference_implementations"
+    package_name = package_dir.name
+    if package_name.startswith("simple-"):
+        target = reference_root / "simple_reference.lua"
+    elif package_name.startswith("intermediate-"):
+        target = reference_root / "intermediate_reference.lua"
+    elif package_name.startswith("complex-"):
+        target = reference_root / "complex_reference.lua"
+    else:
+        return None
+    return target if target.is_file() else None
+
+
+def _collect_reference_usage_issues(
+    package_dir: Path,
+    capabilities: dict[str, Any],
+) -> list[str]:
+    reference_path = _reference_script_path(package_dir)
+    if reference_path is None:
+        return []
+
+    readable = capabilities.get("readablePropertiesSupported")
+    readable_set = {str(item) for item in readable} if isinstance(readable, list) else set()
+
+    writable = capabilities.get("writablePropertiesSupported")
+    writable_set = {str(item) for item in writable} if isinstance(writable, list) else set()
+
+    issues: list[str] = []
+    lines = reference_path.read_text(encoding="utf-8").splitlines()
+
+    for line_number, line in enumerate(lines, start=1):
+        stripped = line.strip()
+        if not stripped or stripped.startswith("--"):
+            continue
+        for member_name in ("Triggered", "Activated", "MouseButton1Click"):
+            if f".{member_name}" in stripped and member_name not in readable_set:
+                issues.append(
+                    "reference usage mismatch: operation "
+                    f"{member_name} used at {reference_path.name}:{line_number} "
+                    "without explicit readablePropertiesSupported declaration"
+                )
+        if ".Value" in stripped and "=" in stripped and "Value" not in writable_set:
+            issues.append(
+                "reference usage mismatch: operation Value write used at "
+                f"{reference_path.name}:{line_number} without explicit writablePropertiesSupported declaration"
+            )
+
+    return issues
 
 
 def _audit_package(package_dir: Path, runtime_inventory: dict[str, Any]) -> dict[str, Any]:
@@ -72,11 +180,18 @@ def _audit_package(package_dir: Path, runtime_inventory: dict[str, Any]) -> dict
     if documented_known_set != runtime_known_set:
         issues.append("known unsupported operation list mismatch")
 
+    semantic_issues = _collect_semantic_contract_issues(package_dir, capabilities)
+    reference_usage_issues = _collect_reference_usage_issues(package_dir, capabilities)
+    issues.extend(semantic_issues)
+    issues.extend(reference_usage_issues)
+
     return {
         "package": str(package_dir),
         "issueCount": len(issues),
         "issues": issues,
         "allChecksPassed": not issues,
+        "semanticIssueCount": len(semantic_issues),
+        "referenceUsageIssueCount": len(reference_usage_issues),
     }
 
 
@@ -90,7 +205,7 @@ def audit_packages(packages_root: Path) -> dict[str, Any]:
     skipped_rows = [row for row in rows if bool(row.get("skipped"))]
 
     return {
-        "schemaVersion": "30.6.synthetic-fixture-compatibility-audit.1",
+        "schemaVersion": "30.6.synthetic-fixture-compatibility-audit.2",
         "packagesRoot": str(packages_root),
         "runtimeInventory": runtime_inventory,
         "rows": rows,

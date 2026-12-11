@@ -1597,3 +1597,28 @@ Do not stop merely because one implementation commit is complete; finish its tes
 - Launcher URLs intentionally avoid exposing persistent `READ_KEY`; access is via short-lived token ticket in KV (`downloadticket:*`, TTL 30 minutes).
 - Lua client now prefers launcher validation path (`?launcher=1`) and accepts both full-artifact and launcher-manifest contracts.
 - For large scans, launcher scaffold intentionally avoids full multipart re-scan in one request to reduce KV/CPU pressure; chunk endpoints perform per-part validation during retrieval.
+
+## Session notes — 2026-12-06 synthetic fixture contract correction execution
+
+- Completed implementation (not investigation) of the synthetic fixture contract correction within the developer-owned fixture scope.
+- Controlled runtime capability inventory now explicitly declares and supports required operations used by fixture contracts and reference implementations:
+  - readable: `Triggered`, `MouseButton1Click`
+  - writable: `Value`
+  - base stub signal initialization for `ProximityPrompt.Triggered`, `Tool.Activated`, `TextButton.Activated`, and `TextButton.MouseButton1Click`.
+- Evaluator compatibility classification now handles bounded `DataModel.GetService:<ServiceName>` arguments correctly against `gameGetServiceSupported` and no longer treats unsupported services as documented-supported by method name alone.
+- Added semantic contract satisfiability enforcement to synthetic fixture compatibility auditing:
+  - required interface control members from `InterfaceContracts.json` must be explicitly declared readable,
+  - supported state-transition behavior must have explicit writable support for required state property mutation (`Value`),
+  - developer-owned reference implementation usage is checked against explicit declarations.
+- Compatibility audit output now includes `contractOperationGaps`; compatibility defect messaging includes contract-gap evidence when runtime unsupported lists are empty.
+- Regenerated developer-owned fixture packages and downloadable archives after correction.
+
+Validation executed:
+- `python3 -m pytest -q tests/test_controlled_luau_v108.py tests/test_external_script_evaluation_workflow.py tests/test_synthetic_fixture_compatibility_audit.py tests/test_prepare_independent_ai_manual_testing_assets_v2.py`
+  - **50 passed, 5 subtests passed**
+- `python3 -m pytest -q tests/test_runtime_contract_v108.py tests/test_independent_ai_generation_package.py`
+  - **12 passed, 14 subtests passed**
+- `python3 tools/synthetic_fixture_compatibility_audit.py --packages-root independent_ai_test_packages/ai_facing_packages --output build/final-readiness/synthetic_fixture_compatibility_audit.json`
+  - `overallPass=true`, `issueCount=0`
+- `python3 tools/build_independent_ai_package_archives.py`
+  - archives regenerated with manifest `overallPass=true`, CRC/exclusion checks passing.

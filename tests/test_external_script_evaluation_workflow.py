@@ -54,6 +54,35 @@ def _signal(kind: str) -> str:
     return "Activated"
 
 
+
+def _write_execution_environment_contract(package_dir: pathlib.Path) -> None:
+    inventory = EVAL.RUNTIME_COMPATIBILITY_INVENTORY if isinstance(EVAL.RUNTIME_COMPATIBILITY_INVENTORY, dict) else {}
+    capabilities = {
+        key: list(inventory.get(key) or [])
+        for key in (
+            "gameGetServiceSupported",
+            "diagnosticGlobalsSupported",
+            "instanceMethodsSupported",
+            "signalMethodsSupported",
+            "readablePropertiesSupported",
+            "writablePropertiesSupported",
+        )
+    }
+    unsupported_policy = {
+        **(inventory.get("unsupportedOperationPolicy") if isinstance(inventory.get("unsupportedOperationPolicy"), dict) else {}),
+        "knownUnsupportedOperations": list(inventory.get("knownUnsupportedOperations") or []),
+    }
+    payload = {
+        "fixtureProvenance": {"sourceType": "developer-owned-roblox-studio-fixture"},
+        "harnessCapabilities": capabilities,
+        "harnessUnsupportedPolicy": unsupported_policy,
+    }
+    (package_dir / "ExecutionEnvironmentRequirements.json").write_text(
+        json.dumps(payload, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+
+
 @unittest.skipUnless(LUAU is not None, "official Luau runtime not installed")
 class ExternalScriptEvaluationWorkflowTests(unittest.TestCase):
     def test_external_script_workflow_returns_structured_sections(self):
@@ -525,6 +554,71 @@ class ExternalScriptEvaluationWorkflowTests(unittest.TestCase):
             fail_closed = next(item for item in criteria if item.get("id") == "accept-fail-closed")
             self.assertTrue(fail_closed.get("passed"))
 
+
+
+    def test_getservice_argument_restriction_is_documented_unsupported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            packages = root / "packages"
+            PKG.build_packages(packages, architecture_id="resource-management")
+            package_dir = packages / "resource-management"
+            _write_execution_environment_contract(package_dir)
+
+            script = root / "service_probe.lua"
+            script.write_text(
+                "\n".join([
+                    "local _ok, _err = pcall(function() return game:GetService('HttpService') end)",
+                    "local prompt = workspace:WaitForChild('Rewards'):WaitForChild('Daily'):WaitForChild('ClaimPrompt')",
+                    "prompt.Triggered:Connect(function() end)",
+                ]) + "\n",
+                encoding="utf-8",
+            )
+
+            result = EVAL.evaluate_external_script(script, package_dir, LUAU, include_negative_examples=False)
+            runtime_ops = result.get("compatibilityAudit", {}).get("runtimeUnsupportedOperations") or []
+            row = next(item for item in runtime_ops if item.get("operation") == "DataModel.GetService:HttpService")
+            self.assertEqual(row.get("documentationStatus"), "documented-unsupported")
+
+            classification = result.get("compatibilityAudit", {}).get("classification", {})
+            self.assertEqual(classification.get("rootCause"), "explicit-documented-restriction")
+            self.assertNotEqual(classification.get("rootCause"), "evaluator-configuration-defect")
+
+    def test_contract_operation_gaps_block_supported_requirements(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            packages = root / "packages"
+            PKG.build_packages(packages, architecture_id="resource-management")
+            package_dir = packages / "resource-management"
+            _write_execution_environment_contract(package_dir)
+
+            env_path = package_dir / "ExecutionEnvironmentRequirements.json"
+            payload = json.loads(env_path.read_text(encoding="utf-8"))
+            capabilities = payload.get("harnessCapabilities") if isinstance(payload.get("harnessCapabilities"), dict) else {}
+            readable = capabilities.get("readablePropertiesSupported") if isinstance(capabilities.get("readablePropertiesSupported"), list) else []
+            writable = capabilities.get("writablePropertiesSupported") if isinstance(capabilities.get("writablePropertiesSupported"), list) else []
+            capabilities["readablePropertiesSupported"] = [item for item in readable if item != "Triggered"]
+            capabilities["writablePropertiesSupported"] = [item for item in writable if item != "Value"]
+            env_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+            script = root / "gap_blocked.lua"
+            script.write_text(
+                "\n".join([
+                    "local state = workspace:WaitForChild('RuntimeState'):WaitForChild('Data_DailyClaims')",
+                    "state:GetPropertyChangedSignal('Value'):Connect(function() end)",
+                    "warn('observe only due documented capability gaps')",
+                ]) + "\n",
+                encoding="utf-8",
+            )
+
+            result = EVAL.evaluate_external_script(script, package_dir, LUAU, include_negative_examples=False)
+            compatibility = result.get("compatibilityAudit", {})
+            classification = compatibility.get("classification", {})
+
+            self.assertEqual(compatibility.get("runtimeUnsupportedOperations"), [])
+            self.assertTrue(compatibility.get("contractOperationGaps"))
+            self.assertEqual(classification.get("rootCause"), "explicit-documented-restriction")
+            self.assertTrue(classification.get("compatibilityBlocker"))
+            self.assertGreaterEqual(int(result.get("requirementValidation", {}).get("supportedBlockedByEnvironment") or 0), 1)
 
     def test_generalizes_to_unseen_fixture_contracts(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -6184,3 +6184,64 @@ Minimum Cloudflare permissions for deployment token (least privilege):
   - **Workers Tail/Logs: Read**
 
 No Anthropic/paid API keys are required for this staging step.
+
+## 2026-12-06 — Final Synthetic Fixture Contract Correction (executed)
+
+### Scope
+Executed the previously requested synthetic fixture contract correction implementation in-place within existing developer-owned synthetic fixture boundaries (no production/main changes, no candidate mutation).
+
+### Implemented
+1. **Runtime/documented capability alignment**
+   - Updated `tools/controlled_luau_v108.py` capability inventory:
+     - added readable: `Triggered`, `MouseButton1Click`
+     - added writable: `Value`
+   - Updated controlled Luau stub defaults to initialize expected signals directly for `ProximityPrompt`, `Tool`, and `TextButton`.
+
+2. **Evaluator classification correction**
+   - Updated `tools/external_script_evaluation_workflow.py` documentation classifier to:
+     - evaluate `DataModel.GetService:<ServiceName>` with argument-aware bounded-service checks,
+     - recognize documented readable/writable property members (not methods only).
+
+3. **Semantic compatibility validation enhancement**
+   - Extended `tools/synthetic_fixture_compatibility_audit.py` to enforce semantic satisfiability:
+     - interface control members from `InterfaceContracts.json` must be explicitly declared readable,
+     - supported state-transition requirements must have explicit writable state mutation support,
+     - reference implementation operations must be explicitly documented.
+   - Audit schema bumped to `30.6.synthetic-fixture-compatibility-audit.2`.
+
+4. **Compatibility root-cause measurability improvement**
+   - Added `contractOperationGaps` into evaluator compatibility audit payload/classification.
+   - Compatibility defects now carry contract-gap evidence even when runtime unsupported-operation logs are empty.
+
+5. **Regression test coverage updates**
+   - `tests/test_synthetic_fixture_compatibility_audit.py`
+     - added semantic omission regression case.
+   - `tests/test_external_script_evaluation_workflow.py`
+     - added bounded `GetService` argument classification regression,
+     - added contract-operation-gap compatibility blocker regression,
+     - added helper to inject explicit execution environment contract for targeted tests.
+
+### Artifact and package regeneration
+- Regenerated AI-facing fixture packages:
+  - `python3 tools/prepare_independent_ai_manual_testing_assets_v2.py --output-root independent_ai_test_packages --luau build/luau-0.744/luau`
+- Regenerated compatibility audit output:
+  - `build/final-readiness/synthetic_fixture_compatibility_audit.json`
+- Regenerated download archives:
+  - `python3 tools/build_independent_ai_package_archives.py`
+  - `independent_ai_test_packages/download_archives/archive_manifest.json` refreshed.
+
+### Validation results
+- Focused correction regressions:
+  - `50 passed, 5 subtests passed`
+- Additional runtime/package regressions:
+  - `12 passed, 14 subtests passed`
+- Semantic audit:
+  - `overallPass=true`, `issueCount=0`
+- Archive integrity/exclusion:
+  - all pass (`overallPass=true`, CRC pass, internal exclusion pass).
+
+### Candidate preservation
+- `Simple_compatibility.lua` was evaluated unchanged (SHA-256 retained):
+  - `b41fe1047b526149d96fd927759e4c93dbc18b85761e4d042708968baca4e822`
+- Summary artifact written:
+  - `build/final-readiness/simple_compatibility_evaluation_summary.json`
