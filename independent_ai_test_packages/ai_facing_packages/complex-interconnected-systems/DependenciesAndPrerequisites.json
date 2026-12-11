@@ -1,0 +1,35 @@
+{
+  "classification": "verified",
+  "fixtureProvenance": {
+    "fixtureId": "fixture-complex-interconnected",
+    "publicGameInspectionDerived": false,
+    "sourceType": "developer-owned-roblox-studio-fixture"
+  },
+  "requiredInterfaces": [
+    "LocalPlayer.Backpack.DevOwnedTrainingTool",
+    "Workspace.DevOwnedFixture.Portals.City.TravelPrompt",
+    "PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton"
+  ],
+  "requiredPlaceId": 910001003,
+  "requiredStateKeys": [
+    "FixtureState.TrainingLedger.SessionsCompleted",
+    "FixtureState.NavigationLedger.CityTravels",
+    "FixtureState.ShopLedger.PurchasesConfirmed"
+  ],
+  "requiredStatePaths": [
+    "Workspace.DevOwnedFixture.Training.State.SessionsCompleted",
+    "Workspace.DevOwnedFixture.Portals.State.CityTravels",
+    "Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed"
+  ],
+  "schemaVersion": "30.6.independent-ai-manual-testing-assets.2",
+  "stateOwnershipRefs": [
+    "owner-000",
+    "owner-001",
+    "owner-002"
+  ],
+  "unsupportedUntilEvidence": [
+    "Live gameplay/server authority assertions",
+    "Undocumented interfaces or remotes",
+    "Any state mutation outside StateOwnershipContracts.json"
+  ]
+}

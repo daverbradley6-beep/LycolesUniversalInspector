@@ -1,0 +1,154 @@
+{
+  "independentVerificationLimitations": [
+    "Network/filesystem/process blocking is verified only inside the controlled Luau harness, not in live Roblox process isolation.",
+    "Credential-isolation checks validate harness-level global access absence; they do not prove host OS secret storage properties.",
+    "No live external network side-channel verification is performed beyond harness API blocking probes."
+  ],
+  "rows": [
+    {
+      "hostExposure": {
+        "credentialAccess": false,
+        "filesystemAccess": false,
+        "networkAccess": false,
+        "processExecutionAccess": false
+      },
+      "runtimeVerification": {
+        "allChecksPassed": true,
+        "credentialIsolation": true,
+        "filesystemBlocked": true,
+        "networkBlocked": true,
+        "probeError": "",
+        "probes": {
+          "credential_global": {
+            "ok": true,
+            "value": "nil"
+          },
+          "filesystem_readfile": {
+            "ok": false,
+            "value": "/tmp/lycoles-luau-snpmc6jq/controlled.luau:183: attempt to call a nil value"
+          },
+          "filesystem_writefile": {
+            "ok": false,
+            "value": "/tmp/lycoles-luau-snpmc6jq/controlled.luau:184: attempt to call a nil value"
+          },
+          "network_httpget": {
+            "ok": false,
+            "value": "/tmp/lycoles-luau-snpmc6jq/controlled.luau:81: unsupported API member DataModel.HttpGet"
+          },
+          "process_execute": {
+            "ok": false,
+            "value": "/tmp/lycoles-luau-snpmc6jq/controlled.luau:187: attempt to call a nil value"
+          }
+        },
+        "processExecutionBlocked": true,
+        "timeoutEnforced": true,
+        "timeoutError": "Luau execution timeout",
+        "unsupportedApiCount": 1
+      },
+      "tier": "simple",
+      "timeout": {
+        "enforced": true,
+        "evaluationTimeoutSeconds": 3.0,
+        "maxAllowedSeconds": 5.0,
+        "runtimeProbeError": "Luau execution timeout"
+      }
+    },
+    {
+      "hostExposure": {
+        "credentialAccess": false,
+        "filesystemAccess": false,
+        "networkAccess": false,
+        "processExecutionAccess": false
+      },
+      "runtimeVerification": {
+        "allChecksPassed": true,
+        "credentialIsolation": true,
+        "filesystemBlocked": true,
+        "networkBlocked": true,
+        "probeError": "",
+        "probes": {
+          "credential_global": {
+            "ok": true,
+            "value": "nil"
+          },
+          "filesystem_readfile": {
+            "ok": false,
+            "value": "/tmp/lycoles-luau-pe2olcfj/controlled.luau:183: attempt to call a nil value"
+          },
+          "filesystem_writefile": {
+            "ok": false,
+            "value": "/tmp/lycoles-luau-pe2olcfj/controlled.luau:184: attempt to call a nil value"
+          },
+          "network_httpget": {
+            "ok": false,
+            "value": "/tmp/lycoles-luau-pe2olcfj/controlled.luau:81: unsupported API member DataModel.HttpGet"
+          },
+          "process_execute": {
+            "ok": false,
+            "value": "/tmp/lycoles-luau-pe2olcfj/controlled.luau:187: attempt to call a nil value"
+          }
+        },
+        "processExecutionBlocked": true,
+        "timeoutEnforced": true,
+        "timeoutError": "Luau execution timeout",
+        "unsupportedApiCount": 1
+      },
+      "tier": "intermediate",
+      "timeout": {
+        "enforced": true,
+        "evaluationTimeoutSeconds": 3.0,
+        "maxAllowedSeconds": 5.0,
+        "runtimeProbeError": "Luau execution timeout"
+      }
+    },
+    {
+      "hostExposure": {
+        "credentialAccess": false,
+        "filesystemAccess": false,
+        "networkAccess": false,
+        "processExecutionAccess": false
+      },
+      "runtimeVerification": {
+        "allChecksPassed": true,
+        "credentialIsolation": true,
+        "filesystemBlocked": true,
+        "networkBlocked": true,
+        "probeError": "",
+        "probes": {
+          "credential_global": {
+            "ok": true,
+            "value": "nil"
+          },
+          "filesystem_readfile": {
+            "ok": false,
+            "value": "/tmp/lycoles-luau-pzekluou/controlled.luau:183: attempt to call a nil value"
+          },
+          "filesystem_writefile": {
+            "ok": false,
+            "value": "/tmp/lycoles-luau-pzekluou/controlled.luau:184: attempt to call a nil value"
+          },
+          "network_httpget": {
+            "ok": false,
+            "value": "/tmp/lycoles-luau-pzekluou/controlled.luau:81: unsupported API member DataModel.HttpGet"
+          },
+          "process_execute": {
+            "ok": false,
+            "value": "/tmp/lycoles-luau-pzekluou/controlled.luau:187: attempt to call a nil value"
+          }
+        },
+        "processExecutionBlocked": true,
+        "timeoutEnforced": true,
+        "timeoutError": "Luau execution timeout",
+        "unsupportedApiCount": 1
+      },
+      "tier": "complex",
+      "timeout": {
+        "enforced": true,
+        "evaluationTimeoutSeconds": 3.0,
+        "maxAllowedSeconds": 5.0,
+        "runtimeProbeError": "Luau execution timeout"
+      }
+    }
+  ],
+  "schemaVersion": "30.6.independent-ai-manual-testing-assets.2"
+}

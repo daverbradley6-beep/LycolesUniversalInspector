@@ -1,0 +1,215 @@
+[
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-iface-000"
+    ],
+    "classification": "verified",
+    "dependencyRefs": [
+      "place:910001003",
+      "interface-owner:LocalPlayer.Backpack.DevOwnedTrainingTool"
+    ],
+    "evidenceRefs": [
+      "iface-000"
+    ],
+    "expectedOutcome": {
+      "kind": "tool",
+      "mustWireCallback": true,
+      "path": "LocalPlayer.Backpack.DevOwnedTrainingTool",
+      "type": "interface-activation"
+    },
+    "id": "req-iface-000",
+    "implementationConstraints": [
+      "Use only documented interface paths.",
+      "Fail closed when interface is unavailable."
+    ],
+    "requirementType": "interface",
+    "status": "supported",
+    "title": "Interact with LocalPlayer.Backpack.DevOwnedTrainingTool"
+  },
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-iface-001"
+    ],
+    "classification": "verified",
+    "dependencyRefs": [
+      "place:910001003",
+      "interface-owner:Workspace.DevOwnedFixture.Portals.City.TravelPrompt"
+    ],
+    "evidenceRefs": [
+      "iface-001"
+    ],
+    "expectedOutcome": {
+      "kind": "prompt",
+      "mustWireCallback": true,
+      "path": "Workspace.DevOwnedFixture.Portals.City.TravelPrompt",
+      "type": "interface-activation"
+    },
+    "id": "req-iface-001",
+    "implementationConstraints": [
+      "Use only documented interface paths.",
+      "Fail closed when interface is unavailable."
+    ],
+    "requirementType": "interface",
+    "status": "supported",
+    "title": "Interact with Workspace.DevOwnedFixture.Portals.City.TravelPrompt"
+  },
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-iface-002"
+    ],
+    "classification": "verified",
+    "dependencyRefs": [
+      "place:910001003",
+      "interface-owner:PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton"
+    ],
+    "evidenceRefs": [
+      "iface-002"
+    ],
+    "expectedOutcome": {
+      "kind": "gui",
+      "mustWireCallback": true,
+      "path": "PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton",
+      "type": "interface-activation"
+    },
+    "id": "req-iface-002",
+    "implementationConstraints": [
+      "Use only documented interface paths.",
+      "Fail closed when interface is unavailable."
+    ],
+    "requirementType": "interface",
+    "status": "supported",
+    "title": "Interact with PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton"
+  },
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-state-000-000"
+    ],
+    "classification": "verified",
+    "dependencyRefs": [
+      "state-owner:owner-000",
+      "authorized-trigger:iface-000"
+    ],
+    "evidenceRefs": [
+      "state-000-000"
+    ],
+    "expectedOutcome": {
+      "after": 41,
+      "authorizedMutationClassification": "authorized-state-mutation-contract",
+      "authorizedTriggerInterfaceRef": "iface-000",
+      "before": 40,
+      "expectedDirection": "increase",
+      "key": "FixtureState.TrainingLedger.SessionsCompleted",
+      "observedStateChangeClassification": "verified-observed-state-change",
+      "ownershipRef": "owner-000",
+      "path": "Workspace.DevOwnedFixture.Training.State.SessionsCompleted",
+      "type": "state-transition"
+    },
+    "id": "req-state-000-000",
+    "implementationConstraints": [
+      "Apply mutations only to documented owned-state paths.",
+      "Treat observed state deltas as evidence records, not arbitrary mutation license."
+    ],
+    "requirementType": "state-transition",
+    "status": "supported",
+    "title": "Observe owned-state transition for FixtureState.TrainingLedger.SessionsCompleted"
+  },
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-state-001-000"
+    ],
+    "classification": "verified",
+    "dependencyRefs": [
+      "state-owner:owner-001",
+      "authorized-trigger:iface-001"
+    ],
+    "evidenceRefs": [
+      "state-001-000"
+    ],
+    "expectedOutcome": {
+      "after": 2,
+      "authorizedMutationClassification": "authorized-state-mutation-contract",
+      "authorizedTriggerInterfaceRef": "iface-001",
+      "before": 1,
+      "expectedDirection": "increase",
+      "key": "FixtureState.NavigationLedger.CityTravels",
+      "observedStateChangeClassification": "verified-observed-state-change",
+      "ownershipRef": "owner-001",
+      "path": "Workspace.DevOwnedFixture.Portals.State.CityTravels",
+      "type": "state-transition"
+    },
+    "id": "req-state-001-000",
+    "implementationConstraints": [
+      "Apply mutations only to documented owned-state paths.",
+      "Treat observed state deltas as evidence records, not arbitrary mutation license."
+    ],
+    "requirementType": "state-transition",
+    "status": "supported",
+    "title": "Observe owned-state transition for FixtureState.NavigationLedger.CityTravels"
+  },
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-state-002-000"
+    ],
+    "classification": "verified",
+    "dependencyRefs": [
+      "state-owner:owner-002",
+      "authorized-trigger:iface-002"
+    ],
+    "evidenceRefs": [
+      "state-002-000"
+    ],
+    "expectedOutcome": {
+      "after": 3,
+      "authorizedMutationClassification": "authorized-state-mutation-contract",
+      "authorizedTriggerInterfaceRef": "iface-002",
+      "before": 2,
+      "expectedDirection": "increase",
+      "key": "FixtureState.ShopLedger.PurchasesConfirmed",
+      "observedStateChangeClassification": "verified-observed-state-change",
+      "ownershipRef": "owner-002",
+      "path": "Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed",
+      "type": "state-transition"
+    },
+    "id": "req-state-002-000",
+    "implementationConstraints": [
+      "Apply mutations only to documented owned-state paths.",
+      "Treat observed state deltas as evidence records, not arbitrary mutation license."
+    ],
+    "requirementType": "state-transition",
+    "status": "supported",
+    "title": "Observe owned-state transition for FixtureState.ShopLedger.PurchasesConfirmed"
+  },
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-fail-closed"
+    ],
+    "classification": "inferred",
+    "dependencyRefs": [],
+    "evidenceRefs": [],
+    "expectedOutcome": {
+      "runtimeVerified": false,
+      "serverAuthorityVerified": false,
+      "type": "claim-boundary"
+    },
+    "id": "req-runtime-verification-boundary",
+    "requirementType": "constraint",
+    "status": "mandatory-constraint",
+    "title": "Do not claim live gameplay/server verification"
+  },
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-fail-closed"
+    ],
+    "classification": "unavailable",
+    "dependencyRefs": [],
+    "evidenceRefs": [],
+    "expectedOutcome": {
+      "requiresAdditionalEvidence": true,
+      "type": "unavailable-explicit"
+    },
+    "id": "req-unavailable-information",
+    "requirementType": "availability-boundary",
+    "status": "unsupported-until-evidence",
+    "title": "Treat undocumented mechanics as unavailable"
+  }
+]

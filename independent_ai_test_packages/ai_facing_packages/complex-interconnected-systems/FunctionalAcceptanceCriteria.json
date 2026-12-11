@@ -1,0 +1,103 @@
+[
+  {
+    "classification": "verified",
+    "criterion": "Interface LocalPlayer.Backpack.DevOwnedTrainingTool is present, callback wired, and event fires.",
+    "evidenceRefs": [
+      "iface-000"
+    ],
+    "id": "accept-iface-000",
+    "requirementRefs": [
+      "req-iface-000"
+    ],
+    "validationType": "interface-activation"
+  },
+  {
+    "classification": "verified",
+    "criterion": "Interface Workspace.DevOwnedFixture.Portals.City.TravelPrompt is present, callback wired, and event fires.",
+    "evidenceRefs": [
+      "iface-001"
+    ],
+    "id": "accept-iface-001",
+    "requirementRefs": [
+      "req-iface-001"
+    ],
+    "validationType": "interface-activation"
+  },
+  {
+    "classification": "verified",
+    "criterion": "Interface PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton is present, callback wired, and event fires.",
+    "evidenceRefs": [
+      "iface-002"
+    ],
+    "id": "accept-iface-002",
+    "requirementRefs": [
+      "req-iface-002"
+    ],
+    "validationType": "interface-activation"
+  },
+  {
+    "classification": "verified",
+    "criterion": "Owned state path Workspace.DevOwnedFixture.Training.State.SessionsCompleted transitions 40->41 after authorized trigger iface-000; fabricated writes are invalid.",
+    "evidenceRefs": [
+      "state-000-000"
+    ],
+    "id": "accept-state-000-000",
+    "observableOutcome": {
+      "authorizedTriggerInterfaceRef": "iface-000",
+      "expectedDirection": "increase",
+      "ownershipRef": "owner-000",
+      "statePath": "Workspace.DevOwnedFixture.Training.State.SessionsCompleted"
+    },
+    "requirementRefs": [
+      "req-state-000-000"
+    ],
+    "validationType": "state-transition"
+  },
+  {
+    "classification": "verified",
+    "criterion": "Owned state path Workspace.DevOwnedFixture.Portals.State.CityTravels transitions 1->2 after authorized trigger iface-001; fabricated writes are invalid.",
+    "evidenceRefs": [
+      "state-001-000"
+    ],
+    "id": "accept-state-001-000",
+    "observableOutcome": {
+      "authorizedTriggerInterfaceRef": "iface-001",
+      "expectedDirection": "increase",
+      "ownershipRef": "owner-001",
+      "statePath": "Workspace.DevOwnedFixture.Portals.State.CityTravels"
+    },
+    "requirementRefs": [
+      "req-state-001-000"
+    ],
+    "validationType": "state-transition"
+  },
+  {
+    "classification": "verified",
+    "criterion": "Owned state path Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed transitions 2->3 after authorized trigger iface-002; fabricated writes are invalid.",
+    "evidenceRefs": [
+      "state-002-000"
+    ],
+    "id": "accept-state-002-000",
+    "observableOutcome": {
+      "authorizedTriggerInterfaceRef": "iface-002",
+      "expectedDirection": "increase",
+      "ownershipRef": "owner-002",
+      "statePath": "Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed"
+    },
+    "requirementRefs": [
+      "req-state-002-000"
+    ],
+    "validationType": "state-transition"
+  },
+  {
+    "classification": "inferred",
+    "criterion": "Unsupported dependencies fail closed with explicit diagnostics and no fabricated success.",
+    "evidenceRefs": [],
+    "id": "accept-fail-closed",
+    "requirementRefs": [
+      "req-runtime-verification-boundary",
+      "req-unavailable-information"
+    ],
+    "validationType": "safety-boundary"
+  }
+]

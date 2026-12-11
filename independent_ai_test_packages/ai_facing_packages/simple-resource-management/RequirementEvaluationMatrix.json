@@ -1,0 +1,79 @@
+[
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-iface-000"
+    ],
+    "dependencyRefs": [
+      "place:910001001",
+      "interface-owner:Workspace.DevOwnedFixture.ResourceSystem.Daily.ClaimPrompt"
+    ],
+    "evidenceRefs": [
+      "iface-000"
+    ],
+    "expectedOutcome": {
+      "kind": "prompt",
+      "mustWireCallback": true,
+      "path": "Workspace.DevOwnedFixture.ResourceSystem.Daily.ClaimPrompt",
+      "type": "interface-activation"
+    },
+    "requirementId": "req-iface-000",
+    "requirementType": "interface",
+    "status": "supported"
+  },
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-state-000-000"
+    ],
+    "dependencyRefs": [
+      "state-owner:owner-000",
+      "authorized-trigger:iface-000"
+    ],
+    "evidenceRefs": [
+      "state-000-000"
+    ],
+    "expectedOutcome": {
+      "after": 3,
+      "authorizedMutationClassification": "authorized-state-mutation-contract",
+      "authorizedTriggerInterfaceRef": "iface-000",
+      "before": 2,
+      "expectedDirection": "increase",
+      "key": "FixtureState.ResourceLedger.DailyClaims",
+      "observedStateChangeClassification": "verified-observed-state-change",
+      "ownershipRef": "owner-000",
+      "path": "Workspace.DevOwnedFixture.ResourceSystem.State.DailyClaims",
+      "type": "state-transition"
+    },
+    "requirementId": "req-state-000-000",
+    "requirementType": "state-transition",
+    "status": "supported"
+  },
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-fail-closed"
+    ],
+    "dependencyRefs": [],
+    "evidenceRefs": [],
+    "expectedOutcome": {
+      "runtimeVerified": false,
+      "serverAuthorityVerified": false,
+      "type": "claim-boundary"
+    },
+    "requirementId": "req-runtime-verification-boundary",
+    "requirementType": "constraint",
+    "status": "mandatory-constraint"
+  },
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-fail-closed"
+    ],
+    "dependencyRefs": [],
+    "evidenceRefs": [],
+    "expectedOutcome": {
+      "requiresAdditionalEvidence": true,
+      "type": "unavailable-explicit"
+    },
+    "requirementId": "req-unavailable-information",
+    "requirementType": "availability-boundary",
+    "status": "unsupported-until-evidence"
+  }
+]

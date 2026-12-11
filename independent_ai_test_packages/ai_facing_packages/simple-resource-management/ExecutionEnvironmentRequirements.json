@@ -1,0 +1,98 @@
+{
+  "authoritativeStateBoundary": {
+    "localObservationOnly": true,
+    "note": "Measured outcomes represent local controlled observations and do not prove authoritative server mutation.",
+    "serverAuthorityVerified": false
+  },
+  "classification": "verified",
+  "evaluationCompatibilityScope": {
+    "harnessCompatibility": {
+      "executionMode": "isolated synthetic fixture simulation",
+      "measured": true,
+      "runtime": "controlled-luau-harness"
+    },
+    "robloxStudioCompatibility": {
+      "manualValidationRequired": true,
+      "measured": false,
+      "reason": "Live Roblox Studio process behavior, replication, and server authority are out-of-scope for simulated harness execution."
+    }
+  },
+  "fixtureProvenance": {
+    "fixtureId": "fixture-simple-resource-management",
+    "publicGameInspectionDerived": false,
+    "sourceType": "developer-owned-roblox-studio-fixture"
+  },
+  "harnessCapabilities": {
+    "diagnosticGlobalsSupported": [
+      "print",
+      "warn"
+    ],
+    "gameGetServiceSupported": [
+      "Players",
+      "ReplicatedStorage",
+      "Workspace"
+    ],
+    "instanceMethodsSupported": [
+      "Destroy",
+      "FindFirstChild",
+      "GetChildren",
+      "GetPropertyChangedSignal",
+      "GetService",
+      "WaitForChild"
+    ],
+    "readablePropertiesSupported": [
+      "AbsoluteContentSize",
+      "Activated",
+      "CanvasSize",
+      "ClassName",
+      "Enabled",
+      "LocalPlayer",
+      "MouseButton1Click",
+      "Name",
+      "Padding",
+      "Parent",
+      "PlaceId",
+      "PlaceholderText",
+      "Position",
+      "ResetOnSpawn",
+      "Size",
+      "Text",
+      "Triggered",
+      "Value",
+      "Visible"
+    ],
+    "signalMethodsSupported": [
+      "Connect",
+      "Disconnect",
+      "Fire"
+    ],
+    "writablePropertiesSupported": [
+      "CanvasSize",
+      "Name",
+      "Padding",
+      "Parent",
+      "PlaceholderText",
+      "Position",
+      "ResetOnSpawn",
+      "Size",
+      "Text",
+      "Value",
+      "Visible"
+    ]
+  },
+  "harnessRestrictions": [
+    "Global _G table writes are read-only in this harness runtime and may error.",
+    "Unsupported API members and network/file/process operations are blocked by design.",
+    "game:GetService support is bounded in harness and differs from full Studio runtime semantics.",
+    "Any operation not listed in harnessCapabilities is unsupported and blocked by policy."
+  ],
+  "harnessUnsupportedPolicy": {
+    "behavior": "unsupported_operation_is_recorded_and_raises_runtime_error",
+    "default": "unsupported",
+    "knownUnsupportedOperations": [
+      "Instance.IsA"
+    ],
+    "scope": "any property or method not listed as supported in this inventory"
+  },
+  "schemaVersion": "30.6.independent-ai-manual-testing-assets.2"
+}

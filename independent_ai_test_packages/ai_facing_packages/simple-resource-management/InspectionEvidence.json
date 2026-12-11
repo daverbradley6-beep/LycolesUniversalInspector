@@ -1,0 +1,36 @@
+{
+  "classification": "verified",
+  "features": [
+    "claim-daily-resource"
+  ],
+  "fixtureProvenance": {
+    "fixtureId": "fixture-simple-resource-management",
+    "publicGameInspectionDerived": false,
+    "sourceType": "developer-owned-roblox-studio-fixture"
+  },
+  "observedInteractionHistory": [
+    {
+      "controlType": "ProximityPrompt.Triggered",
+      "path": "Workspace.DevOwnedFixture.ResourceSystem.Daily.ClaimPrompt",
+      "stateChanges": [
+        {
+          "after": 3,
+          "before": 2,
+          "key": "FixtureState.ResourceLedger.DailyClaims",
+          "ownerPath": "Workspace.DevOwnedFixture.ResourceSystem.State",
+          "path": "Workspace.DevOwnedFixture.ResourceSystem.State.DailyClaims"
+        }
+      ],
+      "workflow": {
+        "action": "claim-daily-resource"
+      }
+    }
+  ],
+  "observedVsAuthorizedBoundary": {
+    "authorizedMutations": "authorized-state-mutation-contract",
+    "observedStateChanges": "verified-observed-state-change"
+  },
+  "placeId": 910001001,
+  "scanId": "DEVFIX-SIMPLE-001",
+  "schemaVersion": "30.6.independent-ai-manual-testing-assets.2"
+}

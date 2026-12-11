@@ -1,0 +1,70 @@
+{
+  "classification": "verified",
+  "features": [
+    "perform-training-activation",
+    "travel-city-portal",
+    "confirm-shop-purchase"
+  ],
+  "fixtureProvenance": {
+    "fixtureId": "fixture-complex-interconnected",
+    "publicGameInspectionDerived": false,
+    "sourceType": "developer-owned-roblox-studio-fixture"
+  },
+  "observedInteractionHistory": [
+    {
+      "controlType": "Tool.Activated",
+      "path": "LocalPlayer.Backpack.DevOwnedTrainingTool",
+      "stateChanges": [
+        {
+          "after": 41,
+          "before": 40,
+          "key": "FixtureState.TrainingLedger.SessionsCompleted",
+          "ownerPath": "Workspace.DevOwnedFixture.Training.State",
+          "path": "Workspace.DevOwnedFixture.Training.State.SessionsCompleted"
+        }
+      ],
+      "workflow": {
+        "action": "perform-training-activation"
+      }
+    },
+    {
+      "controlType": "ProximityPrompt.Triggered",
+      "path": "Workspace.DevOwnedFixture.Portals.City.TravelPrompt",
+      "stateChanges": [
+        {
+          "after": 2,
+          "before": 1,
+          "key": "FixtureState.NavigationLedger.CityTravels",
+          "ownerPath": "Workspace.DevOwnedFixture.Portals.State",
+          "path": "Workspace.DevOwnedFixture.Portals.State.CityTravels"
+        }
+      ],
+      "workflow": {
+        "action": "travel-city-portal"
+      }
+    },
+    {
+      "controlType": "GuiButton.Activated",
+      "path": "PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton",
+      "stateChanges": [
+        {
+          "after": 3,
+          "before": 2,
+          "key": "FixtureState.ShopLedger.PurchasesConfirmed",
+          "ownerPath": "Workspace.DevOwnedFixture.Shop.State",
+          "path": "Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed"
+        }
+      ],
+      "workflow": {
+        "action": "confirm-shop-purchase"
+      }
+    }
+  ],
+  "observedVsAuthorizedBoundary": {
+    "authorizedMutations": "authorized-state-mutation-contract",
+    "observedStateChanges": "verified-observed-state-change"
+  },
+  "placeId": 910001003,
+  "scanId": "DEVFIX-COMPLEX-001",
+  "schemaVersion": "30.6.independent-ai-manual-testing-assets.2"
+}

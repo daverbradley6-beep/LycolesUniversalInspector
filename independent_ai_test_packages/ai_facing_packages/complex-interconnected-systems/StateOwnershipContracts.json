@@ -1,0 +1,65 @@
+[
+  {
+    "authorizedMutation": {
+      "classification": "authorized-state-mutation-contract",
+      "expectedDirection": "increase",
+      "mutationKind": "increment-by-1",
+      "triggerInterfaceRef": "iface-000"
+    },
+    "classification": "verified",
+    "id": "owner-000",
+    "observedStateChange": {
+      "after": 41,
+      "before": 40,
+      "classification": "verified-observed-state-change"
+    },
+    "ownerDescription": "Developer-owned training fixture state container.",
+    "ownerPath": "Workspace.DevOwnedFixture.Training.State",
+    "sourceType": "developer-owned-roblox-studio-fixture",
+    "stateKey": "FixtureState.TrainingLedger.SessionsCompleted",
+    "statePath": "Workspace.DevOwnedFixture.Training.State.SessionsCompleted",
+    "stateTransitionRef": "state-000-000"
+  },
+  {
+    "authorizedMutation": {
+      "classification": "authorized-state-mutation-contract",
+      "expectedDirection": "increase",
+      "mutationKind": "increment-by-1",
+      "triggerInterfaceRef": "iface-001"
+    },
+    "classification": "verified",
+    "id": "owner-001",
+    "observedStateChange": {
+      "after": 2,
+      "before": 1,
+      "classification": "verified-observed-state-change"
+    },
+    "ownerDescription": "Developer-owned portals fixture state container.",
+    "ownerPath": "Workspace.DevOwnedFixture.Portals.State",
+    "sourceType": "developer-owned-roblox-studio-fixture",
+    "stateKey": "FixtureState.NavigationLedger.CityTravels",
+    "statePath": "Workspace.DevOwnedFixture.Portals.State.CityTravels",
+    "stateTransitionRef": "state-001-000"
+  },
+  {
+    "authorizedMutation": {
+      "classification": "authorized-state-mutation-contract",
+      "expectedDirection": "increase",
+      "mutationKind": "increment-by-1",
+      "triggerInterfaceRef": "iface-002"
+    },
+    "classification": "verified",
+    "id": "owner-002",
+    "observedStateChange": {
+      "after": 3,
+      "before": 2,
+      "classification": "verified-observed-state-change"
+    },
+    "ownerDescription": "Developer-owned shop fixture state container.",
+    "ownerPath": "Workspace.DevOwnedFixture.Shop.State",
+    "sourceType": "developer-owned-roblox-studio-fixture",
+    "stateKey": "FixtureState.ShopLedger.PurchasesConfirmed",
+    "statePath": "Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed",
+    "stateTransitionRef": "state-002-000"
+  }
+]

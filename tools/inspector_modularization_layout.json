@@ -1,0 +1,60 @@
+{
+  "schemaVersion": "30.6.inspector-modularization-layout.1",
+  "source": "LycolesUniversalInspector.lua",
+  "modules": [
+    {
+      "name": "shared_utilities",
+      "category": "shared-utilities",
+      "start": {"type": "start_of_file"},
+      "end": {"type": "anchor", "value": "-- RUNTIME_DIAGNOSTICS_BEGIN"}
+    },
+    {
+      "name": "diagnostics",
+      "category": "diagnostics",
+      "start": {"type": "anchor", "value": "-- RUNTIME_DIAGNOSTICS_BEGIN"},
+      "end": {"type": "anchor", "value": "local EVIDENCE_HELPERS = {}"}
+    },
+    {
+      "name": "evidence_processing",
+      "category": "evidence-processing",
+      "start": {"type": "anchor", "value": "local EVIDENCE_HELPERS = {}"},
+      "end": {"type": "anchor", "value": "local function create(className, properties, parent)"}
+    },
+    {
+      "name": "gui_rendering_and_lifecycle",
+      "category": "gui-rendering-lifecycle",
+      "start": {"type": "anchor", "value": "local function create(className, properties, parent)"},
+      "end": {"type": "anchor", "value": "local function uploadPart(requestFn, receiver, body, scanId, partIndex, partCount)"}
+    },
+    {
+      "name": "report_transport_and_staging",
+      "category": "report-export",
+      "start": {"type": "anchor", "value": "local function uploadPart(requestFn, receiver, body, scanId, partIndex, partCount)"},
+      "end": {"type": "anchor", "value": "function watchPath(obj, root, label)"}
+    },
+    {
+      "name": "static_inspection",
+      "category": "static-inspection",
+      "start": {"type": "anchor", "value": "function watchPath(obj, root, label)"},
+      "end": {"type": "anchor", "value": "function clampNumber(value,minValue,maxValue)"}
+    },
+    {
+      "name": "runtime_observation",
+      "category": "runtime-observation",
+      "start": {"type": "anchor", "value": "function clampNumber(value,minValue,maxValue)"},
+      "end": {"type": "anchor", "value": "function aiReportSortedKeys(map)"}
+    },
+    {
+      "name": "report_construction",
+      "category": "report-construction",
+      "start": {"type": "anchor", "value": "function aiReportSortedKeys(map)"},
+      "end": {"type": "anchor", "value": "function aiReportValidatePackage(package)"}
+    },
+    {
+      "name": "report_export",
+      "category": "report-export",
+      "start": {"type": "anchor", "value": "function aiReportValidatePackage(package)"},
+      "end": {"type": "end_of_file"}
+    }
+  ]
+}

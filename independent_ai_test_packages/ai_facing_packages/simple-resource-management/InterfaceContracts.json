@@ -1,0 +1,11 @@
+[
+  {
+    "classification": "verified",
+    "controlType": "ProximityPrompt.Triggered",
+    "evidenceSource": "developer-owned-roblox-studio-fixture",
+    "id": "iface-000",
+    "kind": "prompt",
+    "notes": "claim-daily-resource",
+    "path": "Workspace.DevOwnedFixture.ResourceSystem.Daily.ClaimPrompt"
+  }
+]

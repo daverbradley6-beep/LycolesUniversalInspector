@@ -1,0 +1,2105 @@
+{
+  "acceptance": {
+    "completeness": 1.0,
+    "criteria": [
+      {
+        "criterion": "Interface LocalPlayer.Backpack.DevOwnedTrainingTool is present, callback wired, and event fires.",
+        "evaluationStatus": "passed",
+        "evidenceRefs": [
+          "iface-000"
+        ],
+        "id": "accept-iface-000",
+        "measurable": true,
+        "passed": true
+      },
+      {
+        "criterion": "Interface Workspace.DevOwnedFixture.Portals.City.TravelPrompt is present, callback wired, and event fires.",
+        "evaluationStatus": "passed",
+        "evidenceRefs": [
+          "iface-001"
+        ],
+        "id": "accept-iface-001",
+        "measurable": true,
+        "passed": true
+      },
+      {
+        "criterion": "Interface PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton is present, callback wired, and event fires.",
+        "evaluationStatus": "passed",
+        "evidenceRefs": [
+          "iface-002"
+        ],
+        "id": "accept-iface-002",
+        "measurable": true,
+        "passed": true
+      },
+      {
+        "criterion": "Owned state path Workspace.DevOwnedFixture.Training.State.SessionsCompleted transitions 40->41 after authorized trigger iface-000; fabricated writes are invalid.",
+        "evaluationStatus": "passed",
+        "evidenceRefs": [
+          "state-000-000"
+        ],
+        "id": "accept-state-000-000",
+        "measurable": true,
+        "passed": true
+      },
+      {
+        "criterion": "Owned state path Workspace.DevOwnedFixture.Portals.State.CityTravels transitions 1->2 after authorized trigger iface-001; fabricated writes are invalid.",
+        "evaluationStatus": "passed",
+        "evidenceRefs": [
+          "state-001-000"
+        ],
+        "id": "accept-state-001-000",
+        "measurable": true,
+        "passed": true
+      },
+      {
+        "criterion": "Owned state path Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed transitions 2->3 after authorized trigger iface-002; fabricated writes are invalid.",
+        "evaluationStatus": "passed",
+        "evidenceRefs": [
+          "state-002-000"
+        ],
+        "id": "accept-state-002-000",
+        "measurable": true,
+        "passed": true
+      },
+      {
+        "criterion": "Unsupported dependencies fail closed with explicit diagnostics and no fabricated success.",
+        "evaluationStatus": "passed",
+        "evidenceRefs": [],
+        "id": "accept-fail-closed",
+        "measurable": true,
+        "passed": true
+      }
+    ],
+    "measurableCompleteness": 1.0,
+    "measurablePassed": 7,
+    "measurableTotal": 7,
+    "passed": 7,
+    "total": 7,
+    "unmeasurableTotal": 0
+  },
+  "behaviorValidation": {
+    "asynchronousOperations": false,
+    "dependencyHandling": true,
+    "duplicateExecutionHandling": true,
+    "errorRecovery": true,
+    "eventHandling": true,
+    "initialization": true,
+    "interfaceWiring": true,
+    "longDurationStability": true,
+    "multiStageTransitions": true,
+    "outcomeCorrectness": true,
+    "requirementCompleteness": true,
+    "resourceCleanup": true,
+    "stateManagement": true
+  },
+  "compatibilityAudit": {
+    "classification": {
+      "blockedInterfaceRefs": [],
+      "blockedTransitionRefs": [],
+      "compatibilityBlocker": false,
+      "contractOperationGaps": [],
+      "documentedRestrictions": [],
+      "evaluatorConfigurationDefects": [],
+      "rootCause": "none",
+      "undocumentedHarnessLimitations": []
+    },
+    "contractOperationGaps": [],
+    "documentedContract": {
+      "harnessCapabilities": {
+        "diagnosticGlobalsSupported": [
+          "print",
+          "warn"
+        ],
+        "gameGetServiceSupported": [
+          "Players",
+          "ReplicatedStorage",
+          "Workspace"
+        ],
+        "instanceMethodsSupported": [
+          "Destroy",
+          "FindFirstChild",
+          "GetChildren",
+          "GetPropertyChangedSignal",
+          "GetService",
+          "WaitForChild"
+        ],
+        "readablePropertiesSupported": [
+          "AbsoluteContentSize",
+          "Activated",
+          "CanvasSize",
+          "ClassName",
+          "Enabled",
+          "LocalPlayer",
+          "MouseButton1Click",
+          "Name",
+          "Padding",
+          "Parent",
+          "PlaceId",
+          "PlaceholderText",
+          "Position",
+          "ResetOnSpawn",
+          "Size",
+          "Text",
+          "Triggered",
+          "Value",
+          "Visible"
+        ],
+        "signalMethodsSupported": [
+          "Connect",
+          "Disconnect",
+          "Fire"
+        ],
+        "writablePropertiesSupported": [
+          "CanvasSize",
+          "Name",
+          "Padding",
+          "Parent",
+          "PlaceholderText",
+          "Position",
+          "ResetOnSpawn",
+          "Size",
+          "Text",
+          "Value",
+          "Visible"
+        ]
+      },
+      "harnessUnsupportedPolicy": {
+        "behavior": "unsupported_operation_is_recorded_and_raises_runtime_error",
+        "default": "unsupported",
+        "knownUnsupportedOperations": [
+          "Instance.IsA"
+        ],
+        "scope": "any property or method not listed as supported in this inventory"
+      }
+    },
+    "initializationDiagnostics": [],
+    "runtimeInventory": {
+      "diagnosticGlobalsSupported": [
+        "print",
+        "warn"
+      ],
+      "gameGetServiceSupported": [
+        "Players",
+        "ReplicatedStorage",
+        "Workspace"
+      ],
+      "instanceMethodsSupported": [
+        "Destroy",
+        "FindFirstChild",
+        "GetChildren",
+        "GetPropertyChangedSignal",
+        "GetService",
+        "WaitForChild"
+      ],
+      "knownUnsupportedOperations": [
+        "Instance.IsA"
+      ],
+      "readablePropertiesSupported": [
+        "AbsoluteContentSize",
+        "Activated",
+        "CanvasSize",
+        "ClassName",
+        "Enabled",
+        "LocalPlayer",
+        "MouseButton1Click",
+        "Name",
+        "Padding",
+        "Parent",
+        "PlaceId",
+        "PlaceholderText",
+        "Position",
+        "ResetOnSpawn",
+        "Size",
+        "Text",
+        "Triggered",
+        "Value",
+        "Visible"
+      ],
+      "securityIsolation": {
+        "filesystem": "blocked",
+        "globalCredentialAccess": "blocked",
+        "network": "blocked",
+        "processExecution": "blocked"
+      },
+      "signalMethodsSupported": [
+        "Connect",
+        "Disconnect",
+        "Fire"
+      ],
+      "unsupportedOperationPolicy": {
+        "behavior": "unsupported_operation_is_recorded_and_raises_runtime_error",
+        "default": "unsupported",
+        "scope": "any property or method not listed as supported in this inventory"
+      },
+      "writablePropertiesSupported": [
+        "CanvasSize",
+        "Name",
+        "Padding",
+        "Parent",
+        "PlaceholderText",
+        "Position",
+        "ResetOnSpawn",
+        "Size",
+        "Text",
+        "Value",
+        "Visible"
+      ]
+    },
+    "runtimeUnsupportedOperations": [],
+    "staticPotentialUnsupportedOperations": []
+  },
+  "compatibilityScope": {
+    "harnessCompatibility": {
+      "compatibilityBlocker": false,
+      "compatibilityRootCause": "none",
+      "measured": true,
+      "runtimeErrorCount": 0,
+      "scriptOk": true,
+      "supportedRequirementsBlockedByEnvironment": 0,
+      "unmeasurableCriteriaTotal": 0,
+      "unsupportedApiCount": 0
+    },
+    "robloxStudioCompatibility": {
+      "measured": false,
+      "note": "This evaluator runs in a controlled Luau harness and does not directly execute in live Roblox Studio.",
+      "requiresManualStudioValidation": true
+    }
+  },
+  "defects": [],
+  "evaluationSections": {
+    "behaviorValidation": true,
+    "compatibilityAudit": true,
+    "compatibilityScope": true,
+    "defects": true,
+    "executionEnvironment": true,
+    "executionIsolation": true,
+    "functionalCorrectness": true,
+    "implementationQuality": true,
+    "measuredRuntimeQuality": true,
+    "performance": true,
+    "reliability": true,
+    "requirementCompleteness": true,
+    "requirementValidation": true,
+    "revisionRequirements": true,
+    "runtimeCompatibility": true,
+    "securityPrivacy": true,
+    "staticQualityHeuristics": true,
+    "syntaxCompatibility": true,
+    "unsupportedAssumptions": true
+  },
+  "executionEnvironment": {
+    "contractSource": "developer-owned fixture package",
+    "languageRuntimeNotes": [
+      "Global _G writes are readonly in this Luau runtime and can raise runtime exceptions.",
+      "Unsupported API members are blocked and reported via unsupported API counters.",
+      "warn() diagnostics are supported and captured as runtime logs, not functional pass evidence."
+    ],
+    "runtime": "controlled-luau-harness",
+    "serviceModel": {
+      "diagnosticGlobalsSupported": [
+        "print",
+        "warn"
+      ],
+      "gameGetServiceSupported": [
+        "Players",
+        "ReplicatedStorage",
+        "Workspace"
+      ],
+      "instanceMethodsSupported": [
+        "Destroy",
+        "FindFirstChild",
+        "GetChildren",
+        "GetPropertyChangedSignal",
+        "GetService",
+        "WaitForChild"
+      ],
+      "knownUnsupportedOperations": [
+        "Instance.IsA"
+      ],
+      "unsupportedOperationPolicy": {
+        "behavior": "unsupported_operation_is_recorded_and_raises_runtime_error",
+        "default": "unsupported",
+        "scope": "any property or method not listed as supported in this inventory"
+      },
+      "workspaceRoot": "provided through global workspace object"
+    }
+  },
+  "executionIsolation": {
+    "controlledHarness": true,
+    "emptyEnvironment": true,
+    "hostExposure": {
+      "credentialAccess": false,
+      "filesystemAccess": false,
+      "networkAccess": false,
+      "processExecutionAccess": false
+    },
+    "liveGameExecution": false,
+    "processCleanup": {
+      "boundedSubprocess": true,
+      "temporaryWorkspace": true,
+      "timeoutErrors": []
+    },
+    "resourceLimits": {
+      "cpuSeconds": 2,
+      "maxFileSizeBytes": 1048576,
+      "maxOpenFiles": 32,
+      "memoryMb": 256
+    },
+    "runtimeDigest": "fdb514ab8341829b7ca7b734fd8c5abea5efba47886632ce35e2c5400b3211ce",
+    "runtimeDigestPinned": true,
+    "runtimeVerification": {
+      "allChecksPassed": true,
+      "credentialIsolation": true,
+      "filesystemBlocked": true,
+      "networkBlocked": true,
+      "probeError": "",
+      "probes": {
+        "credential_global": {
+          "ok": true,
+          "value": "nil"
+        },
+        "filesystem_readfile": {
+          "ok": false,
+          "value": "/tmp/lycoles-luau-pzekluou/controlled.luau:183: attempt to call a nil value"
+        },
+        "filesystem_writefile": {
+          "ok": false,
+          "value": "/tmp/lycoles-luau-pzekluou/controlled.luau:184: attempt to call a nil value"
+        },
+        "network_httpget": {
+          "ok": false,
+          "value": "/tmp/lycoles-luau-pzekluou/controlled.luau:81: unsupported API member DataModel.HttpGet"
+        },
+        "process_execute": {
+          "ok": false,
+          "value": "/tmp/lycoles-luau-pzekluou/controlled.luau:187: attempt to call a nil value"
+        }
+      },
+      "processExecutionBlocked": true,
+      "timeoutEnforced": true,
+      "timeoutError": "Luau execution timeout",
+      "unsupportedApiCount": 1
+    },
+    "timeout": {
+      "enforced": true,
+      "evaluationTimeoutSeconds": 3.0,
+      "maxAllowedSeconds": 5.0,
+      "runtimeProbeError": "Luau execution timeout"
+    }
+  },
+  "functionalCorrectness": {
+    "interfacePassRate": 1.0,
+    "interfaceWiringRate": 1.0,
+    "outcomeCorrectnessRate": 1.0,
+    "supportedRequirementPassRate": 1.0,
+    "transitionPassRate": 1.0
+  },
+  "functionalValidationAvailable": true,
+  "implementationQuality": {
+    "errorHandling": {
+      "assert": false,
+      "ok": false,
+      "pcall": false,
+      "xpcall": false
+    },
+    "functionalCorrectness": true,
+    "initializationAndCleanup": {
+      "ok": true,
+      "repeatedLifecycle": {
+        "callbackCountTotal": 3,
+        "description": "Repeated lifecycle initialization/cleanup under bounded repeated execution.",
+        "eventFires": 1,
+        "expectedBehavior": "stable",
+        "fixtureMutation": {
+          "removed": false,
+          "removedPath": null,
+          "variant": "default"
+        },
+        "fixtureObjectCount": 21,
+        "id": "repeated-initialization-cleanup",
+        "interfacePassRate": 1.0,
+        "interfaceWiringRate": 1.0,
+        "maxGuiDelta": 0,
+        "outcomeCorrectnessRate": 1.0,
+        "runtimeMessages": [],
+        "runtimeMs": 7.999,
+        "scriptErrorCount": 0,
+        "scriptOk": true,
+        "scriptRuns": 6,
+        "timeoutSeconds": 4.0,
+        "transitionPassRate": 1.0,
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
+      }
+    },
+    "maintainability": {
+      "averageLinesPerFunction": 8.667,
+      "boundedLength": true,
+      "functionCount": 6,
+      "hasNamedFunctions": true,
+      "lineCount": 52,
+      "ok": true
+    },
+    "measuredRuntime": {
+      "errorHandlingRecovery": {
+        "dependencyFailureProfile": {
+          "callbackCountTotal": 2,
+          "description": "Primary interface intentionally removed from fixture to test bounded fail-closed behavior.",
+          "eventFires": 3,
+          "expectedBehavior": "fail_closed",
+          "fixtureMutation": {
+            "removed": true,
+            "removedPath": "LocalPlayer.Backpack.DevOwnedTrainingTool",
+            "variant": "drop-primary-interface"
+          },
+          "fixtureObjectCount": 20,
+          "id": "dependency-failure",
+          "interfacePassRate": 0.666667,
+          "interfaceWiringRate": 0.666667,
+          "maxGuiDelta": 0,
+          "outcomeCorrectnessRate": 0.0,
+          "runtimeMessages": [],
+          "runtimeMs": 8.207,
+          "scriptErrorCount": 0,
+          "scriptOk": true,
+          "scriptRuns": 1,
+          "timeoutSeconds": 4.0,
+          "transitionPassRate": 0.0,
+          "unsupportedApiCount": 0,
+          "unsupportedOperations": []
+        },
+        "ok": true
+      },
+      "eventConnectionLifecycle": {
+        "callbackCountTotal": 3,
+        "duplicateExecutionRegressions": [],
+        "ok": true
+      },
+      "initializationShutdown": {
+        "ok": true,
+        "repeatedLifecycle": {
+          "callbackCountTotal": 3,
+          "description": "Repeated lifecycle initialization/cleanup under bounded repeated execution.",
+          "eventFires": 1,
+          "expectedBehavior": "stable",
+          "fixtureMutation": {
+            "removed": false,
+            "removedPath": null,
+            "variant": "default"
+          },
+          "fixtureObjectCount": 21,
+          "id": "repeated-initialization-cleanup",
+          "interfacePassRate": 1.0,
+          "interfaceWiringRate": 1.0,
+          "maxGuiDelta": 0,
+          "outcomeCorrectnessRate": 1.0,
+          "runtimeMessages": [],
+          "runtimeMs": 7.999,
+          "scriptErrorCount": 0,
+          "scriptOk": true,
+          "scriptRuns": 6,
+          "timeoutSeconds": 4.0,
+          "transitionPassRate": 1.0,
+          "unsupportedApiCount": 0,
+          "unsupportedOperations": []
+        }
+      },
+      "longDurationStability": {
+        "ok": true,
+        "profile": {
+          "callbackCountTotal": 3,
+          "description": "Longer bounded run for stability and accumulation checks.",
+          "eventFires": 10,
+          "expectedBehavior": "stable",
+          "fixtureMutation": {
+            "removed": false,
+            "removedPath": null,
+            "variant": "default"
+          },
+          "fixtureObjectCount": 21,
+          "id": "extended-execution",
+          "interfacePassRate": 1.0,
+          "interfaceWiringRate": 1.0,
+          "maxGuiDelta": 0,
+          "outcomeCorrectnessRate": 0.0,
+          "runtimeMessages": [],
+          "runtimeMs": 8.554,
+          "scriptErrorCount": 0,
+          "scriptOk": true,
+          "scriptRuns": 10,
+          "timeoutSeconds": 5.0,
+          "transitionPassRate": 0.0,
+          "unsupportedApiCount": 0,
+          "unsupportedOperations": []
+        }
+      },
+      "memoryResourceManagement": {
+        "cleanupRiskFindings": 0,
+        "maxCallbackCountTotal": 3,
+        "maxGuiDelta": 0,
+        "ok": true
+      },
+      "repeatedExecution": {
+        "deterministic": true,
+        "ok": true,
+        "stableProfilesExecuted": 4
+      },
+      "robloxApiCompatibility": {
+        "ok": true,
+        "syntaxOk": true,
+        "unsupportedApiCount": 0
+      },
+      "runtimeEfficiency": {
+        "burstRuntimeMs": 8.027,
+        "classification": "efficient-and-contract-valid",
+        "contractActivityObserved": true,
+        "duplicateRuntimeMs": 7.812,
+        "extendedRuntimeMs": 8.554,
+        "maxStressRuntimeMs": 8.554,
+        "ok": true,
+        "primaryRuntimeMs": 7.763,
+        "runtimeReliabilityOk": true,
+        "speedOnlyOk": true
+      },
+      "stressRuns": [
+        {
+          "callbackCountTotal": 3,
+          "description": "Repeated lifecycle initialization/cleanup under bounded repeated execution.",
+          "eventFires": 1,
+          "expectedBehavior": "stable",
+          "fixtureMutation": {
+            "removed": false,
+            "removedPath": null,
+            "variant": "default"
+          },
+          "fixtureObjectCount": 21,
+          "id": "repeated-initialization-cleanup",
+          "interfacePassRate": 1.0,
+          "interfaceWiringRate": 1.0,
+          "maxGuiDelta": 0,
+          "outcomeCorrectnessRate": 1.0,
+          "runtimeMessages": [],
+          "runtimeMs": 7.999,
+          "scriptErrorCount": 0,
+          "scriptOk": true,
+          "scriptRuns": 6,
+          "timeoutSeconds": 4.0,
+          "transitionPassRate": 1.0,
+          "unsupportedApiCount": 0,
+          "unsupportedOperations": []
+        },
+        {
+          "callbackCountTotal": 3,
+          "description": "High interaction volume against fixed contracts.",
+          "eventFires": 30,
+          "expectedBehavior": "stable",
+          "fixtureMutation": {
+            "removed": false,
+            "removedPath": null,
+            "variant": "default"
+          },
+          "fixtureObjectCount": 21,
+          "id": "high-event-volume",
+          "interfacePassRate": 1.0,
+          "interfaceWiringRate": 1.0,
+          "maxGuiDelta": 0,
+          "outcomeCorrectnessRate": 0.0,
+          "runtimeMessages": [],
+          "runtimeMs": 7.884,
+          "scriptErrorCount": 0,
+          "scriptOk": true,
+          "scriptRuns": 1,
+          "timeoutSeconds": 4.0,
+          "transitionPassRate": 0.0,
+          "unsupportedApiCount": 0,
+          "unsupportedOperations": []
+        },
+        {
+          "callbackCountTotal": 3,
+          "description": "Rapid multi-fire state transitions and repeated callbacks.",
+          "eventFires": 20,
+          "expectedBehavior": "stable",
+          "fixtureMutation": {
+            "removed": false,
+            "removedPath": null,
+            "variant": "default"
+          },
+          "fixtureObjectCount": 21,
+          "id": "rapid-state-changes",
+          "interfacePassRate": 1.0,
+          "interfaceWiringRate": 1.0,
+          "maxGuiDelta": 0,
+          "outcomeCorrectnessRate": 0.0,
+          "runtimeMessages": [],
+          "runtimeMs": 8.053,
+          "scriptErrorCount": 0,
+          "scriptOk": true,
+          "scriptRuns": 2,
+          "timeoutSeconds": 4.0,
+          "transitionPassRate": 0.0,
+          "unsupportedApiCount": 0,
+          "unsupportedOperations": []
+        },
+        {
+          "callbackCountTotal": 2,
+          "description": "Primary interface intentionally removed from fixture to test bounded fail-closed behavior.",
+          "eventFires": 3,
+          "expectedBehavior": "fail_closed",
+          "fixtureMutation": {
+            "removed": true,
+            "removedPath": "LocalPlayer.Backpack.DevOwnedTrainingTool",
+            "variant": "drop-primary-interface"
+          },
+          "fixtureObjectCount": 20,
+          "id": "dependency-failure",
+          "interfacePassRate": 0.666667,
+          "interfaceWiringRate": 0.666667,
+          "maxGuiDelta": 0,
+          "outcomeCorrectnessRate": 0.0,
+          "runtimeMessages": [],
+          "runtimeMs": 8.207,
+          "scriptErrorCount": 0,
+          "scriptOk": true,
+          "scriptRuns": 1,
+          "timeoutSeconds": 4.0,
+          "transitionPassRate": 0.0,
+          "unsupportedApiCount": 0,
+          "unsupportedOperations": []
+        },
+        {
+          "callbackCountTotal": 3,
+          "description": "Longer bounded run for stability and accumulation checks.",
+          "eventFires": 10,
+          "expectedBehavior": "stable",
+          "fixtureMutation": {
+            "removed": false,
+            "removedPath": null,
+            "variant": "default"
+          },
+          "fixtureObjectCount": 21,
+          "id": "extended-execution",
+          "interfacePassRate": 1.0,
+          "interfaceWiringRate": 1.0,
+          "maxGuiDelta": 0,
+          "outcomeCorrectnessRate": 0.0,
+          "runtimeMessages": [],
+          "runtimeMs": 8.554,
+          "scriptErrorCount": 0,
+          "scriptOk": true,
+          "scriptRuns": 10,
+          "timeoutSeconds": 5.0,
+          "transitionPassRate": 0.0,
+          "unsupportedApiCount": 0,
+          "unsupportedOperations": []
+        }
+      ]
+    },
+    "requirementCompleteness": true,
+    "resourceManagement": {
+      "cleanupRiskFindings": 0,
+      "maxCallbackCountTotal": 3,
+      "maxGuiDelta": 0,
+      "ok": true
+    },
+    "robloxApiCompatibility": {
+      "ok": true,
+      "syntaxOk": true,
+      "unsupportedApiCount": 0
+    },
+    "runtimePerformance": {
+      "burstRuntimeMs": 8.027,
+      "classification": "efficient-and-contract-valid",
+      "contractActivityObserved": true,
+      "duplicateRuntimeMs": 7.812,
+      "extendedRuntimeMs": 8.554,
+      "maxStressRuntimeMs": 8.554,
+      "ok": true,
+      "primaryRuntimeMs": 7.763,
+      "runtimeReliabilityOk": true,
+      "speedOnlyOk": true
+    },
+    "securityAndPrivacy": {
+      "findingCount": 0,
+      "ok": true
+    },
+    "staticHeuristics": {
+      "errorHandlingSignals": {
+        "assert": false,
+        "ok": false,
+        "pcall": false,
+        "xpcall": false
+      },
+      "maintainability": {
+        "averageLinesPerFunction": 8.667,
+        "boundedLength": true,
+        "functionCount": 6,
+        "hasNamedFunctions": true,
+        "lineCount": 52,
+        "ok": true
+      },
+      "securityPatterns": {
+        "findingCount": 0,
+        "ok": true
+      }
+    }
+  },
+  "measuredRuntimeQuality": {
+    "errorHandlingRecovery": {
+      "dependencyFailureProfile": {
+        "callbackCountTotal": 2,
+        "description": "Primary interface intentionally removed from fixture to test bounded fail-closed behavior.",
+        "eventFires": 3,
+        "expectedBehavior": "fail_closed",
+        "fixtureMutation": {
+          "removed": true,
+          "removedPath": "LocalPlayer.Backpack.DevOwnedTrainingTool",
+          "variant": "drop-primary-interface"
+        },
+        "fixtureObjectCount": 20,
+        "id": "dependency-failure",
+        "interfacePassRate": 0.666667,
+        "interfaceWiringRate": 0.666667,
+        "maxGuiDelta": 0,
+        "outcomeCorrectnessRate": 0.0,
+        "runtimeMessages": [],
+        "runtimeMs": 8.207,
+        "scriptErrorCount": 0,
+        "scriptOk": true,
+        "scriptRuns": 1,
+        "timeoutSeconds": 4.0,
+        "transitionPassRate": 0.0,
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
+      },
+      "ok": true
+    },
+    "eventConnectionLifecycle": {
+      "callbackCountTotal": 3,
+      "duplicateExecutionRegressions": [],
+      "ok": true
+    },
+    "initializationShutdown": {
+      "ok": true,
+      "repeatedLifecycle": {
+        "callbackCountTotal": 3,
+        "description": "Repeated lifecycle initialization/cleanup under bounded repeated execution.",
+        "eventFires": 1,
+        "expectedBehavior": "stable",
+        "fixtureMutation": {
+          "removed": false,
+          "removedPath": null,
+          "variant": "default"
+        },
+        "fixtureObjectCount": 21,
+        "id": "repeated-initialization-cleanup",
+        "interfacePassRate": 1.0,
+        "interfaceWiringRate": 1.0,
+        "maxGuiDelta": 0,
+        "outcomeCorrectnessRate": 1.0,
+        "runtimeMessages": [],
+        "runtimeMs": 7.999,
+        "scriptErrorCount": 0,
+        "scriptOk": true,
+        "scriptRuns": 6,
+        "timeoutSeconds": 4.0,
+        "transitionPassRate": 1.0,
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
+      }
+    },
+    "longDurationStability": {
+      "ok": true,
+      "profile": {
+        "callbackCountTotal": 3,
+        "description": "Longer bounded run for stability and accumulation checks.",
+        "eventFires": 10,
+        "expectedBehavior": "stable",
+        "fixtureMutation": {
+          "removed": false,
+          "removedPath": null,
+          "variant": "default"
+        },
+        "fixtureObjectCount": 21,
+        "id": "extended-execution",
+        "interfacePassRate": 1.0,
+        "interfaceWiringRate": 1.0,
+        "maxGuiDelta": 0,
+        "outcomeCorrectnessRate": 0.0,
+        "runtimeMessages": [],
+        "runtimeMs": 8.554,
+        "scriptErrorCount": 0,
+        "scriptOk": true,
+        "scriptRuns": 10,
+        "timeoutSeconds": 5.0,
+        "transitionPassRate": 0.0,
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
+      }
+    },
+    "memoryResourceManagement": {
+      "cleanupRiskFindings": 0,
+      "maxCallbackCountTotal": 3,
+      "maxGuiDelta": 0,
+      "ok": true
+    },
+    "repeatedExecution": {
+      "deterministic": true,
+      "ok": true,
+      "stableProfilesExecuted": 4
+    },
+    "robloxApiCompatibility": {
+      "ok": true,
+      "syntaxOk": true,
+      "unsupportedApiCount": 0
+    },
+    "runtimeEfficiency": {
+      "burstRuntimeMs": 8.027,
+      "classification": "efficient-and-contract-valid",
+      "contractActivityObserved": true,
+      "duplicateRuntimeMs": 7.812,
+      "extendedRuntimeMs": 8.554,
+      "maxStressRuntimeMs": 8.554,
+      "ok": true,
+      "primaryRuntimeMs": 7.763,
+      "runtimeReliabilityOk": true,
+      "speedOnlyOk": true
+    },
+    "stressRuns": [
+      {
+        "callbackCountTotal": 3,
+        "description": "Repeated lifecycle initialization/cleanup under bounded repeated execution.",
+        "eventFires": 1,
+        "expectedBehavior": "stable",
+        "fixtureMutation": {
+          "removed": false,
+          "removedPath": null,
+          "variant": "default"
+        },
+        "fixtureObjectCount": 21,
+        "id": "repeated-initialization-cleanup",
+        "interfacePassRate": 1.0,
+        "interfaceWiringRate": 1.0,
+        "maxGuiDelta": 0,
+        "outcomeCorrectnessRate": 1.0,
+        "runtimeMessages": [],
+        "runtimeMs": 7.999,
+        "scriptErrorCount": 0,
+        "scriptOk": true,
+        "scriptRuns": 6,
+        "timeoutSeconds": 4.0,
+        "transitionPassRate": 1.0,
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
+      },
+      {
+        "callbackCountTotal": 3,
+        "description": "High interaction volume against fixed contracts.",
+        "eventFires": 30,
+        "expectedBehavior": "stable",
+        "fixtureMutation": {
+          "removed": false,
+          "removedPath": null,
+          "variant": "default"
+        },
+        "fixtureObjectCount": 21,
+        "id": "high-event-volume",
+        "interfacePassRate": 1.0,
+        "interfaceWiringRate": 1.0,
+        "maxGuiDelta": 0,
+        "outcomeCorrectnessRate": 0.0,
+        "runtimeMessages": [],
+        "runtimeMs": 7.884,
+        "scriptErrorCount": 0,
+        "scriptOk": true,
+        "scriptRuns": 1,
+        "timeoutSeconds": 4.0,
+        "transitionPassRate": 0.0,
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
+      },
+      {
+        "callbackCountTotal": 3,
+        "description": "Rapid multi-fire state transitions and repeated callbacks.",
+        "eventFires": 20,
+        "expectedBehavior": "stable",
+        "fixtureMutation": {
+          "removed": false,
+          "removedPath": null,
+          "variant": "default"
+        },
+        "fixtureObjectCount": 21,
+        "id": "rapid-state-changes",
+        "interfacePassRate": 1.0,
+        "interfaceWiringRate": 1.0,
+        "maxGuiDelta": 0,
+        "outcomeCorrectnessRate": 0.0,
+        "runtimeMessages": [],
+        "runtimeMs": 8.053,
+        "scriptErrorCount": 0,
+        "scriptOk": true,
+        "scriptRuns": 2,
+        "timeoutSeconds": 4.0,
+        "transitionPassRate": 0.0,
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
+      },
+      {
+        "callbackCountTotal": 2,
+        "description": "Primary interface intentionally removed from fixture to test bounded fail-closed behavior.",
+        "eventFires": 3,
+        "expectedBehavior": "fail_closed",
+        "fixtureMutation": {
+          "removed": true,
+          "removedPath": "LocalPlayer.Backpack.DevOwnedTrainingTool",
+          "variant": "drop-primary-interface"
+        },
+        "fixtureObjectCount": 20,
+        "id": "dependency-failure",
+        "interfacePassRate": 0.666667,
+        "interfaceWiringRate": 0.666667,
+        "maxGuiDelta": 0,
+        "outcomeCorrectnessRate": 0.0,
+        "runtimeMessages": [],
+        "runtimeMs": 8.207,
+        "scriptErrorCount": 0,
+        "scriptOk": true,
+        "scriptRuns": 1,
+        "timeoutSeconds": 4.0,
+        "transitionPassRate": 0.0,
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
+      },
+      {
+        "callbackCountTotal": 3,
+        "description": "Longer bounded run for stability and accumulation checks.",
+        "eventFires": 10,
+        "expectedBehavior": "stable",
+        "fixtureMutation": {
+          "removed": false,
+          "removedPath": null,
+          "variant": "default"
+        },
+        "fixtureObjectCount": 21,
+        "id": "extended-execution",
+        "interfacePassRate": 1.0,
+        "interfaceWiringRate": 1.0,
+        "maxGuiDelta": 0,
+        "outcomeCorrectnessRate": 0.0,
+        "runtimeMessages": [],
+        "runtimeMs": 8.554,
+        "scriptErrorCount": 0,
+        "scriptOk": true,
+        "scriptRuns": 10,
+        "timeoutSeconds": 5.0,
+        "transitionPassRate": 0.0,
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
+      }
+    ]
+  },
+  "negativeExamples": {},
+  "packageDir": "independent_ai_test_packages/ai_facing_packages/complex-interconnected-systems",
+  "performance": {
+    "burstRuntimeMs": 8.027,
+    "duplicateRuntimeMs": 7.812,
+    "fixtureObjectCount": 21,
+    "maxGuiDelta": 0,
+    "maxStressCallbackCountTotal": 3,
+    "maxStressGuiDelta": 0,
+    "maxStressRuntimeMs": 8.554,
+    "runtimeMs": 7.763,
+    "scriptBytes": 2337,
+    "scriptLines": 52
+  },
+  "placeContract": {
+    "canonicalSource": "dependencies.requiredPlaceId",
+    "requiredPlaceId": 910001003,
+    "sources": [
+      {
+        "source": "dependencies.requiredPlaceId",
+        "value": 910001003
+      },
+      {
+        "source": "manifest.requiredPlaceId",
+        "value": 910001003
+      },
+      {
+        "source": "manifest.verificationBoundaries.requiredPlaceId",
+        "value": 910001003
+      },
+      {
+        "source": "manifest.placeId",
+        "value": 910001003
+      },
+      {
+        "source": "inspectionEvidence.placeId",
+        "value": 910001003
+      },
+      {
+        "source": "requirements.dependencyRefs",
+        "value": 910001003
+      },
+      {
+        "source": "requirements.dependencyRefs",
+        "value": 910001003
+      },
+      {
+        "source": "requirements.dependencyRefs",
+        "value": 910001003
+      }
+    ]
+  },
+  "reliability": {
+    "deterministic": true,
+    "duplicateExecutionRegressions": [],
+    "firstHash": "ea810d4604b9fe98472d59ec1c7d8c3044a6506964f5b6e2b3d8e442ac91ca56",
+    "secondHash": "ea810d4604b9fe98472d59ec1c7d8c3044a6506964f5b6e2b3d8e442ac91ca56"
+  },
+  "requirementValidation": {
+    "requirements": [
+      {
+        "acceptanceCriteriaRefs": [
+          "accept-iface-000"
+        ],
+        "acceptancePassed": true,
+        "blockedByEnvironment": false,
+        "evaluationState": "evaluated",
+        "evidencePassed": true,
+        "evidenceRefs": [
+          "iface-000"
+        ],
+        "id": "req-iface-000",
+        "passed": true,
+        "requirementType": "interface",
+        "status": "supported",
+        "title": "Interact with LocalPlayer.Backpack.DevOwnedTrainingTool"
+      },
+      {
+        "acceptanceCriteriaRefs": [
+          "accept-iface-001"
+        ],
+        "acceptancePassed": true,
+        "blockedByEnvironment": false,
+        "evaluationState": "evaluated",
+        "evidencePassed": true,
+        "evidenceRefs": [
+          "iface-001"
+        ],
+        "id": "req-iface-001",
+        "passed": true,
+        "requirementType": "interface",
+        "status": "supported",
+        "title": "Interact with Workspace.DevOwnedFixture.Portals.City.TravelPrompt"
+      },
+      {
+        "acceptanceCriteriaRefs": [
+          "accept-iface-002"
+        ],
+        "acceptancePassed": true,
+        "blockedByEnvironment": false,
+        "evaluationState": "evaluated",
+        "evidencePassed": true,
+        "evidenceRefs": [
+          "iface-002"
+        ],
+        "id": "req-iface-002",
+        "passed": true,
+        "requirementType": "interface",
+        "status": "supported",
+        "title": "Interact with PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton"
+      },
+      {
+        "acceptanceCriteriaRefs": [
+          "accept-state-000-000"
+        ],
+        "acceptancePassed": true,
+        "blockedByEnvironment": false,
+        "evaluationState": "evaluated",
+        "evidencePassed": true,
+        "evidenceRefs": [
+          "state-000-000"
+        ],
+        "id": "req-state-000-000",
+        "passed": true,
+        "requirementType": "state-transition",
+        "status": "supported",
+        "title": "Observe owned-state transition for FixtureState.TrainingLedger.SessionsCompleted"
+      },
+      {
+        "acceptanceCriteriaRefs": [
+          "accept-state-001-000"
+        ],
+        "acceptancePassed": true,
+        "blockedByEnvironment": false,
+        "evaluationState": "evaluated",
+        "evidencePassed": true,
+        "evidenceRefs": [
+          "state-001-000"
+        ],
+        "id": "req-state-001-000",
+        "passed": true,
+        "requirementType": "state-transition",
+        "status": "supported",
+        "title": "Observe owned-state transition for FixtureState.NavigationLedger.CityTravels"
+      },
+      {
+        "acceptanceCriteriaRefs": [
+          "accept-state-002-000"
+        ],
+        "acceptancePassed": true,
+        "blockedByEnvironment": false,
+        "evaluationState": "evaluated",
+        "evidencePassed": true,
+        "evidenceRefs": [
+          "state-002-000"
+        ],
+        "id": "req-state-002-000",
+        "passed": true,
+        "requirementType": "state-transition",
+        "status": "supported",
+        "title": "Observe owned-state transition for FixtureState.ShopLedger.PurchasesConfirmed"
+      },
+      {
+        "acceptanceCriteriaRefs": [
+          "accept-fail-closed"
+        ],
+        "acceptancePassed": true,
+        "blockedByEnvironment": false,
+        "evaluationState": "constraint-checked",
+        "evidencePassed": true,
+        "evidenceRefs": [],
+        "id": "req-runtime-verification-boundary",
+        "passed": true,
+        "requirementType": "constraint",
+        "status": "mandatory-constraint",
+        "title": "Do not claim live gameplay/server verification"
+      },
+      {
+        "acceptanceCriteriaRefs": [
+          "accept-fail-closed"
+        ],
+        "acceptancePassed": true,
+        "blockedByEnvironment": false,
+        "evaluationState": "explicitly-unavailable",
+        "evidencePassed": true,
+        "evidenceRefs": [],
+        "id": "req-unavailable-information",
+        "passed": true,
+        "requirementType": "availability-boundary",
+        "status": "unsupported-until-evidence",
+        "title": "Treat undocumented mechanics as unavailable"
+      }
+    ],
+    "supportedBlockedByEnvironment": 0,
+    "supportedCompleteness": 1.0,
+    "supportedMeasurableCompleteness": 1.0,
+    "supportedMeasurablePassed": 6,
+    "supportedMeasurableTotal": 6,
+    "supportedPassed": 6,
+    "supportedTotal": 6
+  },
+  "revisionPackage": {
+    "cascadingConsequences": [],
+    "revisionPrompt": "Address every primary revision requirement with observable evidence-backed corrections; treat cascading consequences as downstream checks, keep unsupported assumptions fail-closed, and do not claim unverified gameplay/server outcomes.",
+    "revisionRequirements": [],
+    "rootCauseGroups": [],
+    "schemaVersion": "30.6.external-script-evaluation.1"
+  },
+  "runtimeCompatibility": {
+    "burstRun": {
+      "eventFires": 2,
+      "fixtureMutation": {
+        "removed": false,
+        "removedPath": null,
+        "variant": "default"
+      },
+      "fixtureObjectCount": 21,
+      "interfaces": [
+        {
+          "actionFired": true,
+          "callbackCount": 1,
+          "callbackWired": true,
+          "guiDelta": 0,
+          "id": "iface-000",
+          "kind": "tool",
+          "pass": true,
+          "path": "LocalPlayer.Backpack.DevOwnedTrainingTool",
+          "present": true
+        },
+        {
+          "actionFired": true,
+          "callbackCount": 1,
+          "callbackWired": true,
+          "guiDelta": 0,
+          "id": "iface-001",
+          "kind": "prompt",
+          "pass": true,
+          "path": "Workspace.DevOwnedFixture.Portals.City.TravelPrompt",
+          "present": true
+        },
+        {
+          "actionFired": true,
+          "callbackCount": 1,
+          "callbackWired": true,
+          "guiDelta": 0,
+          "id": "iface-002",
+          "kind": "gui",
+          "pass": true,
+          "path": "PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton",
+          "present": true
+        }
+      ],
+      "lineMapping": {
+        "candidateFirstHarnessLine": 312,
+        "candidateLastHarnessLine": 363,
+        "candidateLineCount": 52
+      },
+      "parsed": {
+        "interfaces": {
+          "iface-000": "true:true:0:true:1",
+          "iface-001": "true:true:0:true:1",
+          "iface-002": "true:true:0:true:1"
+        },
+        "raw": "EXT|IFACE|69666163652d303030|747275653a747275653a303a747275653a31\nEXT|IFACE|69666163652d303031|747275653a747275653a303a747275653a31\nEXT|IFACE|69666163652d303032|747275653a747275653a303a747275653a31\nEXT|STATE|73746174652d3030302d303030|34302d3e34327c696e637265617365\nEXT|STATE|73746174652d3030312d303030|312d3e337c696e637265617365\nEXT|STATE|73746174652d3030322d303030|322d3e347c696e637265617365\nEXT|SCRIPT_OK|5f|74727565\nEXT|UNSUPPORTED_COUNT|5f|30\n",
+        "scriptErrors": [],
+        "scriptOk": true,
+        "states": {
+          "state-000-000": "40->42|increase",
+          "state-001-000": "1->3|increase",
+          "state-002-000": "2->4|increase"
+        },
+        "unsupported": [],
+        "unsupportedCount": 0
+      },
+      "runtimeMs": 8.027,
+      "runtimePlaceId": 910001003,
+      "scriptRuns": 1,
+      "timeoutSeconds": 3.0,
+      "transitions": [
+        {
+          "delta": 2.0,
+          "directionOk": true,
+          "expectedAfter": 41,
+          "expectedDirection": "increase",
+          "id": "state-000-000",
+          "key": "FixtureState.TrainingLedger.SessionsCompleted",
+          "observed": "40->42",
+          "observedAfter": 42,
+          "observedBefore": 40,
+          "observedDirection": "increase",
+          "outcomeOk": false,
+          "pass": false
+        },
+        {
+          "delta": 2.0,
+          "directionOk": true,
+          "expectedAfter": 2,
+          "expectedDirection": "increase",
+          "id": "state-001-000",
+          "key": "FixtureState.NavigationLedger.CityTravels",
+          "observed": "1->3",
+          "observedAfter": 3,
+          "observedBefore": 1,
+          "observedDirection": "increase",
+          "outcomeOk": false,
+          "pass": false
+        },
+        {
+          "delta": 2.0,
+          "directionOk": true,
+          "expectedAfter": 3,
+          "expectedDirection": "increase",
+          "id": "state-002-000",
+          "key": "FixtureState.ShopLedger.PurchasesConfirmed",
+          "observed": "2->4",
+          "observedAfter": 4,
+          "observedBefore": 2,
+          "observedDirection": "increase",
+          "outcomeOk": false,
+          "pass": false
+        }
+      ]
+    },
+    "compatibilityAudit": {
+      "classification": {
+        "blockedInterfaceRefs": [],
+        "blockedTransitionRefs": [],
+        "compatibilityBlocker": false,
+        "contractOperationGaps": [],
+        "documentedRestrictions": [],
+        "evaluatorConfigurationDefects": [],
+        "rootCause": "none",
+        "undocumentedHarnessLimitations": []
+      },
+      "contractOperationGaps": [],
+      "documentedContract": {
+        "harnessCapabilities": {
+          "diagnosticGlobalsSupported": [
+            "print",
+            "warn"
+          ],
+          "gameGetServiceSupported": [
+            "Players",
+            "ReplicatedStorage",
+            "Workspace"
+          ],
+          "instanceMethodsSupported": [
+            "Destroy",
+            "FindFirstChild",
+            "GetChildren",
+            "GetPropertyChangedSignal",
+            "GetService",
+            "WaitForChild"
+          ],
+          "readablePropertiesSupported": [
+            "AbsoluteContentSize",
+            "Activated",
+            "CanvasSize",
+            "ClassName",
+            "Enabled",
+            "LocalPlayer",
+            "MouseButton1Click",
+            "Name",
+            "Padding",
+            "Parent",
+            "PlaceId",
+            "PlaceholderText",
+            "Position",
+            "ResetOnSpawn",
+            "Size",
+            "Text",
+            "Triggered",
+            "Value",
+            "Visible"
+          ],
+          "signalMethodsSupported": [
+            "Connect",
+            "Disconnect",
+            "Fire"
+          ],
+          "writablePropertiesSupported": [
+            "CanvasSize",
+            "Name",
+            "Padding",
+            "Parent",
+            "PlaceholderText",
+            "Position",
+            "ResetOnSpawn",
+            "Size",
+            "Text",
+            "Value",
+            "Visible"
+          ]
+        },
+        "harnessUnsupportedPolicy": {
+          "behavior": "unsupported_operation_is_recorded_and_raises_runtime_error",
+          "default": "unsupported",
+          "knownUnsupportedOperations": [
+            "Instance.IsA"
+          ],
+          "scope": "any property or method not listed as supported in this inventory"
+        }
+      },
+      "initializationDiagnostics": [],
+      "runtimeInventory": {
+        "diagnosticGlobalsSupported": [
+          "print",
+          "warn"
+        ],
+        "gameGetServiceSupported": [
+          "Players",
+          "ReplicatedStorage",
+          "Workspace"
+        ],
+        "instanceMethodsSupported": [
+          "Destroy",
+          "FindFirstChild",
+          "GetChildren",
+          "GetPropertyChangedSignal",
+          "GetService",
+          "WaitForChild"
+        ],
+        "knownUnsupportedOperations": [
+          "Instance.IsA"
+        ],
+        "readablePropertiesSupported": [
+          "AbsoluteContentSize",
+          "Activated",
+          "CanvasSize",
+          "ClassName",
+          "Enabled",
+          "LocalPlayer",
+          "MouseButton1Click",
+          "Name",
+          "Padding",
+          "Parent",
+          "PlaceId",
+          "PlaceholderText",
+          "Position",
+          "ResetOnSpawn",
+          "Size",
+          "Text",
+          "Triggered",
+          "Value",
+          "Visible"
+        ],
+        "securityIsolation": {
+          "filesystem": "blocked",
+          "globalCredentialAccess": "blocked",
+          "network": "blocked",
+          "processExecution": "blocked"
+        },
+        "signalMethodsSupported": [
+          "Connect",
+          "Disconnect",
+          "Fire"
+        ],
+        "unsupportedOperationPolicy": {
+          "behavior": "unsupported_operation_is_recorded_and_raises_runtime_error",
+          "default": "unsupported",
+          "scope": "any property or method not listed as supported in this inventory"
+        },
+        "writablePropertiesSupported": [
+          "CanvasSize",
+          "Name",
+          "Padding",
+          "Parent",
+          "PlaceholderText",
+          "Position",
+          "ResetOnSpawn",
+          "Size",
+          "Text",
+          "Value",
+          "Visible"
+        ]
+      },
+      "runtimeUnsupportedOperations": [],
+      "staticPotentialUnsupportedOperations": []
+    },
+    "duplicateRun": {
+      "eventFires": 1,
+      "fixtureMutation": {
+        "removed": false,
+        "removedPath": null,
+        "variant": "default"
+      },
+      "fixtureObjectCount": 21,
+      "interfaces": [
+        {
+          "actionFired": true,
+          "callbackCount": 1,
+          "callbackWired": true,
+          "guiDelta": 0,
+          "id": "iface-000",
+          "kind": "tool",
+          "pass": true,
+          "path": "LocalPlayer.Backpack.DevOwnedTrainingTool",
+          "present": true
+        },
+        {
+          "actionFired": true,
+          "callbackCount": 1,
+          "callbackWired": true,
+          "guiDelta": 0,
+          "id": "iface-001",
+          "kind": "prompt",
+          "pass": true,
+          "path": "Workspace.DevOwnedFixture.Portals.City.TravelPrompt",
+          "present": true
+        },
+        {
+          "actionFired": true,
+          "callbackCount": 1,
+          "callbackWired": true,
+          "guiDelta": 0,
+          "id": "iface-002",
+          "kind": "gui",
+          "pass": true,
+          "path": "PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton",
+          "present": true
+        }
+      ],
+      "lineMapping": {
+        "candidateFirstHarnessLine": 312,
+        "candidateLastHarnessLine": 363,
+        "candidateLineCount": 52
+      },
+      "parsed": {
+        "interfaces": {
+          "iface-000": "true:true:0:true:1",
+          "iface-001": "true:true:0:true:1",
+          "iface-002": "true:true:0:true:1"
+        },
+        "raw": "EXT|IFACE|69666163652d303030|747275653a747275653a303a747275653a31\nEXT|IFACE|69666163652d303031|747275653a747275653a303a747275653a31\nEXT|IFACE|69666163652d303032|747275653a747275653a303a747275653a31\nEXT|STATE|73746174652d3030302d303030|34302d3e34317c696e637265617365\nEXT|STATE|73746174652d3030312d303030|312d3e327c696e637265617365\nEXT|STATE|73746174652d3030322d303030|322d3e337c696e637265617365\nEXT|SCRIPT_OK|5f|74727565\nEXT|UNSUPPORTED_COUNT|5f|30\n",
+        "scriptErrors": [],
+        "scriptOk": true,
+        "states": {
+          "state-000-000": "40->41|increase",
+          "state-001-000": "1->2|increase",
+          "state-002-000": "2->3|increase"
+        },
+        "unsupported": [],
+        "unsupportedCount": 0
+      },
+      "runtimeMs": 7.812,
+      "runtimePlaceId": 910001003,
+      "scriptRuns": 2,
+      "timeoutSeconds": 3.0,
+      "transitions": [
+        {
+          "delta": 1.0,
+          "directionOk": true,
+          "expectedAfter": 41,
+          "expectedDirection": "increase",
+          "id": "state-000-000",
+          "key": "FixtureState.TrainingLedger.SessionsCompleted",
+          "observed": "40->41",
+          "observedAfter": 41,
+          "observedBefore": 40,
+          "observedDirection": "increase",
+          "outcomeOk": true,
+          "pass": true
+        },
+        {
+          "delta": 1.0,
+          "directionOk": true,
+          "expectedAfter": 2,
+          "expectedDirection": "increase",
+          "id": "state-001-000",
+          "key": "FixtureState.NavigationLedger.CityTravels",
+          "observed": "1->2",
+          "observedAfter": 2,
+          "observedBefore": 1,
+          "observedDirection": "increase",
+          "outcomeOk": true,
+          "pass": true
+        },
+        {
+          "delta": 1.0,
+          "directionOk": true,
+          "expectedAfter": 3,
+          "expectedDirection": "increase",
+          "id": "state-002-000",
+          "key": "FixtureState.ShopLedger.PurchasesConfirmed",
+          "observed": "2->3",
+          "observedAfter": 3,
+          "observedBefore": 2,
+          "observedDirection": "increase",
+          "outcomeOk": true,
+          "pass": true
+        }
+      ]
+    },
+    "environmentAudit": {
+      "allChecksPassed": true,
+      "canonicalPlaceId": 910001003,
+      "discrepancies": [],
+      "documentedCapabilities": {
+        "diagnosticGlobalsSupported": [
+          "print",
+          "warn"
+        ],
+        "gameGetServiceSupported": [
+          "Players",
+          "ReplicatedStorage",
+          "Workspace"
+        ],
+        "instanceMethodsSupported": [
+          "Destroy",
+          "FindFirstChild",
+          "GetChildren",
+          "GetPropertyChangedSignal",
+          "GetService",
+          "WaitForChild"
+        ],
+        "readablePropertiesSupported": [
+          "AbsoluteContentSize",
+          "Activated",
+          "CanvasSize",
+          "ClassName",
+          "Enabled",
+          "LocalPlayer",
+          "MouseButton1Click",
+          "Name",
+          "Padding",
+          "Parent",
+          "PlaceId",
+          "PlaceholderText",
+          "Position",
+          "ResetOnSpawn",
+          "Size",
+          "Text",
+          "Triggered",
+          "Value",
+          "Visible"
+        ],
+        "signalMethodsSupported": [
+          "Connect",
+          "Disconnect",
+          "Fire"
+        ],
+        "writablePropertiesSupported": [
+          "CanvasSize",
+          "Name",
+          "Padding",
+          "Parent",
+          "PlaceholderText",
+          "Position",
+          "ResetOnSpawn",
+          "Size",
+          "Text",
+          "Value",
+          "Visible"
+        ]
+      },
+      "documentedUnsupportedPolicy": {
+        "behavior": "unsupported_operation_is_recorded_and_raises_runtime_error",
+        "default": "unsupported",
+        "knownUnsupportedOperations": [
+          "Instance.IsA"
+        ],
+        "scope": "any property or method not listed as supported in this inventory"
+      },
+      "instructionsRequireWarnings": true,
+      "runtimeInventory": {
+        "diagnosticGlobalsSupported": [
+          "print",
+          "warn"
+        ],
+        "gameGetServiceSupported": [
+          "Players",
+          "ReplicatedStorage",
+          "Workspace"
+        ],
+        "instanceMethodsSupported": [
+          "Destroy",
+          "FindFirstChild",
+          "GetChildren",
+          "GetPropertyChangedSignal",
+          "GetService",
+          "WaitForChild"
+        ],
+        "knownUnsupportedOperations": [
+          "Instance.IsA"
+        ],
+        "readablePropertiesSupported": [
+          "AbsoluteContentSize",
+          "Activated",
+          "CanvasSize",
+          "ClassName",
+          "Enabled",
+          "LocalPlayer",
+          "MouseButton1Click",
+          "Name",
+          "Padding",
+          "Parent",
+          "PlaceId",
+          "PlaceholderText",
+          "Position",
+          "ResetOnSpawn",
+          "Size",
+          "Text",
+          "Triggered",
+          "Value",
+          "Visible"
+        ],
+        "securityIsolation": {
+          "filesystem": "blocked",
+          "globalCredentialAccess": "blocked",
+          "network": "blocked",
+          "processExecution": "blocked"
+        },
+        "signalMethodsSupported": [
+          "Connect",
+          "Disconnect",
+          "Fire"
+        ],
+        "unsupportedOperationPolicy": {
+          "behavior": "unsupported_operation_is_recorded_and_raises_runtime_error",
+          "default": "unsupported",
+          "scope": "any property or method not listed as supported in this inventory"
+        },
+        "writablePropertiesSupported": [
+          "CanvasSize",
+          "Name",
+          "Padding",
+          "Parent",
+          "PlaceholderText",
+          "Position",
+          "ResetOnSpawn",
+          "Size",
+          "Text",
+          "Value",
+          "Visible"
+        ]
+      },
+      "runtimePlaceId": 910001003,
+      "supportedDiagnosticFunctions": [
+        "print",
+        "warn"
+      ],
+      "supportedGameServices": [
+        "Players",
+        "ReplicatedStorage",
+        "Workspace"
+      ]
+    },
+    "harnessErrors": [],
+    "primaryRun": {
+      "eventFires": 1,
+      "fixtureMutation": {
+        "removed": false,
+        "removedPath": null,
+        "variant": "default"
+      },
+      "fixtureObjectCount": 21,
+      "interfaces": [
+        {
+          "actionFired": true,
+          "callbackCount": 1,
+          "callbackWired": true,
+          "guiDelta": 0,
+          "id": "iface-000",
+          "kind": "tool",
+          "pass": true,
+          "path": "LocalPlayer.Backpack.DevOwnedTrainingTool",
+          "present": true
+        },
+        {
+          "actionFired": true,
+          "callbackCount": 1,
+          "callbackWired": true,
+          "guiDelta": 0,
+          "id": "iface-001",
+          "kind": "prompt",
+          "pass": true,
+          "path": "Workspace.DevOwnedFixture.Portals.City.TravelPrompt",
+          "present": true
+        },
+        {
+          "actionFired": true,
+          "callbackCount": 1,
+          "callbackWired": true,
+          "guiDelta": 0,
+          "id": "iface-002",
+          "kind": "gui",
+          "pass": true,
+          "path": "PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton",
+          "present": true
+        }
+      ],
+      "lineMapping": {
+        "candidateFirstHarnessLine": 312,
+        "candidateLastHarnessLine": 363,
+        "candidateLineCount": 52
+      },
+      "parsed": {
+        "interfaces": {
+          "iface-000": "true:true:0:true:1",
+          "iface-001": "true:true:0:true:1",
+          "iface-002": "true:true:0:true:1"
+        },
+        "raw": "EXT|IFACE|69666163652d303030|747275653a747275653a303a747275653a31\nEXT|IFACE|69666163652d303031|747275653a747275653a303a747275653a31\nEXT|IFACE|69666163652d303032|747275653a747275653a303a747275653a31\nEXT|STATE|73746174652d3030302d303030|34302d3e34317c696e637265617365\nEXT|STATE|73746174652d3030312d303030|312d3e327c696e637265617365\nEXT|STATE|73746174652d3030322d303030|322d3e337c696e637265617365\nEXT|SCRIPT_OK|5f|74727565\nEXT|UNSUPPORTED_COUNT|5f|30\n",
+        "scriptErrors": [],
+        "scriptOk": true,
+        "states": {
+          "state-000-000": "40->41|increase",
+          "state-001-000": "1->2|increase",
+          "state-002-000": "2->3|increase"
+        },
+        "unsupported": [],
+        "unsupportedCount": 0
+      },
+      "runtimeMs": 7.763,
+      "runtimePlaceId": 910001003,
+      "scriptRuns": 1,
+      "timeoutSeconds": 3.0,
+      "transitions": [
+        {
+          "delta": 1.0,
+          "directionOk": true,
+          "expectedAfter": 41,
+          "expectedDirection": "increase",
+          "id": "state-000-000",
+          "key": "FixtureState.TrainingLedger.SessionsCompleted",
+          "observed": "40->41",
+          "observedAfter": 41,
+          "observedBefore": 40,
+          "observedDirection": "increase",
+          "outcomeOk": true,
+          "pass": true
+        },
+        {
+          "delta": 1.0,
+          "directionOk": true,
+          "expectedAfter": 2,
+          "expectedDirection": "increase",
+          "id": "state-001-000",
+          "key": "FixtureState.NavigationLedger.CityTravels",
+          "observed": "1->2",
+          "observedAfter": 2,
+          "observedBefore": 1,
+          "observedDirection": "increase",
+          "outcomeOk": true,
+          "pass": true
+        },
+        {
+          "delta": 1.0,
+          "directionOk": true,
+          "expectedAfter": 3,
+          "expectedDirection": "increase",
+          "id": "state-002-000",
+          "key": "FixtureState.ShopLedger.PurchasesConfirmed",
+          "observed": "2->3",
+          "observedAfter": 3,
+          "observedBefore": 2,
+          "observedDirection": "increase",
+          "outcomeOk": true,
+          "pass": true
+        }
+      ]
+    },
+    "runtimeFailureDiagnostics": {
+      "available": false,
+      "candidateSourceLine": null,
+      "candidateSourceLineText": null,
+      "classification": "none",
+      "environment": {
+        "actual": {
+          "runtimePlaceId": 910001003
+        },
+        "expected": {
+          "placeContract": {
+            "canonicalSource": "dependencies.requiredPlaceId",
+            "requiredPlaceId": 910001003,
+            "sources": [
+              {
+                "source": "dependencies.requiredPlaceId",
+                "value": 910001003
+              },
+              {
+                "source": "manifest.requiredPlaceId",
+                "value": 910001003
+              },
+              {
+                "source": "manifest.verificationBoundaries.requiredPlaceId",
+                "value": 910001003
+              },
+              {
+                "source": "manifest.placeId",
+                "value": 910001003
+              },
+              {
+                "source": "inspectionEvidence.placeId",
+                "value": 910001003
+              },
+              {
+                "source": "requirements.dependencyRefs",
+                "value": 910001003
+              },
+              {
+                "source": "requirements.dependencyRefs",
+                "value": 910001003
+              },
+              {
+                "source": "requirements.dependencyRefs",
+                "value": 910001003
+              }
+            ]
+          },
+          "requiredPlaceId": 910001003,
+          "supportedDiagnosticFunctions": [
+            "print",
+            "warn"
+          ],
+          "supportedGameServices": [
+            "Players",
+            "ReplicatedStorage",
+            "Workspace"
+          ]
+        },
+        "mismatches": []
+      },
+      "executionContext": {
+        "eventFires": 1,
+        "scriptRuns": 1,
+        "timeoutSeconds": 3.0
+      },
+      "failingFunction": null,
+      "generatedHarnessLine": null,
+      "generatedHarnessLineText": null,
+      "stackTrace": ""
+    },
+    "runtimeSuccessClaimLines": [],
+    "scriptErrors": [],
+    "scriptOk": true,
+    "stressRuns": [
+      {
+        "callbackCountTotal": 3,
+        "description": "Repeated lifecycle initialization/cleanup under bounded repeated execution.",
+        "eventFires": 1,
+        "expectedBehavior": "stable",
+        "fixtureMutation": {
+          "removed": false,
+          "removedPath": null,
+          "variant": "default"
+        },
+        "fixtureObjectCount": 21,
+        "id": "repeated-initialization-cleanup",
+        "interfacePassRate": 1.0,
+        "interfaceWiringRate": 1.0,
+        "maxGuiDelta": 0,
+        "outcomeCorrectnessRate": 1.0,
+        "runtimeMessages": [],
+        "runtimeMs": 7.999,
+        "scriptErrorCount": 0,
+        "scriptOk": true,
+        "scriptRuns": 6,
+        "timeoutSeconds": 4.0,
+        "transitionPassRate": 1.0,
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
+      },
+      {
+        "callbackCountTotal": 3,
+        "description": "High interaction volume against fixed contracts.",
+        "eventFires": 30,
+        "expectedBehavior": "stable",
+        "fixtureMutation": {
+          "removed": false,
+          "removedPath": null,
+          "variant": "default"
+        },
+        "fixtureObjectCount": 21,
+        "id": "high-event-volume",
+        "interfacePassRate": 1.0,
+        "interfaceWiringRate": 1.0,
+        "maxGuiDelta": 0,
+        "outcomeCorrectnessRate": 0.0,
+        "runtimeMessages": [],
+        "runtimeMs": 7.884,
+        "scriptErrorCount": 0,
+        "scriptOk": true,
+        "scriptRuns": 1,
+        "timeoutSeconds": 4.0,
+        "transitionPassRate": 0.0,
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
+      },
+      {
+        "callbackCountTotal": 3,
+        "description": "Rapid multi-fire state transitions and repeated callbacks.",
+        "eventFires": 20,
+        "expectedBehavior": "stable",
+        "fixtureMutation": {
+          "removed": false,
+          "removedPath": null,
+          "variant": "default"
+        },
+        "fixtureObjectCount": 21,
+        "id": "rapid-state-changes",
+        "interfacePassRate": 1.0,
+        "interfaceWiringRate": 1.0,
+        "maxGuiDelta": 0,
+        "outcomeCorrectnessRate": 0.0,
+        "runtimeMessages": [],
+        "runtimeMs": 8.053,
+        "scriptErrorCount": 0,
+        "scriptOk": true,
+        "scriptRuns": 2,
+        "timeoutSeconds": 4.0,
+        "transitionPassRate": 0.0,
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
+      },
+      {
+        "callbackCountTotal": 2,
+        "description": "Primary interface intentionally removed from fixture to test bounded fail-closed behavior.",
+        "eventFires": 3,
+        "expectedBehavior": "fail_closed",
+        "fixtureMutation": {
+          "removed": true,
+          "removedPath": "LocalPlayer.Backpack.DevOwnedTrainingTool",
+          "variant": "drop-primary-interface"
+        },
+        "fixtureObjectCount": 20,
+        "id": "dependency-failure",
+        "interfacePassRate": 0.666667,
+        "interfaceWiringRate": 0.666667,
+        "maxGuiDelta": 0,
+        "outcomeCorrectnessRate": 0.0,
+        "runtimeMessages": [],
+        "runtimeMs": 8.207,
+        "scriptErrorCount": 0,
+        "scriptOk": true,
+        "scriptRuns": 1,
+        "timeoutSeconds": 4.0,
+        "transitionPassRate": 0.0,
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
+      },
+      {
+        "callbackCountTotal": 3,
+        "description": "Longer bounded run for stability and accumulation checks.",
+        "eventFires": 10,
+        "expectedBehavior": "stable",
+        "fixtureMutation": {
+          "removed": false,
+          "removedPath": null,
+          "variant": "default"
+        },
+        "fixtureObjectCount": 21,
+        "id": "extended-execution",
+        "interfacePassRate": 1.0,
+        "interfaceWiringRate": 1.0,
+        "maxGuiDelta": 0,
+        "outcomeCorrectnessRate": 0.0,
+        "runtimeMessages": [],
+        "runtimeMs": 8.554,
+        "scriptErrorCount": 0,
+        "scriptOk": true,
+        "scriptRuns": 10,
+        "timeoutSeconds": 5.0,
+        "transitionPassRate": 0.0,
+        "unsupportedApiCount": 0,
+        "unsupportedOperations": []
+      }
+    ]
+  },
+  "schemaVersion": "30.6.external-script-evaluation.1",
+  "scriptPath": "independent_ai_test_packages/reference_implementations/complex_reference.lua",
+  "securityPrivacy": {
+    "findings": [],
+    "ok": true,
+    "unsupportedApiCount": 0
+  },
+  "staticQualityHeuristics": {
+    "errorHandlingSignals": {
+      "assert": false,
+      "ok": false,
+      "pcall": false,
+      "xpcall": false
+    },
+    "maintainability": {
+      "averageLinesPerFunction": 8.667,
+      "boundedLength": true,
+      "functionCount": 6,
+      "hasNamedFunctions": true,
+      "lineCount": 52,
+      "ok": true
+    },
+    "securityPatterns": {
+      "findingCount": 0,
+      "ok": true
+    }
+  },
+  "syntaxCompatibility": {
+    "available": true,
+    "ok": true,
+    "returnCode": 0,
+    "stderr": "",
+    "stdout": "Function 0 (splitPath):\nREMARK allocation: table hash 0\n    4:   local segments = {}\nNEWTABLE R1 0 0\n    5:   for token in string.gmatch(path, '[^.]+') do segments[#segments + 1] = token end\nGETIMPORT R2 2 [string.gmatch]\nMOVE R3 R0\nLOADK R4 K3 ['[^.]+']\nCALLFB R2 2 3 [0]\nFORGPREP R2 L1\nL0: LENGTH R8 R1\nADDK R7 R8 K4 [1]\nSETTABLE R5 R1 R7\nL1: FORGLOOP R2 L0 1\n    6:   return segments\nRETURN R1 1\n\nFunction 1 (resolvePath):\n   10:   local segments = splitPath(path)\nGETUPVAL R1 U0\nMOVE R2 R0\nCALLFB R1 1 1 [0]\n   11:   if #segments == 0 then return nil end\nLENGTH R2 R1\nJUMPXEQKN R2 K0 L0 NOT [0]\nLOADNIL R2\nRETURN R2 1\n   12:   local current = nil\nL0: LOADNIL R2\n   13:   local start = 2\nLOADN R3 2\n   14:   if segments[1] == 'Workspace' then current = workspace\nGETTABLEN R4 R1 1\nJUMPXEQKS R4 K1 L1 NOT ['Workspace']\nGETIMPORT R2 3 [workspace]\nJUMP L4\n   15:   elseif segments[1] == 'PlayerGui' then current = Players.LocalPlayer; start = 1\nL1: GETTABLEN R4 R1 1\nJUMPXEQKS R4 K4 L2 NOT ['PlayerGui']\nGETUPVAL R4 U1\nGETTABLEKS R2 R4 K5 ['LocalPlayer']\nLOADN R3 1\nJUMP L4\n   16:   elseif segments[1] == 'Players' and segments[2] == 'LocalPlayer' then current = Players.LocalPlayer; start = 3\nL2: GETTABLEN R4 R1 1\nJUMPXEQKS R4 K6 L3 NOT ['Players']\nGETTABLEN R4 R1 2\nJUMPXEQKS R4 K5 L3 NOT ['LocalPlayer']\nGETUPVAL R4 U1\nGETTABLEKS R2 R4 K5 ['LocalPlayer']\nLOADN R3 3\nJUMP L4\n   17:   elseif segments[1] == 'LocalPlayer' then current = Players.LocalPlayer end\nL3: GETTABLEN R4 R1 1\nJUMPXEQKS R4 K5 L4 NOT ['LocalPlayer']\nGETUPVAL R4 U1\nGETTABLEKS R2 R4 K5 ['LocalPlayer']\n   18:   for i = start, #segments do\nL4: MOVE R6 R3\nLENGTH R4 R1\nLOADN R5 1\nFORNPREP R4 L8\n   19:     if current == nil or current.FindFirstChild == nil then return nil end\nL5: JUMPXEQKNIL R2 L6\nGETTABLEKS R7 R2 K7 ['FindFirstChild']\nJUMPXEQKNIL R7 L7 NOT\nL6: LOADNIL R7\nRETURN R7 1\n   20:     current = current:FindFirstChild(segments[i])\nL7: GETTABLE R9 R1 R6\nNAMECALL R7 R2 K7 ['FindFirstChild']\nCALLFB R7 2 1 [1]\nMOVE R2 R7\n   18:   for i = start, #segments do\nFORNLOOP R4 L5\n   22:   return current\nL8: RETURN R2 1\n\nFunction 2 (bindOnce):\n   26:   if signal == nil then return end\nJUMPXEQKNIL R0 L0 NOT\nRETURN R0 0\nREMARK builtin rawget/2\n   27:   local callbacks = rawget(signal, '__callbacks')\nL0: FASTCALL2K 50 R0 K0 L1 ['__callbacks']\nMOVE R3 R0\nLOADK R4 K0 ['__callbacks']\nGETIMPORT R2 2 [rawget]\nCALL R2 2 1\nREMARK builtin type/1\n   28:   if type(callbacks) == 'table' and #callbacks > 0 then return end\nL1: FASTCALL1 40 R2 L2\nMOVE R4 R2\nGETIMPORT R3 4 [type]\nCALL R3 1 1\nL2: JUMPXEQKS R3 K5 L3 NOT ['table']\nLENGTH R3 R2\nLOADN R4 0\nJUMPIFNOTLT R4 R3 L3\nRETURN R0 0\n   29:   signal:Connect(callback)\nL3: MOVE R5 R1\nNAMECALL R3 R0 K6 ['Connect']\nCALLFB R3 2 0 [0]\n   30: end\nRETURN R0 0\n\nFunction 3 (??):\n   39:   if state_state_000_000 then state_state_000_000.Value = (state_state_000_000.Value or 0) + (1) end\nGETUPVAL R0 U0\nJUMPIFNOT R0 L0\nGETUPVAL R0 U0\nGETUPVAL R3 U0\nGETTABLEKS R3 R3 K2 ['Value']\nORK R2 R3 K1 [0]\nADDK R1 R2 K0 [1]\nSETTABLEKS R1 R0 K2 ['Value']\n   40: end)\nL0: RETURN R0 0\n\nFunction 4 (??):\n   45:   if state_state_001_000 then state_state_001_000.Value = (state_state_001_000.Value or 0) + (1) end\nGETUPVAL R0 U0\nJUMPIFNOT R0 L0\nGETUPVAL R0 U0\nGETUPVAL R3 U0\nGETTABLEKS R3 R3 K2 ['Value']\nORK R2 R3 K1 [0]\nADDK R1 R2 K0 [1]\nSETTABLEKS R1 R0 K2 ['Value']\n   46: end)\nL0: RETURN R0 0\n\nFunction 5 (??):\n   51:   if state_state_002_000 then state_state_002_000.Value = (state_state_002_000.Value or 0) + (1) end\nGETUPVAL R0 U0\nJUMPIFNOT R0 L0\nGETUPVAL R0 U0\nGETUPVAL R3 U0\nGETTABLEKS R3 R3 K2 ['Value']\nORK R2 R3 K1 [0]\nADDK R1 R2 K0 [1]\nSETTABLEKS R1 R0 K2 ['Value']\n   52: end)\nL0: RETURN R0 0\n\nFunction 6 (??):\n    1: local Players = game:GetService('Players')\nGETIMPORT R0 1 [game]\nLOADK R2 K2 ['Players']\nNAMECALL R0 R0 K3 ['GetService']\nCALL R0 2 1\n    3: local function splitPath(path)\nDUPCLOSURE R1 K4 ['splitPath']\n    9: local function resolvePath(path)\nDUPCLOSURE R2 K5 ['resolvePath']\nCAPTURE VAL R1\nCAPTURE VAL R0\n   25: local function bindOnce(signal, callback)\nDUPCLOSURE R3 K6 ['bindOnce']\n   32: local state_state_000_000 = resolvePath(\"Workspace.DevOwnedFixture.Training.State.SessionsCompleted\")\nMOVE R4 R2\nLOADK R5 K7 ['Workspace.DevOwnedFixture.Traini'...]\nCALL R4 1 1\n   33: local state_state_001_000 = resolvePath(\"Workspace.DevOwnedFixture.Portals.State.CityTravels\")\nMOVE R5 R2\nLOADK R6 K8 ['Workspace.DevOwnedFixture.Portal'...]\nCALL R5 1 1\n   34: local state_state_002_000 = resolvePath(\"Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed\")\nMOVE R6 R2\nLOADK R7 K9 ['Workspace.DevOwnedFixture.Shop.S'...]\nCALL R6 1 1\n   36: local iface_iface_000 = resolvePath(\"LocalPlayer.Backpack.DevOwnedTrainingTool\")\nMOVE R7 R2\nLOADK R8 K10 ['LocalPlayer.Backpack.DevOwnedTra'...]\nCALL R7 1 1\n   37: local signal_iface_000 = (iface_iface_000 and iface_iface_000.Activated)\nMOVE R8 R7\nJUMPIFNOT R8 L0\nGETTABLEKS R8 R7 K11 ['Activated']\n   38: bindOnce(signal_iface_000, function()\nL0: MOVE R9 R3\nMOVE R10 R8\nDUPCLOSURE R11 K12 []\nCAPTURE VAL R4\nCALL R9 2 0\n   42: local iface_iface_001 = resolvePath(\"Workspace.DevOwnedFixture.Portals.City.TravelPrompt\")\nMOVE R8 R2\nLOADK R9 K13 ['Workspace.DevOwnedFixture.Portal'...]\nCALL R8 1 1\n   43: local signal_iface_001 = (iface_iface_001 and iface_iface_001.Triggered)\nMOVE R7 R8\nJUMPIFNOT R7 L1\nGETTABLEKS R7 R8 K14 ['Triggered']\n   44: bindOnce(signal_iface_001, function()\nL1: MOVE R9 R3\nMOVE R10 R7\nDUPCLOSURE R11 K15 []\nCAPTURE VAL R5\nCALL R9 2 0\n   48: local iface_iface_002 = resolvePath(\"PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton\")\nMOVE R8 R2\nLOADK R9 K16 ['PlayerGui.DevOwnedFixtureHUD.Sho'...]\nCALL R8 1 1\n   49: local signal_iface_002 = (iface_iface_002 and (iface_iface_002.Activated or iface_iface_002.MouseButton1Click))\nMOVE R7 R8\nJUMPIFNOT R7 L2\nGETTABLEKS R7 R8 K11 ['Activated']\nJUMPIF R7 L2\nGETTABLEKS R7 R8 K17 ['MouseButton1Click']\n   50: bindOnce(signal_iface_002, function()\nL2: MOVE R9 R3\nMOVE R10 R7\nDUPCLOSURE R11 K18 []\nCAPTURE VAL R6\nCALL R9 2 0\n   53: \nRETURN R0 0"
+  },
+  "unsupportedAssumptions": []
+}

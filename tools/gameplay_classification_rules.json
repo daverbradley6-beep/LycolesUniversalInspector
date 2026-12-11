@@ -1,0 +1,288 @@
+{
+  "actionAliases": {
+    "aim": [
+      "aim",
+      "aimbot",
+      "target"
+    ],
+    "attack": [
+      "attack",
+      "combat"
+    ],
+    "blow": [
+      "blow",
+      "bubble",
+      "bubbles"
+    ],
+    "claim": [
+      "claim",
+      "reward"
+    ],
+    "equip": [
+      "equip",
+      "loadout"
+    ],
+    "hatch": [
+      "hatch",
+      "egg",
+      "eggs"
+    ],
+    "purchase": [
+      "buy",
+      "purchase",
+      "shop"
+    ],
+    "sell": [
+      "sell",
+      "selling"
+    ],
+    "travel": [
+      "travel",
+      "teleport",
+      "navigate"
+    ],
+    "upgrade": [
+      "upgrade",
+      "improve"
+    ]
+  },
+  "actionBlockers": {
+    "aim": [
+      "target_identity",
+      "camera_contract",
+      "visibility_constraints",
+      "game_restrictions"
+    ],
+    "attack": [
+      "target_identity",
+      "interaction_mechanism",
+      "game_restrictions",
+      "failure_outcomes"
+    ],
+    "blow": [
+      "interaction_mechanism",
+      "capacity_state",
+      "observable_result",
+      "failure_outcomes"
+    ],
+    "hatch": [
+      "selected_target_identity",
+      "interaction_mechanism",
+      "mode_semantics",
+      "navigation_contract",
+      "resource_requirement",
+      "observable_result",
+      "failure_outcomes"
+    ],
+    "purchase": [
+      "selected_target_identity",
+      "interaction_mechanism",
+      "resource_requirement",
+      "failure_outcomes"
+    ],
+    "sell": [
+      "interaction_mechanism",
+      "capacity_state",
+      "sell_location",
+      "observable_result",
+      "failure_outcomes"
+    ],
+    "travel": [
+      "selected_target_identity",
+      "navigation_contract",
+      "arrival_observation",
+      "failure_outcomes"
+    ],
+    "upgrade": [
+      "selected_target_identity",
+      "interaction_mechanism",
+      "resource_requirement",
+      "failure_outcomes"
+    ]
+  },
+  "actionRoles": {
+    "aim": "combat_utility",
+    "attack": "combat_action",
+    "blow": "generate_resource",
+    "buy": "spend_resource",
+    "claim": "collect_reward",
+    "collect": "collect_resource",
+    "convert": "convert_resource",
+    "craft": "transform_item",
+    "equip": "manage_loadout",
+    "exchange": "convert_resource",
+    "fire": "combat_action",
+    "fuse": "transform_item",
+    "hatch": "acquire_item",
+    "open": "acquire_item",
+    "purchase": "spend_resource",
+    "rebirth": "prestige",
+    "sell": "convert_resource",
+    "shoot": "combat_action",
+    "teleport": "navigate",
+    "train": "generate_resource",
+    "travel": "navigate",
+    "unequip": "manage_loadout",
+    "unequip-all": "manage_loadout",
+    "upgrade": "spend_resource"
+  },
+  "featureSystems": {
+    "bosses": {
+      "label": "Boss or arena encounters",
+      "systemId": "boss_encounters"
+    },
+    "combat": {
+      "label": "Combat and opponent interaction",
+      "systemId": "combat"
+    },
+    "crafting": {
+      "label": "Item transformation and upgrades",
+      "systemId": "crafting"
+    },
+    "inventory": {
+      "label": "Inventory and equipment",
+      "systemId": "item_management"
+    },
+    "pets": {
+      "label": "Companions and collectible entities",
+      "systemId": "companion_collection"
+    },
+    "progression": {
+      "label": "Repeatable stat or resource progression",
+      "systemId": "resource_progression"
+    },
+    "quests": {
+      "label": "Tasks and objective progression",
+      "systemId": "task_progression"
+    },
+    "rebirth": {
+      "label": "Reset-based progression",
+      "systemId": "prestige_progression"
+    },
+    "rewards": {
+      "label": "Repeatable and milestone rewards",
+      "systemId": "reward_collection"
+    },
+    "shops": {
+      "label": "Purchasing and exchange",
+      "systemId": "commerce"
+    },
+    "training": {
+      "label": "Repeatable stat or resource progression",
+      "systemId": "resource_progression"
+    },
+    "travel": {
+      "label": "World traversal and area access",
+      "systemId": "navigation"
+    },
+    "ui_navigation": {
+      "label": "World traversal and area access",
+      "systemId": "navigation"
+    },
+    "upgrades": {
+      "label": "Purchasing and exchange",
+      "systemId": "commerce"
+    }
+  },
+  "schemaVersion": "110.classification-rules.1",
+  "systemAliases": {
+    "boss_encounters": [
+      "boss",
+      "raid",
+      "arena"
+    ],
+    "combat": [
+      "combat",
+      "attack",
+      "aim",
+      "weapon",
+      "enemy",
+      "player",
+      "esp",
+      "target"
+    ],
+    "commerce": [
+      "shop",
+      "shops",
+      "buy",
+      "purchase",
+      "sell",
+      "upgrade",
+      "currency"
+    ],
+    "companion_collection": [
+      "pet",
+      "pets",
+      "egg",
+      "eggs",
+      "hatch",
+      "companion"
+    ],
+    "crafting": [
+      "craft",
+      "fuse",
+      "forge",
+      "enchant",
+      "evolve"
+    ],
+    "item_management": [
+      "inventory",
+      "item",
+      "items",
+      "equip",
+      "equipment",
+      "loadout"
+    ],
+    "navigation": [
+      "area",
+      "menu",
+      "move",
+      "panel",
+      "portal",
+      "screen",
+      "tab",
+      "teleport",
+      "travel",
+      "ui",
+      "world"
+    ],
+    "prestige_progression": [
+      "rebirth",
+      "prestige",
+      "ascend",
+      "reset"
+    ],
+    "resource_progression": [
+      "farm",
+      "auto",
+      "blow",
+      "bubble",
+      "bubbles",
+      "train",
+      "resource",
+      "capacity"
+    ],
+    "reward_collection": [
+      "reward",
+      "rewards",
+      "claim",
+      "chest",
+      "gift",
+      "daily"
+    ],
+    "task_progression": [
+      "quest",
+      "quests",
+      "mission",
+      "objective",
+      "task"
+    ]
+  },
+  "tierOrder": {
+    "interaction_observed": 1,
+    "observable_outcome_candidate_unverified": 3,
+    "structural_candidate": 0,
+    "temporal_state_correlation": 2
+  },
+  "version": "110.classification-rules.2026-12-06"
+}

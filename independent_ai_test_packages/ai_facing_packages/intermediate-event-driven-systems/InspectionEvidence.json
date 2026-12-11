@@ -1,0 +1,53 @@
+{
+  "classification": "verified",
+  "features": [
+    "claim-hourly-token",
+    "confirm-shop-purchase"
+  ],
+  "fixtureProvenance": {
+    "fixtureId": "fixture-intermediate-event-driven",
+    "publicGameInspectionDerived": false,
+    "sourceType": "developer-owned-roblox-studio-fixture"
+  },
+  "observedInteractionHistory": [
+    {
+      "controlType": "ProximityPrompt.Triggered",
+      "path": "Workspace.DevOwnedFixture.Rewards.Hourly.ClaimPrompt",
+      "stateChanges": [
+        {
+          "after": 11,
+          "before": 10,
+          "key": "FixtureState.RewardLedger.HourlyClaims",
+          "ownerPath": "Workspace.DevOwnedFixture.Rewards.State",
+          "path": "Workspace.DevOwnedFixture.Rewards.State.HourlyClaims"
+        }
+      ],
+      "workflow": {
+        "action": "claim-hourly-token"
+      }
+    },
+    {
+      "controlType": "GuiButton.Activated",
+      "path": "PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton",
+      "stateChanges": [
+        {
+          "after": 3,
+          "before": 2,
+          "key": "FixtureState.ShopLedger.PurchasesConfirmed",
+          "ownerPath": "Workspace.DevOwnedFixture.Shop.State",
+          "path": "Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed"
+        }
+      ],
+      "workflow": {
+        "action": "confirm-shop-purchase"
+      }
+    }
+  ],
+  "observedVsAuthorizedBoundary": {
+    "authorizedMutations": "authorized-state-mutation-contract",
+    "observedStateChanges": "verified-observed-state-change"
+  },
+  "placeId": 910001002,
+  "scanId": "DEVFIX-INTERMEDIATE-001",
+  "schemaVersion": "30.6.independent-ai-manual-testing-assets.2"
+}

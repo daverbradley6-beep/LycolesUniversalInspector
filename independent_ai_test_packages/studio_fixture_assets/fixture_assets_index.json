@@ -1,0 +1,55 @@
+{
+  "fixtures": [
+    {
+      "fixtureId": "fixture-simple-resource-management",
+      "notes": "Generated setup scripts scaffold developer-owned Studio fixture objects but do not validate gameplay/server-authority behavior.",
+      "packageName": "simple-resource-management",
+      "requiredInterfaces": [
+        "Workspace.DevOwnedFixture.ResourceSystem.Daily.ClaimPrompt"
+      ],
+      "requiredPlaceId": 910001001,
+      "requiredStatePaths": [
+        "Workspace.DevOwnedFixture.ResourceSystem.State.DailyClaims"
+      ],
+      "schemaVersion": "30.6.dev-owned-studio-fixture-assets.1",
+      "sourceType": "developer-owned-roblox-studio-fixture"
+    },
+    {
+      "fixtureId": "fixture-intermediate-event-driven",
+      "notes": "Generated setup scripts scaffold developer-owned Studio fixture objects but do not validate gameplay/server-authority behavior.",
+      "packageName": "intermediate-event-driven-systems",
+      "requiredInterfaces": [
+        "Workspace.DevOwnedFixture.Rewards.Hourly.ClaimPrompt",
+        "PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton"
+      ],
+      "requiredPlaceId": 910001002,
+      "requiredStatePaths": [
+        "Workspace.DevOwnedFixture.Rewards.State.HourlyClaims",
+        "Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed"
+      ],
+      "schemaVersion": "30.6.dev-owned-studio-fixture-assets.1",
+      "sourceType": "developer-owned-roblox-studio-fixture"
+    },
+    {
+      "fixtureId": "fixture-complex-interconnected",
+      "notes": "Generated setup scripts scaffold developer-owned Studio fixture objects but do not validate gameplay/server-authority behavior.",
+      "packageName": "complex-interconnected-systems",
+      "requiredInterfaces": [
+        "LocalPlayer.Backpack.DevOwnedTrainingTool",
+        "Workspace.DevOwnedFixture.Portals.City.TravelPrompt",
+        "PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton"
+      ],
+      "requiredPlaceId": 910001003,
+      "requiredStatePaths": [
+        "Workspace.DevOwnedFixture.Training.State.SessionsCompleted",
+        "Workspace.DevOwnedFixture.Portals.State.CityTravels",
+        "Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed"
+      ],
+      "schemaVersion": "30.6.dev-owned-studio-fixture-assets.1",
+      "sourceType": "developer-owned-roblox-studio-fixture"
+    }
+  ],
+  "outputRoot": "independent_ai_test_packages/studio_fixture_assets",
+  "packagesRoot": "independent_ai_test_packages/ai_facing_packages",
+  "schemaVersion": "30.6.dev-owned-studio-fixture-assets.1"
+}

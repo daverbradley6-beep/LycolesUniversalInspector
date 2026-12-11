@@ -1,0 +1,29 @@
+[
+  {
+    "classification": "verified",
+    "controlType": "Tool.Activated",
+    "evidenceSource": "developer-owned-roblox-studio-fixture",
+    "id": "iface-000",
+    "kind": "tool",
+    "notes": "perform-training-activation",
+    "path": "LocalPlayer.Backpack.DevOwnedTrainingTool"
+  },
+  {
+    "classification": "verified",
+    "controlType": "ProximityPrompt.Triggered",
+    "evidenceSource": "developer-owned-roblox-studio-fixture",
+    "id": "iface-001",
+    "kind": "prompt",
+    "notes": "travel-city-portal",
+    "path": "Workspace.DevOwnedFixture.Portals.City.TravelPrompt"
+  },
+  {
+    "classification": "verified",
+    "controlType": "GuiButton.Activated",
+    "evidenceSource": "developer-owned-roblox-studio-fixture",
+    "id": "iface-002",
+    "kind": "gui",
+    "notes": "confirm-shop-purchase",
+    "path": "PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton"
+  }
+]

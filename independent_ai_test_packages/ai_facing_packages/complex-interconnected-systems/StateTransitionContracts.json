@@ -1,0 +1,44 @@
+[
+  {
+    "after": 41,
+    "authorizedMutationClassification": "authorized-state-mutation-contract",
+    "before": 40,
+    "classification": "verified",
+    "evidenceSource": "developer-owned-roblox-studio-fixture",
+    "expectedDirection": "increase",
+    "id": "state-000-000",
+    "key": "FixtureState.TrainingLedger.SessionsCompleted",
+    "observedStateChangeClassification": "verified-observed-state-change",
+    "ownershipRef": "owner-000",
+    "path": "Workspace.DevOwnedFixture.Training.State.SessionsCompleted",
+    "triggerInterfaceRef": "iface-000"
+  },
+  {
+    "after": 2,
+    "authorizedMutationClassification": "authorized-state-mutation-contract",
+    "before": 1,
+    "classification": "verified",
+    "evidenceSource": "developer-owned-roblox-studio-fixture",
+    "expectedDirection": "increase",
+    "id": "state-001-000",
+    "key": "FixtureState.NavigationLedger.CityTravels",
+    "observedStateChangeClassification": "verified-observed-state-change",
+    "ownershipRef": "owner-001",
+    "path": "Workspace.DevOwnedFixture.Portals.State.CityTravels",
+    "triggerInterfaceRef": "iface-001"
+  },
+  {
+    "after": 3,
+    "authorizedMutationClassification": "authorized-state-mutation-contract",
+    "before": 2,
+    "classification": "verified",
+    "evidenceSource": "developer-owned-roblox-studio-fixture",
+    "expectedDirection": "increase",
+    "id": "state-002-000",
+    "key": "FixtureState.ShopLedger.PurchasesConfirmed",
+    "observedStateChangeClassification": "verified-observed-state-change",
+    "ownershipRef": "owner-002",
+    "path": "Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed",
+    "triggerInterfaceRef": "iface-002"
+  }
+]

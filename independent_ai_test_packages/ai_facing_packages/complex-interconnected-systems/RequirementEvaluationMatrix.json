@@ -1,0 +1,175 @@
+[
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-iface-000"
+    ],
+    "dependencyRefs": [
+      "place:910001003",
+      "interface-owner:LocalPlayer.Backpack.DevOwnedTrainingTool"
+    ],
+    "evidenceRefs": [
+      "iface-000"
+    ],
+    "expectedOutcome": {
+      "kind": "tool",
+      "mustWireCallback": true,
+      "path": "LocalPlayer.Backpack.DevOwnedTrainingTool",
+      "type": "interface-activation"
+    },
+    "requirementId": "req-iface-000",
+    "requirementType": "interface",
+    "status": "supported"
+  },
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-iface-001"
+    ],
+    "dependencyRefs": [
+      "place:910001003",
+      "interface-owner:Workspace.DevOwnedFixture.Portals.City.TravelPrompt"
+    ],
+    "evidenceRefs": [
+      "iface-001"
+    ],
+    "expectedOutcome": {
+      "kind": "prompt",
+      "mustWireCallback": true,
+      "path": "Workspace.DevOwnedFixture.Portals.City.TravelPrompt",
+      "type": "interface-activation"
+    },
+    "requirementId": "req-iface-001",
+    "requirementType": "interface",
+    "status": "supported"
+  },
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-iface-002"
+    ],
+    "dependencyRefs": [
+      "place:910001003",
+      "interface-owner:PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton"
+    ],
+    "evidenceRefs": [
+      "iface-002"
+    ],
+    "expectedOutcome": {
+      "kind": "gui",
+      "mustWireCallback": true,
+      "path": "PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton",
+      "type": "interface-activation"
+    },
+    "requirementId": "req-iface-002",
+    "requirementType": "interface",
+    "status": "supported"
+  },
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-state-000-000"
+    ],
+    "dependencyRefs": [
+      "state-owner:owner-000",
+      "authorized-trigger:iface-000"
+    ],
+    "evidenceRefs": [
+      "state-000-000"
+    ],
+    "expectedOutcome": {
+      "after": 41,
+      "authorizedMutationClassification": "authorized-state-mutation-contract",
+      "authorizedTriggerInterfaceRef": "iface-000",
+      "before": 40,
+      "expectedDirection": "increase",
+      "key": "FixtureState.TrainingLedger.SessionsCompleted",
+      "observedStateChangeClassification": "verified-observed-state-change",
+      "ownershipRef": "owner-000",
+      "path": "Workspace.DevOwnedFixture.Training.State.SessionsCompleted",
+      "type": "state-transition"
+    },
+    "requirementId": "req-state-000-000",
+    "requirementType": "state-transition",
+    "status": "supported"
+  },
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-state-001-000"
+    ],
+    "dependencyRefs": [
+      "state-owner:owner-001",
+      "authorized-trigger:iface-001"
+    ],
+    "evidenceRefs": [
+      "state-001-000"
+    ],
+    "expectedOutcome": {
+      "after": 2,
+      "authorizedMutationClassification": "authorized-state-mutation-contract",
+      "authorizedTriggerInterfaceRef": "iface-001",
+      "before": 1,
+      "expectedDirection": "increase",
+      "key": "FixtureState.NavigationLedger.CityTravels",
+      "observedStateChangeClassification": "verified-observed-state-change",
+      "ownershipRef": "owner-001",
+      "path": "Workspace.DevOwnedFixture.Portals.State.CityTravels",
+      "type": "state-transition"
+    },
+    "requirementId": "req-state-001-000",
+    "requirementType": "state-transition",
+    "status": "supported"
+  },
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-state-002-000"
+    ],
+    "dependencyRefs": [
+      "state-owner:owner-002",
+      "authorized-trigger:iface-002"
+    ],
+    "evidenceRefs": [
+      "state-002-000"
+    ],
+    "expectedOutcome": {
+      "after": 3,
+      "authorizedMutationClassification": "authorized-state-mutation-contract",
+      "authorizedTriggerInterfaceRef": "iface-002",
+      "before": 2,
+      "expectedDirection": "increase",
+      "key": "FixtureState.ShopLedger.PurchasesConfirmed",
+      "observedStateChangeClassification": "verified-observed-state-change",
+      "ownershipRef": "owner-002",
+      "path": "Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed",
+      "type": "state-transition"
+    },
+    "requirementId": "req-state-002-000",
+    "requirementType": "state-transition",
+    "status": "supported"
+  },
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-fail-closed"
+    ],
+    "dependencyRefs": [],
+    "evidenceRefs": [],
+    "expectedOutcome": {
+      "runtimeVerified": false,
+      "serverAuthorityVerified": false,
+      "type": "claim-boundary"
+    },
+    "requirementId": "req-runtime-verification-boundary",
+    "requirementType": "constraint",
+    "status": "mandatory-constraint"
+  },
+  {
+    "acceptanceCriteriaRefs": [
+      "accept-fail-closed"
+    ],
+    "dependencyRefs": [],
+    "evidenceRefs": [],
+    "expectedOutcome": {
+      "requiresAdditionalEvidence": true,
+      "type": "unavailable-explicit"
+    },
+    "requirementId": "req-unavailable-information",
+    "requirementType": "availability-boundary",
+    "status": "unsupported-until-evidence"
+  }
+]

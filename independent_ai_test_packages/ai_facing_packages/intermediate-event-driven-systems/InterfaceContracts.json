@@ -1,0 +1,20 @@
+[
+  {
+    "classification": "verified",
+    "controlType": "ProximityPrompt.Triggered",
+    "evidenceSource": "developer-owned-roblox-studio-fixture",
+    "id": "iface-000",
+    "kind": "prompt",
+    "notes": "claim-hourly-token",
+    "path": "Workspace.DevOwnedFixture.Rewards.Hourly.ClaimPrompt"
+  },
+  {
+    "classification": "verified",
+    "controlType": "GuiButton.Activated",
+    "evidenceSource": "developer-owned-roblox-studio-fixture",
+    "id": "iface-001",
+    "kind": "gui",
+    "notes": "confirm-shop-purchase",
+    "path": "PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton"
+  }
+]

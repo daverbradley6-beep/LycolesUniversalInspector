@@ -1,0 +1,46 @@
+{
+  "classification": "verified",
+  "files": [
+    {
+      "name": "InspectionEvidence.json",
+      "purpose": "raw verified fixture evidence"
+    },
+    {
+      "name": "InterfaceContracts.json",
+      "purpose": "documented interfaces"
+    },
+    {
+      "name": "StateTransitionContracts.json",
+      "purpose": "observed transitions"
+    },
+    {
+      "name": "StateOwnershipContracts.json",
+      "purpose": "owned state mutation authority"
+    },
+    {
+      "name": "SupportedRequirements.json",
+      "purpose": "supported and bounded requirements"
+    },
+    {
+      "name": "FunctionalAcceptanceCriteria.json",
+      "purpose": "acceptance checks"
+    },
+    {
+      "name": "RequirementEvaluationMatrix.json",
+      "purpose": "traceability map"
+    },
+    {
+      "name": "DependenciesAndPrerequisites.json",
+      "purpose": "dependencies and unavailable boundaries"
+    },
+    {
+      "name": "ExecutionEnvironmentRequirements.json",
+      "purpose": "explicit harness restrictions, compatibility scope, and manual Studio-validation boundaries"
+    },
+    {
+      "name": "GenerationInstructions.md",
+      "purpose": "external generation brief"
+    }
+  ],
+  "schemaVersion": "30.6.independent-ai-manual-testing-assets.2"
+}

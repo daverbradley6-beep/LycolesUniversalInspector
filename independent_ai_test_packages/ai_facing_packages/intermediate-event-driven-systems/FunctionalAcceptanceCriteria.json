@@ -1,0 +1,73 @@
+[
+  {
+    "classification": "verified",
+    "criterion": "Interface Workspace.DevOwnedFixture.Rewards.Hourly.ClaimPrompt is present, callback wired, and event fires.",
+    "evidenceRefs": [
+      "iface-000"
+    ],
+    "id": "accept-iface-000",
+    "requirementRefs": [
+      "req-iface-000"
+    ],
+    "validationType": "interface-activation"
+  },
+  {
+    "classification": "verified",
+    "criterion": "Interface PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton is present, callback wired, and event fires.",
+    "evidenceRefs": [
+      "iface-001"
+    ],
+    "id": "accept-iface-001",
+    "requirementRefs": [
+      "req-iface-001"
+    ],
+    "validationType": "interface-activation"
+  },
+  {
+    "classification": "verified",
+    "criterion": "Owned state path Workspace.DevOwnedFixture.Rewards.State.HourlyClaims transitions 10->11 after authorized trigger iface-000; fabricated writes are invalid.",
+    "evidenceRefs": [
+      "state-000-000"
+    ],
+    "id": "accept-state-000-000",
+    "observableOutcome": {
+      "authorizedTriggerInterfaceRef": "iface-000",
+      "expectedDirection": "increase",
+      "ownershipRef": "owner-000",
+      "statePath": "Workspace.DevOwnedFixture.Rewards.State.HourlyClaims"
+    },
+    "requirementRefs": [
+      "req-state-000-000"
+    ],
+    "validationType": "state-transition"
+  },
+  {
+    "classification": "verified",
+    "criterion": "Owned state path Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed transitions 2->3 after authorized trigger iface-001; fabricated writes are invalid.",
+    "evidenceRefs": [
+      "state-001-000"
+    ],
+    "id": "accept-state-001-000",
+    "observableOutcome": {
+      "authorizedTriggerInterfaceRef": "iface-001",
+      "expectedDirection": "increase",
+      "ownershipRef": "owner-001",
+      "statePath": "Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed"
+    },
+    "requirementRefs": [
+      "req-state-001-000"
+    ],
+    "validationType": "state-transition"
+  },
+  {
+    "classification": "inferred",
+    "criterion": "Unsupported dependencies fail closed with explicit diagnostics and no fabricated success.",
+    "evidenceRefs": [],
+    "id": "accept-fail-closed",
+    "requirementRefs": [
+      "req-runtime-verification-boundary",
+      "req-unavailable-information"
+    ],
+    "validationType": "safety-boundary"
+  }
+]

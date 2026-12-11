@@ -1,0 +1,24 @@
+{
+  "architectureId": "studio-fixture-complex-interconnected",
+  "category": "developer-owned-studio-fixture",
+  "contractCoverage": {
+    "interfaceContracts": 3,
+    "stateOwnershipContracts": 3,
+    "stateTransitionContracts": 3
+  },
+  "fixtureProvenance": {
+    "fixtureId": "fixture-complex-interconnected",
+    "publicGameInspectionDerived": false,
+    "sourceType": "developer-owned-roblox-studio-fixture"
+  },
+  "placeId": 910001003,
+  "requestText": "Coordinate tool, prompt, and UI interactions with deterministic owned-state transitions.",
+  "requiredPlaceId": 910001003,
+  "schemaVersion": "30.6.independent-ai-manual-testing-assets.2",
+  "verificationBoundaries": {
+    "gameplayVerified": false,
+    "requiredPlaceId": 910001003,
+    "runtimeVerified": false,
+    "serverAuthorityVerified": false
+  }
+}

@@ -1,0 +1,44 @@
+[
+  {
+    "authorizedMutation": {
+      "classification": "authorized-state-mutation-contract",
+      "expectedDirection": "increase",
+      "mutationKind": "increment-by-1",
+      "triggerInterfaceRef": "iface-000"
+    },
+    "classification": "verified",
+    "id": "owner-000",
+    "observedStateChange": {
+      "after": 11,
+      "before": 10,
+      "classification": "verified-observed-state-change"
+    },
+    "ownerDescription": "Developer-owned rewards fixture state container.",
+    "ownerPath": "Workspace.DevOwnedFixture.Rewards.State",
+    "sourceType": "developer-owned-roblox-studio-fixture",
+    "stateKey": "FixtureState.RewardLedger.HourlyClaims",
+    "statePath": "Workspace.DevOwnedFixture.Rewards.State.HourlyClaims",
+    "stateTransitionRef": "state-000-000"
+  },
+  {
+    "authorizedMutation": {
+      "classification": "authorized-state-mutation-contract",
+      "expectedDirection": "increase",
+      "mutationKind": "increment-by-1",
+      "triggerInterfaceRef": "iface-001"
+    },
+    "classification": "verified",
+    "id": "owner-001",
+    "observedStateChange": {
+      "after": 3,
+      "before": 2,
+      "classification": "verified-observed-state-change"
+    },
+    "ownerDescription": "Developer-owned shop fixture state container.",
+    "ownerPath": "Workspace.DevOwnedFixture.Shop.State",
+    "sourceType": "developer-owned-roblox-studio-fixture",
+    "stateKey": "FixtureState.ShopLedger.PurchasesConfirmed",
+    "statePath": "Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed",
+    "stateTransitionRef": "state-001-000"
+  }
+]

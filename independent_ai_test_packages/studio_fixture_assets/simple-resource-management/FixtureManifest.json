@@ -1,0 +1,14 @@
+{
+  "fixtureId": "fixture-simple-resource-management",
+  "notes": "Generated setup scripts scaffold developer-owned Studio fixture objects but do not validate gameplay/server-authority behavior.",
+  "packageName": "simple-resource-management",
+  "requiredInterfaces": [
+    "Workspace.DevOwnedFixture.ResourceSystem.Daily.ClaimPrompt"
+  ],
+  "requiredPlaceId": 910001001,
+  "requiredStatePaths": [
+    "Workspace.DevOwnedFixture.ResourceSystem.State.DailyClaims"
+  ],
+  "schemaVersion": "30.6.dev-owned-studio-fixture-assets.1",
+  "sourceType": "developer-owned-roblox-studio-fixture"
+}

@@ -1,0 +1,23 @@
+{
+  "rows": [
+    {
+      "issueCount": 0,
+      "issues": [],
+      "package": "independent_ai_test_packages/ai_facing_packages/simple-resource-management",
+      "tier": "simple"
+    },
+    {
+      "issueCount": 0,
+      "issues": [],
+      "package": "independent_ai_test_packages/ai_facing_packages/intermediate-event-driven-systems",
+      "tier": "intermediate"
+    },
+    {
+      "issueCount": 0,
+      "issues": [],
+      "package": "independent_ai_test_packages/ai_facing_packages/complex-interconnected-systems",
+      "tier": "complex"
+    }
+  ],
+  "schemaVersion": "30.6.independent-ai-manual-testing-assets.2"
+}

@@ -1,0 +1,16 @@
+{
+  "fixtureId": "fixture-intermediate-event-driven",
+  "notes": "Generated setup scripts scaffold developer-owned Studio fixture objects but do not validate gameplay/server-authority behavior.",
+  "packageName": "intermediate-event-driven-systems",
+  "requiredInterfaces": [
+    "Workspace.DevOwnedFixture.Rewards.Hourly.ClaimPrompt",
+    "PlayerGui.DevOwnedFixtureHUD.Shop.ConfirmButton"
+  ],
+  "requiredPlaceId": 910001002,
+  "requiredStatePaths": [
+    "Workspace.DevOwnedFixture.Rewards.State.HourlyClaims",
+    "Workspace.DevOwnedFixture.Shop.State.PurchasesConfirmed"
+  ],
+  "schemaVersion": "30.6.dev-owned-studio-fixture-assets.1",
+  "sourceType": "developer-owned-roblox-studio-fixture"
+}
